@@ -68,12 +68,13 @@ Structure from motion's core step in two dimensions: two cameras see one feature
 
 ## The network, layer by layer
 
-The original NeRF network (`run_nerf_helpers.py`), its inputs after the positional encoding γ (gamma):
+The original NeRF network (`run_nerf_helpers.py`); its inputs are the position p and the view direction d after the positional encoding γ (gamma):
 
 ```text
    γ(p): 3 + 3·2·10 = 63 numbers          γ(d): 3 + 3·2·4 = 27 numbers
 
-   8 layers of 256 units, ReLU (rectified linear unit); γ(p) concatenated again after the fifth       493,056 weights
+   8 layers of 256 units, ReLU (rectified linear unit)                         493,056 weights
+     (γ(p) fed in again after the fifth layer: a skip connection)
    σ (sigma) head: 256 → 1                                                        257
    feature: 256 → 256                                                          65,792
    color: [feature, γ(d)] 283 → 128 → 3                                    36,352 + 387
@@ -88,7 +89,7 @@ The original NeRF network (`run_nerf_helpers.py`), its inputs after the position
 
 ## Positional encoding, worked
 
-One coordinate through the encoding (π, pi, as usual):
+One coordinate p through the encoding with L frequencies, counted by k = 0 … L − 1 (π, pi, as usual):
 
 ```text
    γ(p) = ( sin(πp), cos(πp),  sin(2πp), cos(2πp),  sin(4πp), cos(4πp),  …  up to 2^(L−1) )
@@ -139,7 +140,8 @@ A pixel is made by **marching a camera ray** `r(s) = o + s·d` through the field
 
 - αᵢ, α (alpha), is the **opacity of the i-th slab**, Tᵢ how much of the ray is **still unblocked** when it gets there, Tᵢαᵢ the slab's **weight** in the pixel
 - this is the **alpha compositing** of the texturing lecture, run front to back; the weights sum to `1 − T(end)`, the rest is background
-- no depth buffer, no sorting of surfaces: **occlusion is a product of transmittances**; ∏ (capital pi) is a product, Σ (capital sigma) a sum
+- no depth buffer, no sorting of surfaces: **occlusion is a product of transmittances**
+- o: the camera's position; d: the ray's direction; s: the distance along it; u: a distance before s; ∏ (capital pi): a product; Σ (capital sigma): a sum
 
 
 ---
@@ -194,6 +196,7 @@ NeRF's synthetic scenes: 800×800 images, horizontal field of view 0.6911 rad (3
 
 - this is the viewing lecture's projection **run backwards**, once per pixel: the unprojection of the interaction lecture
 - `−(j − 400)`: image rows count **down**, the camera's `y` counts **up**
+- NeRF's cameras look down −z, as in the viewing lecture; the splat slides measure depth as z > 0 in front, as HW8 does
 
 
 ---
@@ -222,10 +225,10 @@ Spacing δ = 0.2. The network returned these densities and colors:
    1   0     (air)            1 − e^0    = 0          1                  0
    2   0.5   gray  (.5,.5,.5) 1 − e^−0.1 = 0.095      1                  0.095
    3   4     red   (.9,.2,.2) 1 − e^−0.8 = 0.551      1 × 0.905 = 0.905  0.498
-   4   8     red   (.9,.2,.2) 1 − e^−1.6 = 0.798      0.905 × 0.449 = 0.407   0.325
+   4   8     red   (.9,.2,.2) 1 − e^−1.6 = 0.798      0.905 × 0.449 = 0.407   0.324
    5   1     blue  (.2,.3,.9) 1 − e^−0.2 = 0.181      0.407 × 0.202 = 0.082   0.015
 
-   C = 0.095·gray + 0.498·red + 0.325·red + 0.015·blue = (0.791, 0.217, 0.226),   T(end) = 0.067
+   C = 0.095·gray + 0.498·red + 0.324·red + 0.015·blue = (0.791, 0.217, 0.226),   T(end) = 0.067
 ```
 
 <img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 240px;" alt="the transmittance stepping down from 1 to 0.07 along five samples with the per-sample weights as bars peaking at samples 3 and 4, and a red swatch of the resulting pixel color">
@@ -238,9 +241,18 @@ Spacing δ = 0.2. The network returned these densities and colors:
 The chapter's hands-on, run in node:
 
 ```js
-const sig = [0, 0.5, 4, 8, 1], d = 0.2; let T = 1, w = [];
-for (const s of sig) { const a = 1 - Math.exp(-s * d); w.push(T * a); T *= 1 - a; }
-console.log('weights', w.map(x => x.toFixed(3)), 'T_end', T.toFixed(3));
+const sig = [0, 0.5, 4, 8, 1];          // the five densities, camera outward
+const d = 0.2;                          // δ: the step between samples
+let T = 1;                              // transmittance: all of the ray is left
+const w = [];                           // the weights Tᵢαᵢ, filled below
+for (let i = 0; i < sig.length; i++) {  // front to back
+  const a = 1 - Math.exp(-sig[i] * d);  // αᵢ: this sample's opacity
+  w.push(T * a);                        // its weight: the ray left, times opacity
+  T = T * (1 - a);                      // the share that survives past it
+}
+const shown = [];                       // the weights as text, 3 decimals each
+for (let i = 0; i < w.length; i++) shown.push(w[i].toFixed(3));  // a string
+console.log('weights', shown.join(' '), 'T_end', T.toFixed(3));  // one row
 ```
 
 ```text
@@ -333,12 +345,15 @@ March a **coarse** set, treat its weights as a distribution along the ray, and d
 The red channel of the worked ray, differentiated (finite differences on the same five samples):
 
 ```text
-   ∂C_red / ∂c₃,red  = w₃ = 0.498          more red at sample 3: the pixel gets redder by its weight
-   ∂C_red / ∂σ₃      = +0.014              thicker at sample 3: slightly redder (it hides the red sample 4 behind it,
-                                                                                 but is itself red)
-   ∂C_red / ∂σ₂      = −0.058              thicker gray at sample 2: less red (it hides both red samples)
+   ∂C_red / ∂c₃,red  = w₃ = 0.498     more red at sample 3: redder by its weight
+   ∂C_red / ∂σ₃      = +0.014         denser sample 3: slightly redder
+                                       (it hides red sample 4, but is itself red)
+   ∂C_red / ∂σ₂      = −0.058         denser gray sample 2: less red (it hides both)
 ```
 
+<div class="problem-card"><b>The worked ray</b><p>δ = 0.2; σ = 0, 0.5, 4, 8, 1</p><p>air, gray, red, red, blue</p><p>weights 0, 0.095, 0.498, 0.324, 0.015</p></div>
+
+- ∂A / ∂B (a partial derivative): how much A changes per unit change of B, all else fixed
 - a density gradient is a **trade**: the sample gains weight, everything behind it loses weight
 - training moves density toward where the photo's color is and away from where it is not
 
@@ -399,7 +414,7 @@ Fine levels have more grid vertices than table entries, so vertices share entrie
 
 ## Cones: the encoding of a region, worked
 
-Mip-NeRF (Barron et al. 2021, arXiv:2103.13415) encodes a Gaussian region instead of a point; the average of each sine over the region damps it. ω (omega) is the frequency, μ (mu) and σ the region's center and spread:
+Mip-NeRF (Barron et al. 2021, arXiv:2103.13415) encodes a Gaussian region instead of a point; the average of each sine over the region damps it:
 
 ```text
    E[ sin(ω x) ] = sin(ω μ) · exp(−½ ω² σ²),   for x ~ N(μ, σ²)
@@ -408,6 +423,8 @@ Mip-NeRF (Barron et al. 2021, arXiv:2103.13415) encodes a Gaussian region instea
    ω = π:  1.000     8π:  0.999     64π:  0.922     256π:  0.274     512π:  0.006
 ```
 
+- ω (omega): the frequency; μ (mu), σ: the region's center and spread (here σ is a spread, not a density)
+- E[·]: the average over the region; x ~ N(μ, σ²): a point drawn from it
 - frequencies finer than the footprint are **switched off automatically**: prefiltering, as in the antialiasing lecture, in the encoding
 - the same scene now renders without shimmer at every distance
 
@@ -426,6 +443,7 @@ Mip-NeRF 360 (Barron et al. 2022, arXiv:2111.12077) **contracts** space so that 
    contracted: 0.5    1      1.5    1.75   1.9    1.99    2
 ```
 
+- ‖x‖: the distance of the point x from the scene's center
 - the near region keeps its detail; the far region is squeezed in proportion to **disparity**, 1/distance, like a depth buffer
 - its abstract reports a 57 % lower mean-squared error than Mip-NeRF on unbounded scenes
 
@@ -460,7 +478,7 @@ NeuS (neural implicit surfaces; Wang et al. 2021, arXiv:2106.10689) derives the 
    position 3  +  scale 3  +  rotation (quaternion) 4  +  opacity 1  +  color (degree-3 harmonics) 48
    = 59 floats = 236 bytes per splat
 
-   the bonsai in the demo (MB: megabytes):   240,000 splats × 236 B = 56.6 MB
+   the bonsai in the demo (B: bytes, MB: megabytes):   240,000 splats × 236 B = 56.6 MB
    the paper's 734 MB average scene:   734 MB / 236 B ≈ 3.1 million splats
 ```
 
@@ -479,9 +497,11 @@ A 3D Gaussian projected to the screen is a 2D Gaussian with covariance `Σ′ = 
         [ 0.3  0.2 ]      λ₁ = 0.685, λ₂ = 0.015  →  radii √λ = 0.83 and 0.12 px,  tilt ½·atan(0.6/0.3) = 31.7°
 ```
 
-<img src="../../textbook/figures/ls-splat.svg" class="media-shot" style="max-height: 200px;" alt="left: nested 1, 2, 3 sigma ellipses of the worked covariance with its principal axes drawn; right: three colored splats along one pixel row and their front-to-back composite">
+<img src="../../textbook/figures/ls-splat.svg" class="media-shot" style="max-height: 165px;" alt="left: nested 1, 2, 3 sigma ellipses of the worked covariance with its principal axes drawn; right: three colored splats along one pixel row and their front-to-back composite">
 
-- axes = eigenvectors of `Σ′`, radii = square roots of its eigenvalues: a **7-to-1 sliver**; the rasterizer touches only pixels within about three radii, and thin splats are how a Gaussian scene draws an **edge or a leaf**
+- trace: the diagonal's sum; det: the determinant, 0.5 · 0.2 − 0.3²
+- axes: the eigenvectors of Σ′; radii: the square roots of its eigenvalues: a **7-to-1 sliver**
+- thin splats are how a Gaussian scene draws an **edge or a leaf**
 
 
 ---
@@ -491,7 +511,7 @@ A 3D Gaussian projected to the screen is a 2D Gaussian with covariance `Σ′ = 
 Gradient descent on nine covariance entries would not keep Σ symmetric positive definite, so each splat stores a **scale** `s` and a **rotation quaternion** `q`:
 
 ```text
-   Σ = R S Sᵀ Rᵀ,    S = diag(s),  R = R(q)          (TRS without the T, applied to the unit sphere)
+   Σ = R S Sᵀ Rᵀ,    S = diag(s),  R = R(q)          TRS (translate, rotate, scale) without the T
 
    s = (0.16, 0.04, 0.04), rotated 30° about z:
    R = [ 0.866  −0.5    0 ]      RS columns: (0.1386, 0.08, 0), (−0.02, 0.0346, 0), (0, 0, 0.04)
@@ -501,7 +521,8 @@ Gradient descent on nine covariance entries would not keep Σ symmetric positive
                                                [ 0       0       0.0016 ]
 ```
 
-- eigenvalues `0.16², 0.04², 0.04²`, first eigenvector `(0.866, 0.5, 0)`: the covariance remembers the scale and the rotation exactly
+- diag(s): s on the diagonal, zeros elsewhere; ᵀ: the transpose; R(q): the quaternion's rotation matrix
+- eigenvalues 0.16², 0.04², 0.04²; first eigenvector (0.866, 0.5, 0): the covariance remembers the scale and the rotation exactly
 - the optimizer can move either one without ever producing an invalid shape
 
 
@@ -540,6 +561,8 @@ Move the splat to `tx = 1.5`: only J's third column changes, `−f·tx/tz² = �
    the depth term in the side splat's Σ′₁₁:  187.5² × Σzz = 56.25 px² (thin),  900 px² (thick)
 ```
 
+<div class="problem-card"><b>The worked splat</b><p>s = (0.16, 0.04, 0.04), 30° about z</p><p>t = (0.5, 0.3, 2.0), f = 500 px</p></div>
+
 - a splat with depth extent, off to the side of the view, **smears sideways**: its far end projects closer to the center than its near end
 - the linearization is exact only at the center `t`; the farther a big splat sits from the view axis, the more its true footprint departs from this ellipse
 
@@ -555,6 +578,9 @@ The rasterizer adds **0.3 px²** to the diagonal of every projected covariance (
    the worked splat:  largest eigenvalue 1608.8 after dilation            →   radius ⌈3·√1608.8⌉ = 121 px
 ```
 
+<div class="problem-card"><b>The worked splat</b><p>t = (0.5, 0.3, 2.0), f = 500 px</p><p>Σ′ eigenvalues 1608.5 and 100.0</p></div>
+
+- ⌈ ⌉: round up to a whole pixel; σ: one standard deviation of the footprint
 - the dilation is a **low-pass filter**: no splat is thinner than about half a pixel, so no splat can fall between pixel centers and vanish (the thin-surface pitfall, on screen)
 - the 3σ bound decides which pixels a splat is even considered for
 
@@ -578,7 +604,7 @@ The screen is cut into **16×16-pixel tiles** (`config.h`: `BLOCK_X 16, BLOCK_Y 
 
 ## Sort once: one key per splat and tile
 
-Every (splat, tile) entry gets a 64-bit key, and one GPU **radix sort** orders them all:
+Every (splat, tile) entry gets a 64-bit key, and one GPU (graphics processing unit) **radix sort** orders them all:
 
 ```text
    key = [ tile index (upper 32 bits) | depth (lower 32 bits) ]
@@ -605,6 +631,7 @@ A leaf looks different from different sides. Each splat stores its color in the 
    d = (−0.6, 0, 0.8):  r = 1.057 (clamped to 1)          g = 0.348   b = 0.050     redder, brighter
 ```
 
+- d: the view direction; `Y_lm`: the basis functions of degree l; `k_lm`: a splat's stored weights, one set per color
 - the `x` coefficient of red, `−0.4`, is what makes the two sides differ; degree 0 only is a matte point
 - view dependence is **captured, not simulated**: there is no light in the scene
 
@@ -735,6 +762,7 @@ Corners (lower left, lower right, upper right, upper left) `0.7, 0.2, 0.8, 0.3`,
 ```
 
 - both pairings are valid contours; choosing them inconsistently in neighboring cells leaves **cracks** in the surface
+- the course's marching-squares code (the lecture's figure) takes the first pairing: it cuts off each high corner
 - marching cubes has the same ambiguity on cube faces and resolves it with the same center test
 
 
@@ -756,8 +784,10 @@ Corners (lower left, lower right, upper right, upper left) `0.7, 0.2, 0.8, 0.3`,
 
 ## Reading a PSNR gap
 
+PSNR, the peak signal-to-noise ratio, in decibels (dB):
+
 ```text
-   27.69 dB against 27.21 dB (decibels):   a gap of 0.48 dB
+   27.69 dB against 27.21 dB:   a gap of 0.48 dB
    the ratio of mean squared errors is 10^(0.48/10) = 1.117:   11.7 % more squared error
 ```
 

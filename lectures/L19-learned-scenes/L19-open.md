@@ -16,12 +16,18 @@
 
   Plan (120 min, Tue 5:45-7:45 PM synchronous online; 43 slides before the supplement):
     0:00  Opening                                        2 min
-    0:02  Learned scenes (topic, 40 slides)             94 min
-    1:36  Wrap                                           2 min
-    1:38  Questions, HW8 help; buffer                   22 min
+    0:02  Learned scenes (topic, 40 slides)             96 min
+    1:38  Wrap                                           2 min
+    1:40  Questions, HW8 help; buffer                   20 min
     2:00  end
     After the wrap: the supplement (49 slides), time permitting, or reading.
   CUT 2026-10-08: the three discussion questions; their 6 minutes are questions and buffer.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b, AU26/planning/course-wide-todo.md): symbols defined
+  on every formula slide, problem cards (the compositing rule, the opacity rule; in the supplement the worked
+  ray and the worked splat), one idea per line, ties named (front to back in HW8, back to front in the live
+  viewer; z > 0 in front for splats, −z for NeRF's cameras), the march's code commented line by line. No
+  slides added: the topic stays 40 slides, about 96 min with the added definitions (the buffer falls to
+  about 20 min). If short: cut "Unbounded scenes: squeeze the far away", then "Flat splats for surfaces: 2DGS".
 -->
 
 ## CSS 551

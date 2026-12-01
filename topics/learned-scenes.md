@@ -114,7 +114,7 @@ Before any learning, a **structure-from-motion** program (COLMAP, Schönberger &
 
 ## NeRF: the scene is a function
 
-**NeRF**, a neural radiance field (Mildenhall et al. 2020): the **entire scene** is one small network, **no mesh**:
+**NeRF**, a neural radiance field (Mildenhall et al. 2020): the **entire scene** is one small network F, **no mesh**:
 
 ```text
    F(p, d) = (c, σ)      in:  a 3D point p and a viewing direction d
@@ -146,9 +146,11 @@ Fed raw coordinates, a small network makes **blurry** fields: it prefers smooth 
    γ(p) = ( sin πp, cos πp,  sin 2πp, cos 2πp,  sin 4πp, cos 4πp,  … )
 ```
 
-- γ (gamma) is the encoding, π (pi) the usual 3.14159: one number becomes many, from slow waves to fast ones
+- p: one coordinate of a point (x, y or z); γ (gamma): the encoding; π (pi): the usual 3.14159
+- one number becomes many, from slow waves to fast ones
 - two nearby points look alike in the slow entries and very different in the fast ones, so the network can put an **edge** between them: the cosine basis of the image-space lecture again
-- too few frequencies: blur; too many: the network fits noise between the photos and **flickers** in new views (NeRF uses 10 for the position, 4 for the direction)
+- too few frequencies: blur; too many: the network fits noise between the photos and **flickers** in new views
+- NeRF's choice: 10 frequencies for the position, 4 for the direction
 
 
 ---
@@ -174,13 +176,16 @@ March along the ray in steps of length δ (delta). The network gives each sample
    C  = Σ Tᵢ αᵢ cᵢ                      the pixel: each sample's color, weighted by Tᵢ αᵢ
 ```
 
-- α (alpha) is the opacity; Σ (capital sigma) means "sum over the samples"; read the last line front to back: **what is left of the ray, times how much this sample stops, times its color**
+- i numbers the samples from the camera outward, i = 1 nearest; α (alpha): opacity; exp(x) = eˣ; Σ (capital sigma): the sum over the samples
+- read the last line front to back: **what is left of the ray, times how much this sample stops, times its color**
 - the alpha compositing of the texturing lecture, run front to back; renderRay in Homework 8 (HW8) is this loop
 
 
 ---
 
 ## Occlusion without a depth buffer
+
+<div class="problem-card"><b>The compositing rule</b><p>αᵢ = 1 − exp(−σᵢ δ): sample i's opacity</p><p>Tᵢ: the share of the ray left at sample i</p><p>C = Σ Tᵢ αᵢ cᵢ: the pixel</p></div>
 
 <img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 260px;" alt="the transmittance stepping down from 1 to 0.07 along five samples with the per-sample weights as bars peaking at samples 3 and 4, and a red swatch of the resulting pixel color">
 
@@ -196,9 +201,12 @@ March along the ray in steps of length δ (delta). The network gives each sample
 The same stuff, sampled more finely, must not become more opaque:
 
 ```text
-   σ = 4:   one step of 0.2   →  α = 0.551
-            two steps of 0.1  →  α = 0.330 each;  together 1 − (1 − 0.330)² = 0.551
+   σ = 4:   one step of 0.2    →  α = 0.551
+            two steps of 0.1   →  α = 0.330 each
+            the two together   →  1 − (1 − 0.330)² = 0.551
 ```
+
+<div class="problem-card"><b>The opacity rule</b><p>α = 1 − exp(−σ δ)</p><p>σ: density; δ: the step</p></div>
 
 - this is why NeRF stores **density**, a property of the stuff, not **opacity**, a property of the stuff **and** the step
 - a fine pass adds samples without adding opacity
@@ -214,6 +222,7 @@ Whatever transmittance is left after the last sample reaches the background:
    pixel = C + T(end) · background
 ```
 
+- C: the composited color of the samples; T(end): the share of the ray left after the last sample
 - NeRF's synthetic scenes are trained **over white** (`white_bkgd = True` in the original code)
 - train over the wrong background and the network paints it into the object: a **halo** of gray or white
 
@@ -318,10 +327,10 @@ A density field is fog: it has no crisp surface to extract.
 **3D Gaussian splatting** (3DGS; Kerbl et al. 2023) keeps "learn it from photos" and drops the slow network. The scene is **millions of 3D Gaussians**, fuzzy translucent blobs, each with:
 
 ```text
-   a center μ (mu)                  where it is
-   a shape Σ, a 3 × 3 matrix        an oriented, stretched ellipsoid
-   a color                          that changes with the view direction
-   an opacity                       how solid it is
+   a center μ (mu)                         where it is
+   a shape Σ: a 3 × 3 matrix, not a sum    an oriented, stretched ellipsoid
+   a color                                 that changes with the view direction
+   an opacity                              how solid it is
 ```
 
 - render by **projecting** each blob to the screen and **blending** the footprints in depth order: a **rasterizer**, not a ray march, so it runs in **real time**
@@ -344,7 +353,7 @@ A density field is fog: it has no crisp surface to extract.
 
 ## Projecting a splat: the formulas HW8 uses
 
-Given, not derived. A splat has scales s and a rotation R; its center is t = (x, y, z) in camera space, the focal length f:
+Given, not derived. A splat has scales s and a rotation R; its center is t = (x, y, z) in camera space, z > 0 in front of the camera (HW8's convention); the focal length f:
 
 ```text
    Σ  = M Mᵀ,   M = R · diag(s)          the 3D shape: a unit sphere scaled, then rotated
@@ -352,10 +361,14 @@ Given, not derived. A splat has scales s and a rotation R; its center is t = (x,
         [ 0     f/z   −f·y/z² ]           (HW8: the pinhole Jacobian)
    Σ′ = J Σ Jᵀ = [ a  b ]                  the 2 × 2 shape on the screen
                  [ b  c ]
-   center (f·x/z, f·y/z);   m = (a + c)/2,   h = √( ((a − c)/2)² + b² )
-   radii √(m + h) and √(m − h);   angle ½ · atan2(2b, a − c)
+   center   (f·x/z, f·y/z)                 where the splat lands on the screen
+   m = (a + c)/2                           the average of the two spreads
+   h = √( ((a − c)/2)² + b² )              how unequal the two directions are
+   radii    √(m + h), then √(m − h)        the long radius first, as HW8 returns them
+   angle    ½ · atan2(2b, a − c)           the tilt of the long axis
 ```
 
+- diag(s): s on the diagonal, zeros elsewhere; ᵀ: the transpose; atan2(y, x): the angle of the direction (x, y)
 - a scale and a rotation are stored instead of Σ itself, so that **any** values the optimizer picks give a valid ellipsoid
 
 
@@ -389,8 +402,9 @@ Given, not derived. A splat has scales s and a rotation R; its center is t = (x,
    C  = Σ Tₖ αₖ cₖ                                 front to back, as in the march
 ```
 
+- k: splats in order, front to back; u: the pixel; μₖ, sₖ: center and spread; Tₖ: the ray left; cₖ: color
 - a splat whose footprint does not reach the pixel adds nothing, however far forward it is
-- HW8's compositeSplats does this along one row of pixels: u the pixel's position, μₖ and sₖ the splat's center and spread
+- HW8's compositeSplats goes front to back along one row; the live viewer sorts back to front instead: the same pixel
 
 
 ---
@@ -400,8 +414,9 @@ Given, not derived. A splat has scales s and a rotation R; its center is t = (x,
 Two overlapping splats at almost the same depth, red and green, each with `α = 0.7`:
 
 ```text
-   red in front:     weights red 0.7, green 0.21      the pixel is mostly red
-   green in front:   weights red 0.21, green 0.7      the pixel is mostly green
+                     red's weight            green's weight           the pixel
+   red in front:     0.7                     (1 − 0.7) × 0.7 = 0.21   mostly red
+   green in front:   (1 − 0.7) × 0.7 = 0.21  0.7                      mostly green
 ```
 
 - the sort uses **centers**; turn the camera a little and the centers swap order: the pixel **jumps** from red to green in one frame
@@ -414,13 +429,14 @@ Two overlapping splats at almost the same depth, red and green, each with `α = 
 
 A leaf looks different from different sides. Each splat stores its color as a few numbers per direction pattern (**spherical harmonics**: the cosine-basis idea on the sphere of directions):
 
-| degree | numbers per splat (red, green, blue) | what it can show |
+| degree: how fast color may change | numbers per splat (red, green, blue) | what it can show |
 | --- | --- | --- |
 | 0 | 3 | one color from every side: matte |
 | 1 | 12 | broad shading |
 | 3 | 48 | highlights; the paper's choice |
 
-- 48 of a splat's 59 numbers are color: **81 % of the memory** is view dependence, not geometry
+- a splat stores 59 numbers: position 3, scale 3, rotation 4, opacity 1, color 48
+- **81 % of the memory** (48 of 59) is view dependence, not geometry
 - view dependence is **captured, not simulated**: there is no light in the scene; the highlights came from the photos
 
 
@@ -445,6 +461,7 @@ A leaf looks different from different sides. Each splat stores its color as a fe
 
 Every few hundred iterations, each Gaussian whose **screen-space position gradient** stays large (the optimizer keeps pulling it) is densified:
 
+- small means its largest scale is at most 1 % of the scene's size
 - a **small** one is **cloned**: a copy, moved along the pull; the region needs more blobs
 - a **large** one is **split** into two smaller ones: one blob is covering detail it cannot represent
 - either way, a large pull means the Gaussian **cannot fit its region alone**; the count grows from the structure-from-motion points to hundreds of thousands
@@ -482,10 +499,11 @@ Every few hundred iterations, each Gaussian whose **screen-space position gradie
 
 A density or distance field defines a surface **implicitly**: where the field crosses a threshold. **Marching cubes** (Lorensen & Cline 1987; marching squares in 2D) turns it into triangles:
 
-<img src="../../textbook/figures/ls-marching-squares.svg" class="media-shot" style="max-height: 170px;" alt="marching squares on a two-blob density field at threshold 0.5: 22 of the 144 cells crossed, each contributing one segment">
+<img src="../../textbook/figures/ls-marching-squares.svg" class="media-shot" style="max-height: 160px;" alt="marching squares on a two-blob density field at threshold 0.5: 22 of the 144 cells crossed, each contributing one segment">
 
-- each cell compares its corners to the threshold and looks up which edges the surface crosses: a cube's 8 corners give 256 cases, one table
-- the mesh inherits the field's faults: floaters become little shells, thin parts vanish; some cells can be joined two ways, and inconsistent choices leave **cracks**
+- each cell compares its corners to the threshold; a table of cases names the crossed edges (a cube: 256 cases)
+- the mesh inherits the field's faults: floaters become shells, thin parts vanish
+- some cells can be joined two ways; inconsistent choices leave **cracks**
 
 
 ---
@@ -511,7 +529,10 @@ A density or distance field defines a surface **implicitly**: where the field cr
 | lighting | computed; relightable | baked into view-dependent color | baked into view-dependent color |
 | editable | vertex by vertex | with difficulty | splat by splat, coarsely |
 
-On the Mip-NeRF 360 benchmark (Kerbl et al. 2023): Mip-NeRF 360 reaches 27.69 decibels (dB) of PSNR (peak signal-to-noise ratio) in about 48 hours of training at 0.06 frames per second; 3DGS 27.21 dB in 41 minutes at 134 frames per second, 734 megabytes per scene.
+Benchmark (Kerbl et al. 2023); PSNR (peak signal-to-noise ratio) in decibels (dB):
+
+- Mip-NeRF 360: 27.69 dB, 48 hours of training, 0.06 frames per second
+- 3DGS: 27.21 dB, 41 minutes, 134 frames per second, 734 megabytes
 
 
 ---
@@ -559,7 +580,7 @@ Hold out some photographs, render their views, compare:
    meet: score distillation (diffusion)    meet: ControlNet on your depth buffer
 ```
 
-- 3D Gaussian splatting literally **rasterizes with a projection matrix**: it needs your **V** and **P**
+- 3D Gaussian splatting literally **rasterizes with a projection matrix**: it needs your **V** (view matrix) and **P** (projection matrix)
 - "shade a point, accumulate along a ray, composite front to back" is the same idea with a triangle, a network sample, or a Gaussian
 - neither half erases the pipeline; both stand on it
 
