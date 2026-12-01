@@ -191,6 +191,18 @@ A standard Gaussian vector in d dimensions has length close to **√d**:
 
 <!-- .slide: class="demo-full" -->
 
+## Other starts, live
+
+<div class="cockpit" data-demo="diffusion-path" data-controls="view:starts,lock"><pre class="viz-fallback">  the start: Gaussian noise or something else, optionally prescaled; both denoisers walk 30 steps from it
+  exact lookup: always ends on a training digit (from a training digit, that same digit)
+  trained network from Gaussian noise: ends 6.1 to 14.8 from the nearest training digit
+  smooth noise at mean 0, variance 1: 17.6 away; all white: 19.0 away (prescaling fixes length, not structure)</pre></div>
+
+
+---
+
+<!-- .slide: class="demo-full" -->
+
 ## The walk, measured, live
 
 <div class="cockpit" data-demo="diffusion-path" data-controls="view:highdim"><pre class="viz-fallback">  digits, 400 numbers each, pixel values from -1 to 1
