@@ -36,6 +36,9 @@
   the signal-to-noise ratio), after Marcel's breakdown of the forward equation. Five slides added: about 116 minutes for the
   topic, 120 with the title and wrap, so no buffer. Drop the commit view and the coarse view (about 6 minutes together)
   to get a buffer back; next, the generative-families table (about 3).
+  EDIT 2026-12-01 EPIGRAPH (Marcel: "should we also include something like: The essential idea, inspired by non-equilibrium
+  statistical physics, ..."): the title slide quotes Sohl-Dickstein et al.'s 2015 abstract (wording checked against
+  arXiv:1503.03585), replacing the DDPM 1,000-steps fact, which the "One noise step" slide now states.
 -->
 
 ## CSS 551
@@ -44,9 +47,9 @@
 
 **Lecture 17: Diffusion Models I**
 
-> DDPM (denoising diffusion probabilistic models, 2020) used 1000 noise steps, and sampling ran the network once per step.
+> “The essential idea, inspired by non-equilibrium statistical physics, is to systematically and slowly destroy structure in a data distribution through an iterative forward diffusion process. We then learn a reverse diffusion process that restores structure in data, yielding a highly flexible and tractable generative model of the data.”
 
-<small>Ho, Jain and Abbeel, arXiv:2006.11239</small>
+<small>Sohl-Dickstein, Weiss, Maheswaranathan and Ganguli, 2015, arXiv:1503.03585</small>
 
 <small>Autumn 2026 · Tue 5:45–7:45 PM (online) · Dr. Marcel Gavriliu</small>
 
