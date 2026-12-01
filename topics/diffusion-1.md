@@ -111,6 +111,13 @@
   t = 0.8, 0.5, 0.2, 0.01 (diff-score-fields.svg from tools/gen-lecture-figures-score.mjs), its problem card folded into the
   figure's legend. The pasted comparison's overstatements left out: billions of images make the formula impractical, not
   impossible, and capacity does not stop large models memorizing some images. 50 content slides.
+  EDIT 2026-12-01 THE COST OF A SAMPLE (Marcel: "#/30 can be improved", with pasted notes on steps as cost, integrators
+  beyond Euler and distillation): the slide now says why steps are the cost (a classifier calls once, a sampler once per
+  step), that DDIM is Euler's method on a curved path (checked: Euler in y = x / sqrt(abar), sigma = sqrt((1 - abar) / abar)
+  reproduces lib/core/diffusion.js's DDIM exactly), a computed figure (diff-steps-curve.svg, tools/gen-lecture-figures-score.mjs:
+  a curve in 3 steps, Euler misses by 0.46, Heun by 0.07, Euler with the same 6 calls by 0.22), Heun and DPM-Solver, and
+  distillation (progressive, consistency models). Not on the slide, in its note: on the course's spiral the exact denoiser's
+  jagged field makes Heun's gain mixed (0.038 against 0.103 at 5 calls, 0.043 against 0.020 at 20).
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -579,12 +586,17 @@ for (let k = 0; k < steps; k++) {      // one step, from level ts[k] to ts[k + 1
 ## The cost of a sample
 
 ```text
-   the course's network     about 1 million multiply-adds per call
-   30 DDIM steps            about 30 million multiply-adds per digit
+   one call of the course's network     about 1 million multiply-adds, one per weight
+   one digit in 30 DDIM steps           30 calls in a row: about 30 million
 ```
 
-- the sampler calls the network once per step, so **steps are the cost**
-- fewer steps: better step rules (the animation lecture's integrators beyond Euler), and **distillation**, a student network trained to jump many steps at once (consistency models, Song et al. 2023)
+- a classifier runs its network **once**; a sampler runs it once **per step**: steps are the cost
+- the path from noise to image is a smooth **curve**; DDIM steps straight along the current direction (Euler's method)
+
+<img src="../../textbook/figures/diff-steps-curve.svg" class="media-shot" style="max-height: 210px;" alt="a gray curved path followed in three big steps, each step an arrow: Euler's straight steps (3 calls) drift outside the curve and miss its end by 0.46; Heun's averaged steps (6 calls) stay on it and miss by 0.07">
+
+- **better step rules**: Heun's method averages the directions at both ends of a step; DPM-Solver, built for diffusion, goes further
+- **distillation**: a fast **student** learns where a slow **teacher** lands after many steps; consistency models (2023): one or two steps
 
 
 ---
