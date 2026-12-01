@@ -49,6 +49,10 @@
   KaTeX plugin). Never two "_" on one markdown line outside a code fence;
   backtick names with underscores. No <small> on math. Paths are relative to the
   lecture page that mounts this topic (lectures/LNN-slug/index.html).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook 3b; AU26/planning/course-wide-todo.md): every line of slide code commented
+  (both tabs), symbols defined on each formula slide, problem cards on the area and triple-product slides, stacked
+  one-idea text blocks, the perp-dot symbol told apart from "perpendicular"; formula cards (3b.7) on the march,
+  length, dot, angle, perpendicular test, projection, sign test, cross, cross length, perp-dot and triple product. No slides added.
 -->
 
 ### Vectors: displacements, dot, cross
@@ -63,6 +67,7 @@
 <img src="../../textbook/figures/vecr-points.svg" alt="Points Pi at (1, 1) and Pj at (4, 3) with dashed position arrows from the origin and a red displacement arrow from Pi to Pj labeled Pj minus Pi equals (3, 2)" style="height:300px">
 
 ```csharp
+// Pi, Pj: GameObjects; localPosition: a Vector3, the position in the parent
 Vector3 vectorVe = Pj.transform.localPosition - Pi.transform.localPosition;
 ```
 
@@ -75,7 +80,16 @@ Vector3 vectorVe = Pj.transform.localPosition - Pi.transform.localPosition;
 
 <img src="../../textbook/figures/vecr-add-scale.svg" alt="Left: u = (3, 1) and v = (1, 2) laid tip to tail give u + v = (4, 3), with v then u giving the same sum. Right: v = (2, 0.5) with 2v, 0.5v and minus v drawn along the same line" style="height:330px">
 
-Marching along an aim each frame is **scale, then add**: `pos = pos + speed * dt * aim`.
+<div class="def"><span class="tag">Update rule (march along an aim)</span>
+
+```text
+pos = pos + speed * dt * aim        scale, then add, every frame
+```
+
+- pos: the position; aim: a unit direction; speed: units per second
+- dt: the frame's duration Δt (capital delta t) in seconds
+
+</div>
 
 
 ---
@@ -84,7 +98,16 @@ Marching along an aim each frame is **scale, then add**: `pos = pos + speed * dt
 
 <img src="../../textbook/figures/vecr-normalize.svg" alt="v = (3, 4) of length 5 drawn with its 3 and 4 legs, and the unit vector (0.6, 0.8) on a dashed unit circle; a note that (0, 0, 0) has no direction" style="height:300px">
 
+<div class="def"><span class="tag">Definition (length, unit vector)</span>
+
+```text
+|v| = sqrt(vx² + vy² + vz²)        v-hat = v / |v|,  only if |v| > 0
+```
+
+</div>
+
 ```csharp
+// magnitude: the length, a float; scaling by 1 / length makes the length 1
 Vector3 unitVa = (1.0f / vectorVa.magnitude) * vectorVa;  // normalize by hand
 // Vector3 dirVa = vectorVa.normalized;                   // the engine's way
 ```
@@ -125,6 +148,8 @@ Two ways to multiply two vectors; the example is **a = (2, 1, 0)**, **b = (1, 2,
 | geometrically | \|a\| \|b\| cos θ: how aligned | perpendicular to both, length \|a\| \|b\| sin θ: an area |
 | in graphics | angles, projection, N·L lighting, in front or behind | normals, areas, handedness, winding |
 
+ax, ay, az: the components of a; |a|: its length; θ (theta): the angle between a and b.
+
 
 ---
 
@@ -138,13 +163,20 @@ Two ways to multiply two vectors; the example is **a = (2, 1, 0)**, **b = (1, 2,
 
 ---
 
-## The dot product: two definitions, one number
+## The dot product, two ways
 
-<img src="../../textbook/figures/vecr-law-cosines.svg" alt="The triangle with sides a, b and a minus b, squared lengths 5, 6 and 3 and angle 43.1 degrees, beside four steps: the third side is a minus b; the law of cosines gives its squared length from the angle; squaring a minus b component by component gives the same squared length with minus twice the dot product; so a dot b equals |a||b| cos theta" style="height:320px">
+<img src="../../textbook/figures/vecr-law-cosines.svg" alt="The triangle with sides a, b and a minus b, squared lengths 5, 6 and 3 and angle 43.1 degrees, beside four steps: the third side is a minus b; the law of cosines gives its squared length from the angle; squaring a minus b component by component gives the same squared length with minus twice the dot product; so a dot b equals |a||b| cos theta" style="height:250px">
+
+<div class="def"><span class="tag">Definition (dot product)</span>
 
 ```text
-algebraic:  a . b = ax*bx + ay*by + az*bz          geometric:  a . b = |a| |b| cos(theta)
+algebraic:  a . b = ax*bx + ay*by + az*bz
+geometric:  a . b = |a| |b| cos(theta)
 ```
+
+- ax, ay, az: the components of a; |a|: its length; θ (theta): the angle between a and b
+
+</div>
 
 Their equality lets **three multiplies and two adds** answer geometric questions: the angle, the shadow, in front or behind.
 
@@ -153,15 +185,18 @@ Their equality lets **three multiplies and two adds** answer geometric questions
 
 ## The dot product gives the angle
 
-Solve the geometric definition for the angle (a and b nonzero):
+Solve the geometric definition, a · b = |a| |b| cos θ, for the angle (a and b nonzero):
+
+<div class="thm"><span class="tag">The angle between two vectors</span>
 
 ```text
-a . b      = |a| |b| cos(theta)
 cos(theta) = (a . b) / (|a| |b|)
 theta      = acos( (a . b) / (|a| |b|) )
 ```
 
-arccos returns **0° to 180°**: the angle has no sign.
+- acos, the arccos (inverse cosine), returns **0° to 180°**: the angle has no sign
+
+</div>
 
 For **a = (2, 1, 0)**, **b = (1, 2, 1)**, the demo's starting vectors:
 
@@ -180,20 +215,22 @@ theta      = acos(0.7303)        ~= 43.1 degrees
 <div class="code-tabs">
 
 ```csharp
-float dot = Vector3.Dot(v1, v2);
+float dot = Vector3.Dot(v1, v2);                  // the algebraic dot, a float
+// guard: both lengths above float.Epsilon, the smallest positive float
 if ((v1.magnitude > float.Epsilon) && (v2.magnitude > float.Epsilon))
 {
-    cosTheta = dot / (v1.magnitude * v2.magnitude);
-    theta = Mathf.Acos(cosTheta) * Mathf.Rad2Deg;
+    cosTheta = dot / (v1.magnitude * v2.magnitude);   // a.b / (|a| |b|)
+    theta = Mathf.Acos(cosTheta) * Mathf.Rad2Deg;     // Acos: radians; to degrees
 }
 ```
 
 ```javascript
-const d = dot(v1, v2);                       // dot from lib/core/xform.js
-if ((length(v1) > 0) && (length(v2) > 0))    // length(v) = Math.hypot(...v)
+const d = dot(v1, v2);                        // dot from lib/core/xform.js, a number
+// guard: both lengths above 0; length(v) = Math.hypot(...v)
+if ((length(v1) > 0) && (length(v2) > 0))
 {
-    cosTheta = d / (length(v1) * length(v2));
-    theta = Math.acos(cosTheta) * 180 / Math.PI;
+    cosTheta = d / (length(v1) * length(v2));     // a.b / (|a| |b|)
+    theta = Math.acos(cosTheta) * 180 / Math.PI;  // acos: radians; to degrees
 }
 ```
 
@@ -216,10 +253,18 @@ For nonzero **a** and **b**:
 <=>  a . b = 0
 ```
 
+<div class="thm"><span class="tag">The perpendicular test</span>
+
+```text
+a ⊥ b   <=>   a . b = 0        for nonzero a and b
+```
+
+</div>
+
 - the test costs **three multiplies and two adds**: no square root, no arccos
 - (2, 1, 0) · (−1, 2, 1) = −2 + 2 + 0 = **0**: perpendicular
 - the zero vector has a zero dot with everything, so check the lengths first
-- in floating point, test `|a . b| <= eps * |a| |b|`, never `== 0`
+- in floating point, test `|a . b| <= eps * |a| |b|`, never `== 0`; eps: a small tolerance, such as 10⁻⁶
 
 
 ---
@@ -228,10 +273,17 @@ For nonzero **a** and **b**:
 
 <img src="../../textbook/figures/vecr-projection.svg" alt="u and v drawn in their own plane with v along the x axis and the angle theta between them; the shadow of u on v, length |u| cos theta = 1.633, is highlighted in green, and a dashed orange line rises from its end to the tip of u. Beside it four steps: the shadow is a right triangle's side of length |u| cos theta; replacing cos theta by the dot product gives (u . v) / |v|; the direction is v / |v|; length times direction is ((u . v) / (v . v)) v" style="height:330px">
 
+<div class="def"><span class="tag">Definition (projection of u onto v)</span>
+
 ```text
 u-along = ( (u . v) / (v . v) ) v        v . v = |v|^2: no square root
-if |v| = 1:  u-along = (u . v) v        u-perp = u - u-along
+if |v| = 1:  u-along = (u . v) v
+u-perp  = u - u-along
 ```
+
+- u-along: the part of u along v, its shadow; u-perp: the part across v
+
+</div>
 
 
 ---
@@ -258,9 +310,15 @@ Check perpendicularity: `u-perp . v` must be **0**:
 
 <img src="../../textbook/figures/vec-dot-sign.svg" alt="the sign of the dot product splits space into front and behind" style="height:220px">
 
+<div class="thm"><span class="tag">The sign test</span>
+
 ```text
-a . b > 0  ->  b in FRONT of a      a . b = 0  ->  b at 90 degrees      a . b < 0  ->  b BEHIND a
+a . b > 0  ->  b in FRONT of a
+a . b = 0  ->  b at 90 degrees
+a . b < 0  ->  b BEHIND a
 ```
+
+</div>
 
 Aim `a` = the way the drone faces, `b` = toward the target. Fire only when `a . b > 0`.
 
@@ -283,11 +341,15 @@ Aim `a` = the way the drone faces, `b` = toward the target. Fire only when `a . 
 
 ## The cross product, by components
 
+<div class="def"><span class="tag">Definition (cross product)</span>
+
 ```text
 a x b = ( ay*bz - az*by ,
           az*bx - ax*bz ,
           ax*by - ay*bx )
 ```
+
+</div>
 
 For **a = (2, 1, 0)**, **b = (1, 2, 1)**:
 
@@ -298,7 +360,8 @@ a x b = ( 1*1 - 0*2 , 0*1 - 2*1 , 2*2 - 1*1 ) = (1, -2, 3)
 Check it is perpendicular to both; each dot must be **0**:
 
 ```text
-(a x b) . a = 1*2 + (-2)*1 + 3*0 = 0      (a x b) . b = 1*1 + (-2)*2 + 3*1 = 0
+(a x b) . a = 1*2 + (-2)*1 + 3*0 = 0
+(a x b) . b = 1*1 + (-2)*2 + 3*1 = 0
 ```
 
 
@@ -309,7 +372,7 @@ Check it is perpendicular to both; each dot must be **0**:
 <img src="../../textbook/figures/vecr-right-hand.svg" alt="a and b spanning a shaded plane, a curl arrow from a toward b, a cross b = (1, -2, 3) on one side of the plane and b cross a = (-1, 2, -3) dashed on the other" style="height:320px">
 
 ```csharp
-Vector3 v1xv2 = Vector3.Cross(v1, v2);
+Vector3 v1xv2 = Vector3.Cross(v1, v2);   // a new Vector3, perpendicular to both
 Vector3 v2xv1 = Vector3.Cross(v2, v1);   // equals -v1xv2
 ```
 
@@ -318,11 +381,21 @@ Vector3 v2xv1 = Vector3.Cross(v2, v1);   // equals -v1xv2
 
 ## The length is an area
 
+<div class="problem-card"><b>The pair</b><p>a = (2, 1, 0), b = (1, 2, 1)</p><p>a × b = (1, −2, 3); θ = 43.1°</p></div>
+
 <img src="../../textbook/figures/vec-cross-area.svg" alt="the parallelogram spanned by a and b, area |a x b|" style="height:230px">
 
+<div class="thm"><span class="tag">The cross product's length</span>
+
 ```text
-|a x b| = |a| |b| sin(theta) = sqrt(1 + 4 + 9) = sqrt(14) ~= 3.742
-check:    sqrt(5) sqrt(6) sin(43.1°) = 5.477 * 0.683 ~= 3.742
+|a x b| = |a| |b| sin(theta) = the parallelogram's area
+```
+
+</div>
+
+```text
+components:  sqrt(1 + 4 + 9) = sqrt(14) ~= 3.742
+check:       sqrt(5) sqrt(6) sin(43.1°) = 5.477 * 0.683 ~= 3.742
 ```
 
 
@@ -332,11 +405,18 @@ check:    sqrt(5) sqrt(6) sin(43.1°) = 5.477 * 0.683 ~= 3.742
 
 <img src="../../textbook/figures/vecr-perp-dot.svg" alt="Two panels. Left: u = (2, 1), v = (1, 2), a counterclockwise arc and u perp v = 3, a left turn. Right: the order swapped, a clockwise arc and -3, a right turn. Both shade the parallelogram of area 3" style="height:260px">
 
-`u ⊥ v = ux·vy − uy·vx`:
+<div class="def"><span class="tag">Definition (perp-dot product)</span>
+
+```text
+u ⊥ v = ux*vy - uy*vx        a number: the z part of (ux, uy, 0) x (vx, vy, 0)
+```
+
+</div>
 
 - **zero**: parallel
 - **sign**: which side, left or right turn
 - **size**: the parallelogram's area
+- here ⊥ names the perp-dot, a number; `a ⊥ b` on the dot-product slides meant "a is perpendicular to b"
 
 
 ---
@@ -369,7 +449,7 @@ Floats: `|a x b| <= eps |a| |b|`, never `== 0`.
 <img src="../../textbook/figures/vecr-face-normal.svg" alt="Left: the triangle P0 = (0,0,0), P1 = (2,0,0), P2 = (0,0,-2) with edges e1, e2, a counterclockwise winding arrow and the normal (0, 1, 0) pointing up. Right: P1 and P2 swapped, clockwise winding, normal (0, -1, 0) pointing down" style="height:320px">
 
 ```csharp
-Vector3 n = Vector3.Cross(v1, v2);
+Vector3 n = Vector3.Cross(v1, v2);                  // v1, v2: two edges; n: normal to both
 if (Vector3.Dot(n, Vector3.forward) > 0) n = -n;   // flip to face the chosen side
 ```
 
@@ -378,10 +458,11 @@ if (Vector3.Dot(n, Vector3.forward) > 0) n = -n;   // flip to face the chosen si
 
 ## The area of a 2D polygon: sum the crosses
 
-<img src="../../textbook/figures/vecr-rect-area-in.svg" alt="The 3 by 2 rectangle with thick edges and a point q = (1, 1) inside. For each edge, thin solid lines from q to the edge's two corners and dotted lines completing the parallelogram outside the edge. The four parallelograms have areas +3, +4, +3, +2, summing to 12, twice the area 6" style="height:330px">
+<img src="../../textbook/figures/vecr-rect-area-in.svg" alt="The 3 by 2 rectangle with thick edges and a point q = (1, 1) inside. For each edge, thin solid lines from q to the edge's two corners and dotted lines completing the parallelogram outside the edge. The four parallelograms have areas +3, +4, +3, +2, summing to 12, twice the area 6" style="height:295px">
 
+- `p_i`: corner i, walked counterclockwise; `p_next`: the corner after it; q: any point
 - for each edge: `(p_i − q) ⊥ (p_next − q)` is the parallelogram on q and that edge
-- `Σ (p_i − q) ⊥ (p_next − q) = 2 · Area`, here 12
+- Σ (capital sigma), the sum over the edges: `Σ (p_i − q) ⊥ (p_next − q) = 2 · Area`, here 12
 
 
 ---
@@ -401,6 +482,7 @@ if (Vector3.Dot(n, Vector3.forward) > 0) n = -n;   // flip to face the chosen si
 
 <img src="../../textbook/figures/vecr-rect-area-3d.svg" alt="Left: the 3 by 2 rectangle at z = 2 and the pyramid it forms with P = (1, 1, 5), each side face's cross product drawn as an arrow normal to the face. Middle: the side faces projected onto the rectangle, triangles from P's foot (1, 1, 2) with areas 1.5, 2, 1.5, 1. Right: the crosses (0, -9, 3), (6, 0, 4), (0, 9, 3), (-6, 0, 2), their lengths, and their dot products with n = (0, 0, 1): 3, 4, 3, 2; the sum (0, 0, 12) dotted with n is 12, twice the area 6" style="height:335px">
 
+- P: any point; n: the rectangle's unit normal, (0, 0, 1)
 - each cross `(p_i − P) × (p_next − P)` is twice a side face, normal to it
 - `· n` projects the face onto the rectangle: twice its shadow
 - `(Σ crosses) · n = 2 · Area = 12`
@@ -410,10 +492,22 @@ if (Vector3.Dot(n, Vector3.forward) > 0) n = -n;   // flip to face the chosen si
 
 ## The triple product: volume and handedness
 
+<div class="problem-card"><b>The pair</b><p>a = (2, 1, 0), b = (1, 2, 1)</p></div>
+
 <img src="../../textbook/figures/vec-triple.svg" alt="the parallelepiped spanned by a, b, c" style="height:250px">
 
+<div class="thm"><span class="tag">The triple product</span>
+
 ```text
-c = (0, 0, 1):   b x c = (2, -1, 0)     a . (b x c) = 4 - 1 = 3   = det[a; b; c]
+a . (b x c) = det[a; b; c] = the signed volume of the box on a, b, c
+```
+
+- det[a; b; c]: the determinant of the 3 × 3 matrix whose rows are a, b and c; positive: right-handed
+
+</div>
+
+```text
+c = (0, 0, 1):   b x c = (2, -1, 0)     a . (b x c) = 4 - 1 = 3
 swap b and c:    a . (c x b) = -3       (the mirror-image box)
 ```
 
@@ -441,9 +535,10 @@ swap b and c:    a . (c x b) = -3       (the mirror-image box)
 | θ | `a.angleTo(b)` | **radians**; a clamped arccos |
 
 ```js
-const a = new THREE.Vector3(2, 1, 0), b = new THREE.Vector3(1, 2, 1);
-const n = a.cross(b);   // n IS a, and a is now (1, -2, 3)
-a.dot(b);               // 0, not 4
+const a = new THREE.Vector3(2, 1, 0);   // the evening's a
+const b = new THREE.Vector3(1, 2, 1);   // and b
+const n = a.cross(b);   // returns a itself: n IS a, and a is now (1, -2, 3)
+a.dot(b);               // returns 0, not 4
 ```
 
 

@@ -40,6 +40,10 @@
   READING: ../../textbook/history-of-graphics.html (eras 3 and 7), ../../textbook/color.html
     (linear light), ../../textbook/ray-tracing.html (Monte Carlo noise).
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook 3b; AU26/planning/course-wide-todo.md): formula cards (3b.7) for LiDAR range,
+  radiance from one exposure, Monte Carlo noise and the over operator; a problem card restating over on "Over is
+  associative"; acronyms spelled out (CG, CPU, AOV, RGBA, WDAS, LiDAR; ACES expanded correctly); stale week numbers
+  replaced by topic names; the deep-compositing samples stacked one per line. No slides added.
   reveal.js: FLAT; notes follow "Note:"; plain unicode math; never two "_" on one
   markdown line outside a code fence; paths relative to the lecture page.
 -->
@@ -112,15 +116,27 @@
 <small class="credit">Daniel L. Lu · CC BY 4.0 · via Wikimedia Commons</small>
 
 - **photogrammetry**: hundreds of photos, matched features, each feature triangulated: a colored point cloud, then a mesh
-- **LiDAR**: a laser pulse and a clock, distance = c · t / 2: an echo after **66.7 ns** is **10.0 m** away; 1 cm of precision needs **66.7 ps** of timing
+- **LiDAR** (light detection and ranging): a laser pulse and a clock
+
+<div class="def"><span class="tag">Definition (LiDAR range)</span>
+
+```text
+distance = c · t / 2        the pulse goes out and back
+```
+
+- c: the speed of light, 3.0 × 10⁸ m/s; t: the time until the echo returns
+
+</div>
+
+- an echo after **66.7 ns** is **10.0 m** away; 1 cm of precision needs **66.7 ps** of timing
 
 
 ---
 
 ## Capturing light: the HDR light probe
 
-- photograph a **chrome ball** at the position where a CG object will stand: it reflects the whole room
-- a sensor holds about 8 to 12 stops; a sunlit window and a shadowed wall differ by far more
+- photograph a **chrome ball** at the position where a computer-generated (CG) object will stand: it reflects the whole room
+- a **stop** is a factor of 2 in light; a sensor holds about 8 to 12 stops, and a sunlit window and a shadowed wall differ by far more
 - so shoot a **bracket**: 1/1000 s to 1 s is a factor of 1,000, **9.97 stops**, and merge into one high-dynamic-range image
 - the merged probe **lights** the CG element, not just its reflections (Debevec, SIGGRAPH 1998)
 
@@ -129,9 +145,18 @@
 
 ## Merging exposures, worked
 
-A sensor value is roughly **radiance × exposure time**, clipped at 1. Estimate radiance as value ÷ time; trust mid-range values.
+<div class="def"><span class="tag">Estimate (radiance from one exposure)</span>
 
-| pixel | at 1/1000 s | at 1/100 s | at 1/10 s | radiance |
+```text
+value      ≈ radiance × exposure time      clipped at 1
+radiance   ≈ value ÷ exposure time
+```
+
+- trust mid-range values: near 1 the sensor clipped, near 0 it is noise
+
+</div>
+
+| pixel | value at 1/1000 s | value at 1/100 s | value at 1/10 s | radiance |
 | --- | --- | --- | --- | --- |
 | window | 0.80 | 1.00 (clipped) | 1.00 (clipped) | 0.80 ÷ 0.001 = **800** |
 | wall | 0.002 (noise) | 0.02 | 0.20 | 0.20 ÷ 0.1 = **2.0** |
@@ -192,17 +217,17 @@ Ratio **400 : 1** in one image. No single exposure records both: at 1/1000 s the
 | **Arnold** | Solid Angle (Marcos Fajardo), developed with Sony Pictures Imageworks | *Monster House* (2006); Academy Sci-Tech award, 2017 |
 | **Hyperion** | Walt Disney Animation Studios | written for *Big Hero 6* (2014) |
 
-All three follow the rendering equation of week 7 by Monte Carlo: many random light paths per pixel.
+All three follow the rendering equation by Monte Carlo: many random light paths per pixel.
 
 
 ---
 
 ## The render farm, in numbers
 
-| film | machines | the figure | per frame |
+| film | machines | reported total | per frame |
 | --- | --- | --- | --- |
 | *Toy Story* (1995) | 117 Sun SPARCstation 20s | 800,000 machine-hours for 114,240 frames | **7.0 h** on average; 45 min to 30 h |
-| *Monsters University* (2013) | 24,000 cores | 100 million CPU hours | about **29 h** (reported; about 670 core-hours) |
+| *Monsters University* (2013) | 24,000 cores | 100 million central processing unit (CPU) hours | about **29 h** (reported; about 670 core-hours) |
 | *Big Hero 6* (2014) | 55,000 cores, about 4,600 computers, 1.5 MW | Hyperion, global illumination throughout | |
 
 100 million CPU hours ÷ 24,000 cores = **4,167 hours per core**: 174 days of every core busy.
@@ -223,18 +248,28 @@ All three follow the rendering equation of week 7 by Monte Carlo: many random li
 
 ## Noise, and the denoiser
 
-<img src="../../textbook/figures/rt-convergence.svg" alt="Measured error of a Monte Carlo estimate against the number of samples on log axes: 0.30 at 4 samples, 0.136 at 16, 0.073 at 64, 0.0094 at 4096; four times the samples halves the error" style="max-height: 250px; width: auto;">
+<img src="../../textbook/figures/rt-convergence.svg" alt="Measured error of a Monte Carlo estimate against the number of samples on log axes: 0.30 at 4 samples, 0.136 at 16, 0.073 at 64, 0.0094 at 4096; four times the samples halves the error" style="max-height: 165px; width: auto;">
 
-- Monte Carlo noise falls as **1 / √N**: halving the noise costs **4×** the samples
-- **RenderMan Denoise** (from Disney Research Zurich and WDAS): first used on *Finding Dory*
-- a **learned** denoiser, trained on frames from ILM, Pixar and Disney, on every Pixar feature since *Toy Story 4* (2019); in RenderMan 25 (2023), render times cut **2 to 4×**
+<div class="thm"><span class="tag">Monte Carlo noise</span>
+
+```text
+noise ∝ 1 / √N
+```
+
+- N: samples per pixel; ∝: proportional to; half the noise costs 4× the samples
+
+</div>
+
+- **RenderMan Denoise** (from Disney Research Zurich and Walt Disney Animation Studios, WDAS): first used on *Finding Dory*
+- a **learned** denoiser, trained on Industrial Light & Magic (ILM), Pixar and Disney frames: every Pixar feature since *Toy Story 4* (2019)
+- RenderMan 25 (2023): render times cut **2 to 4×**
 
 
 ---
 
 ## Render in layers
 
-- one frame is rendered as many **passes** (AOVs): diffuse, specular, reflection, shadow, depth, motion vectors, object IDs
+- one frame is rendered as many **passes**, arbitrary output variables (AOVs): diffuse, specular, reflection, shadow, depth, motion vectors, object IDs
 - the compositor rebuilds the frame from the passes, and can **re-balance** them without a re-render
 - a note like "the rim light is too hot" costs minutes in comp instead of hours on the farm
 
@@ -251,18 +286,25 @@ All three follow the rendering equation of week 7 by Monte Carlo: many random li
 
 - **alpha** is the fraction of the pixel the element **covers**: 1 opaque, 0 empty, 0.5 half
 - the integral alpha channel: Ed Catmull and Alvy Ray Smith, New York Institute of Technology, 1970s
-- **Porter and Duff** (Lucasfilm, SIGGRAPH 1984): an algebra of compositing operators on RGBA images, with color stored **premultiplied** by alpha
+- **Porter and Duff** (Lucasfilm, SIGGRAPH 1984): an algebra of compositing operators on red, green, blue and alpha (RGBA) images, with color stored **premultiplied** by alpha
 
 
 ---
 
 ## Over, by hand
 
-Premultiplied pixels (r, g, b, α). F covers a fraction αF of the pixel; B shows through the rest, 1 − αF:
+<div class="def"><span class="tag">Definition (F over B, premultiplied)</span>
 
 ```text
-   out = F + (1 − αF) · B          (every channel, alpha too)
+   out = F + (1 − αF) · B          every channel, alpha too
+```
 
+- F, B: the front and back pixels, premultiplied (r, g, b, α), α (alpha) the coverage
+- F covers a fraction αF of the pixel; B shows through the rest, 1 − αF
+
+</div>
+
+```text
    F: straight color (0.8, 0.2, 0.2), α = 0.5  →  premultiplied (0.4, 0.1, 0.1, 0.5)
    B: (0.2, 0.4, 0.8, 1)
 
@@ -298,6 +340,8 @@ A transparent pixel's color should not matter; in straight alpha it does.
    A over (B over C)   = (0.5, 0.25, 0.25, 1)
 ```
 
+<div class="problem-card"><b>Over</b><p>X over Y = X + (1 − αX) · Y</p><p>premultiplied (r, g, b, α)</p></div>
+
 So a stack of layers can be **grouped** any way: precombine the foreground elements once, reuse them over every background.
 
 
@@ -308,7 +352,9 @@ So a stack of layers can be **grouped** any way: precombine the foreground eleme
 A **deep** pixel stores a **list** of samples with depths, not one color. Insert a new CG element at depth 6 into a pixel holding fog at 5 and a red wall at 8:
 
 ```text
-   fog  z = 5  α 0.3 gray      element  z = 6  α 0.5 blue      wall  z = 8  opaque red
+   fog      z = 5   α 0.3   gray
+   element  z = 6   α 0.5   blue
+   wall     z = 8   opaque  red
 
    deep (sort by z, then over):   (0.44, 0.09, 0.44, 1)     the element sits behind the fog
    flat (element over the frame): (0.395, 0.045, 0.545, 1)  the element pasted in front of it
@@ -325,7 +371,7 @@ Developed at Weta Digital (Avatar); stored in OpenEXR 2.0 (ILM and Weta, 2013).
 
 - display code **128** is **0.216** in linear light, not 0.5; the linear midpoint 0.5 is code **188**
 - light adds in **linear** units: blends, filters, lighting and compositing are all done there, then encoded for the display
-- **ACES** (Academy of Motion Picture Arts and Sciences, version 1.0 in December 2014): one scene-linear, wide-gamut color pipeline from camera to projector
+- **ACES**, the Academy Color Encoding System (Academy of Motion Picture Arts and Sciences, version 1.0 in December 2014): one scene-linear, wide-gamut color pipeline from camera to projector
 
 
 ---
@@ -343,9 +389,9 @@ Developed at Weta Digital (Avatar); stored in OpenEXR 2.0 (ILM and Weta, 2013).
 ## Where learned models are entering
 
 - **denoising**: a trained denoiser on every Pixar feature since *Toy Story 4* (2019), a few slides back
-- **capture**: learned scenes (week 10) turn photographs into a renderable scene, the photogrammetry step learned
+- **capture**: learned scenes turn photographs into a renderable scene, the photogrammetry step learned
 - **roto and matting**: separating an actor from the plate, frame by frame, is increasingly done by trained networks
-- **concept and previs**: image generators (weeks 9 and 10) produce references and rough frames
+- **concept and previs**: image generators produce references and rough frames
 
 
 ---
@@ -354,12 +400,12 @@ Developed at Weta Digital (Avatar); stored in OpenEXR 2.0 (ILM and Weta, 2013).
 
 | stage | where the course opens it |
 | --- | --- |
-| capture: triangulation, rays | vectors (week 3), learned scenes (week 10) |
-| rigs, layout, cameras | scene graphs (week 4), viewing (week 5) |
-| animation, FX | the loop and physics (Thursday), animation in the text |
-| lighting, rendering, noise | illumination (week 6), light transport and path tracing (week 7) |
-| compositing, color | antialiasing's coverage (week 5), color in the text |
-| denoising, generation | networks, images, diffusion (weeks 8 to 10) |
+| capture: triangulation, rays | vectors, learned scenes |
+| rigs, layout, cameras | scene graphs, viewing |
+| animation, FX | the loop, animation and physics |
+| lighting, rendering, noise | illumination, light transport and path tracing |
+| compositing, color | antialiasing's coverage, color in the text |
+| denoising, generation | networks, images, diffusion |
 
 Watch: **Pixar in a Box**, Pixar's lessons with Khan Academy: <a href="https://www.pixar.com/pixar-in-a-box">pixar.com/pixar-in-a-box</a>
 

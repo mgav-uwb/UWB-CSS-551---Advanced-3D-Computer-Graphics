@@ -22,6 +22,8 @@
 
   reveal.js: FLAT; notes follow "Note:"; no math; never two "_" on one line
   outside a code fence.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook 3b; AU26/planning/course-wide-todo.md): the Xbox 360 and GeForce 8800 bullet
+  split one per line. No slides added.
 -->
 
 ### The pipeline, period by period
@@ -168,7 +170,8 @@
 
 <div class="wide">
 
-- **Xbox 360** graphics (2005): "48 parallel unified shaders", 10 MB of embedded memory; **GeForce 8800** (8 November 2006): 128 stream processors at 1.35 GHz, each assigned vertex, pixel or geometry work as needed
+- **Xbox 360** graphics (2005): "48 parallel unified shaders", 10 MB of embedded memory
+- **GeForce 8800** (8 November 2006): 128 stream processors at 1.35 GHz, each assigned vertex, pixel or geometry work as needed
 - Direct3D 10: a programmable geometry stage, stream output, every fixed function a shader can express removed; **CUDA** (2007); **Vulkan 1.0** (16 February 2016)
 
 <span class="cost">**Cost:** GeForce 8800 GTX, $599 (2006) = $957, 768 MB, "520 gigaflops of raw shader horsepower."</span>

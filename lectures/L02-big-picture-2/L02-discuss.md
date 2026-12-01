@@ -11,9 +11,13 @@
 
 ## Wrap
 
-Every period moved a stage of the pipeline into hardware once memory and arithmetic got cheap enough, made it programmable, and then merged it into one pool; display memory halved in price about every two years, and ideas waited a median of **21 years** from paper to routine use.
+Each period moved a pipeline stage into hardware once memory and arithmetic got cheap, made it programmable, then merged it into one pool. Display memory halved in price about every two years; ideas waited a median of **21 years** from paper to routine use.
 
-- **Read**: <a href="../../textbook/history-of-graphics.html">A History of Computer Graphics</a>, Sections 6 to 12; for Thursday, <a href="../../textbook/vectors.html">Vectors</a>, Sections 1 to 3 and 9; <a href="../../textbook/interaction.html">Interactive Systems</a>, Sections 1 to 4, 7 and 10; <a href="../../textbook/unity-basics.html">Unity for This Course</a>, Sections 1 to 5, 7 and 11
-- **Quiz 1**: Thursday, October 15, the first 20 minutes, on Thursday's lecture, the vectors lecture and HW1; no quiz this Thursday
+- **Read**: <a href="../../textbook/history-of-graphics.html">A History of Computer Graphics</a>, Sections 6 to 12
+- **For Thursday**:
+  - <a href="../../textbook/vectors.html">Vectors</a>, Sections 1 to 3 and 9
+  - <a href="../../textbook/interaction.html">Interactive Systems</a>, Sections 1 to 4, 7 and 10
+  - <a href="../../textbook/unity-basics.html">Unity for This Course</a>, Sections 1 to 5, 7 and 11
+- **Quiz 1**: Thursday, October 15, first 20 minutes: Thursday's lecture, vectors and HW1; none this Thursday
 - **Due**: nothing yet; HW1 goes out Thursday
 

@@ -27,6 +27,8 @@
 
   reveal.js: FLAT; notes follow "Note:"; no math; never two "_" on one line
   outside a code fence.
+  EDIT 2026-11-30: the Grading slide follows the syllabus as re-planned 2026-10-25 (final 500, quizzes 250 as the
+  best 5 of 8 at 50, homework 250 at 31.25 each, no midterm); the plan above is superseded.
 -->
 
 ## CSS 551
@@ -74,12 +76,13 @@ How a computer turns a description of a 3D world into a picture, and, increasing
 
 | Component | Points | Detail |
 | --- | --- | --- |
-| Final | 360 | Thursday December 17, two hours, 45 questions × 8 points, weeks 7 to 11 weighted |
-| Weekly quizzes, 8 | 240 | 8 questions × 5 points = 40 each; **best 6 count**; no make-ups |
-| Midterm | 200 | Thursday November 12, first 75 minutes, 25 questions × 8 points, weeks 1 to 6 |
-| Homework, 8 | 200 | 25 points each; run and compared against the numbers the assignment names |
+| Final | 500 | Thursday December 17, 5:45 to 7:45 PM, on paper, 25 questions × 20 points, cumulative |
+| Weekly quizzes, 8 | 250 | 50 points each, **best 5 count**; Quizzes 1 and 2 on paper, 3 to 8 on Canvas; no make-ups |
+| Homework, 8 | 250 | 31.25 each: the rubric score out of 100, times 0.3125 |
 
-**Exams**: one **handwritten** cheat sheet, both sides. **Everyone hands in a sheet**: the cheat sheet, or your name and "I did not use a cheat sheet". Otherwise **50 %** off.
+There is no midterm.
+
+**The final**: one **handwritten** cheat sheet, both sides. **Everyone hands in a sheet**: the cheat sheet, or your name and "I did not use a cheat sheet". Otherwise **50 %** off.
 
 
 ---

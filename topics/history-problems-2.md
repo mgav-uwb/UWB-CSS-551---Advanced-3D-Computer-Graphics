@@ -24,6 +24,9 @@
 
   reveal.js: FLAT; notes follow "Note:"; no math; never two "_" on one line
   outside a code fence.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook 3b; AU26/planning/course-wide-todo.md): the sources lines name the topic that
+  teaches each problem instead of stale lecture numbers; bullets holding two separate results split one per line. No slides
+  added.
 -->
 
 ### Problems and solutions, 1980 to 2018
@@ -54,7 +57,7 @@
 <small class="credit">Adam Schuster · CC BY 2.0</small></div>
 </div></div>
 
-<small class="orgs">Genisco, Ikonas, Ramtek, AED, IBM, Apple, Pixar; taught in L09 (the frame buffer)</small>
+<small class="orgs">Genisco, Ikonas, Ramtek, AED, IBM, Apple, Pixar; taught with rasterization (the frame buffer)</small>
 
 
 ---
@@ -76,7 +79,8 @@
 
 - **the Geometry Engine** (1982, **Jim Clark**, Stanford): transformation and clipping on a custom very-large-scale integration (VLSI) chip; Silicon Graphics (SGI) founded around it; IRIS 1000 reportedly November 1983
 - **Pixel-Planes** (1985, Henry Fuchs, John Poulton, John Eyles, University of North Carolina, UNC): a processor behind every pixel
-- **SGI GT** (1988, Kurt Akeley and Tom Jermoluk); **edge-function rasterization** (1988, Juan Pineda)
+- **SGI GT** (1988, Kurt Akeley and Tom Jermoluk)
+- **edge-function rasterization** (1988, Juan Pineda)
 - **RealityEngine** (1993, Akeley, SGI): textured, antialiased triangles in real time, hardware multisampling
 
 </div><div class="pic">
@@ -103,7 +107,7 @@
 <small class="credit">Reeves: particle systems, 1983 · ACM · fair use</small>
 </div></div>
 
-<small class="orgs">Lucasfilm Computer Division; venues: ACM Transactions on Graphics (TOG), SIGGRAPH; taught in L03 (simulation)</small>
+<small class="orgs">Lucasfilm Computer Division; venues: ACM Transactions on Graphics (TOG), SIGGRAPH; taught with physics simulation</small>
 
 
 ---
@@ -145,7 +149,7 @@
 <small class="credit">SeeSchloss · public domain</small>
 </div></div>
 
-<small class="orgs">Cornell Program of Computer Graphics; venues: SIGGRAPH, ACM TOG; taught in L12 and L13</small>
+<small class="orgs">Cornell Program of Computer Graphics; venues: SIGGRAPH, ACM TOG; taught with the rendering equation</small>
 
 
 ---
@@ -167,7 +171,7 @@
 <small class="credit">EditorErin · CC BY-SA 4.0</small>
 </div></div>
 
-<small class="orgs">NBS, Lawrence Berkeley Laboratory, Cornell, University of Southern California, MERL; venues: NBS monographs, SIGGRAPH, Eurographics Rendering Workshop (EGRW), ACM TOG; taught in L12</small>
+<small class="orgs">NBS, Lawrence Berkeley Laboratory, Cornell, University of Southern California, MERL; venues: NBS monographs, SIGGRAPH, Eurographics Rendering Workshop (EGRW), ACM TOG; taught with illumination (reflectance)</small>
 
 
 ---
@@ -178,9 +182,11 @@
 
 **Problem.** Image textures have finite resolution and extent, so they repeat, stretch and cannot fill a volume; marble, wood and clouds needed patterns computed as functions of position, and a small photograph of a material had to be extended to any size without seams.
 
-- **Perlin noise** and a shading language (1985, **Ken Perlin**); **solid texturing** (1985, Darwyn Peachey)
+- **Perlin noise** and a shading language (1985, **Ken Perlin**)
+- **solid texturing** (1985, Darwyn Peachey)
 - **reaction-diffusion** (1991, Greg Turk, UNC; Andrew Witkin and Michael Kass)
-- **cellular texture** (1995, Fleischer, Laidlaw, Currin, Barr, Caltech); **Worley's cellular basis** (1996, Steven Worley)
+- **cellular texture** (1995, Fleischer, Laidlaw, Currin, Barr, Caltech)
+- **Worley's cellular basis** (1996, Steven Worley)
 - **synthesis from examples**: Heeger and Bergen (1995); Efros and Leung (1999, Berkeley); Wei and Levoy (2000, Stanford); **image quilting** (2001, Efros and Freeman)
 
 </div><div class="pic">
@@ -190,7 +196,7 @@
 <small class="credit">Rocchini · CC BY-SA 3.0</small>
 </div></div>
 
-<small class="orgs">New York University, UNC Chapel Hill, Caltech, UC Berkeley, Stanford; venues: SIGGRAPH, International Conference on Computer Vision (ICCV); taught in L10 (procedural texture)</small>
+<small class="orgs">New York University, UNC Chapel Hill, Caltech, UC Berkeley, Stanford; venues: SIGGRAPH, International Conference on Computer Vision (ICCV); taught with textures (procedural texture)</small>
 
 
 ---
@@ -204,7 +210,8 @@
 - **L-systems** (1968, Aristid Lindenmayer, a biologist): string rewriting in parallel
 - **plants as turtle graphics** (1988, Przemyslaw Prusinkiewicz, Regina, with Lindenmayer and James Hanan); *The Algorithmic Beauty of Plants* (1990)
 - **shape grammars** (1975, George Stiny and James Gips)
-- **procedural cities** (2001, Yoav Parish and Pascal Müller, ETH Zurich); **CGA shape** for buildings (2006, Müller, Wonka and colleagues)
+- **procedural cities** (2001, Yoav Parish and Pascal Müller, ETH Zurich)
+- **CGA shape** for buildings (2006, Müller, Wonka and colleagues)
 - **Houdini** (SideFX), from PRISMS (1987)
 
 </div><div class="pic">
@@ -233,7 +240,7 @@
 <small class="credit">Daniel L. Lu · CC BY 4.0</small>
 </div></div>
 
-<small class="orgs">UNC Chapel Hill, Stanford, ETH Zurich, MERL; venues: UNC technical reports, SIGGRAPH; taught in L18 (splats)</small>
+<small class="orgs">UNC Chapel Hill, Stanford, ETH Zurich, MERL; venues: UNC technical reports, SIGGRAPH; taught with learned scenes (splats)</small>
 
 
 ---
@@ -256,7 +263,7 @@
 <small class="credit">Qutorial · CC BY-SA 4.0</small>
 </div></div>
 
-<small class="orgs">Caltech, Cornell, Stanford; venues: SIGGRAPH, EGRW (now the Eurographics Symposium on Rendering, EGSR); taught in L12 and L13</small>
+<small class="orgs">Caltech, Cornell, Stanford; venues: SIGGRAPH, EGRW (now the Eurographics Symposium on Rendering, EGSR); taught with the rendering equation and path tracing</small>
 
 
 ---
@@ -279,7 +286,7 @@
 <small class="credit">Cook, Carpenter, Catmull: Reyes, 1987 · ACM, Lucasfilm and Pixar · fair use</small>
 </div></div>
 
-<small class="orgs">Lucasfilm Computer Division, Pixar; venues: SIGGRAPH; taught in L11 (shaders)</small>
+<small class="orgs">Lucasfilm Computer Division, Pixar; venues: SIGGRAPH; taught with shaders</small>
 
 
 ---
@@ -290,7 +297,8 @@
 
 **Problem.** Keyframed human motion looks mechanical because the timing and weight shifts of a real body are too subtle to specify by hand, so the motion had to be measured from a performer and turned into joint angles that drive a skeleton.
 
-- precursors: **sequential photographs** (1878, Eadweard Muybridge, for Leland Stanford); **the rotoscope** (Max Fleischer, filed 1915, granted 1917)
+- precursor: **sequential photographs** (1878, Eadweard Muybridge, for Leland Stanford)
+- precursor: **the rotoscope** (Max Fleischer, filed 1915, granted 1917)
 - **sensor capture** for computer animation (1980 and 1982, Tom Calvert and colleagues, Simon Fraser University)
 - **optical marker systems**: Vicon, first system 1979, trading from 1984 (Oxford Metrics)
 - **motion graphs** (2002, Lucas Kovar, Michael Gleicher and Frédéric Pighin, Wisconsin and Southern California): captured clips cut and rejoined into new motion
@@ -302,7 +310,7 @@
 <small class="credit">Max Fleischer · public domain</small>
 </div></div>
 
-<small class="orgs">Simon Fraser University, Oxford Metrics (Vicon), University of Wisconsin-Madison, University of Southern California, Carnegie Mellon; venues: SIGGRAPH, IEEE Computer Graphics and Applications (CG&A), ACM TOG; taught in L07</small>
+<small class="orgs">Simon Fraser University, Oxford Metrics (Vicon), University of Wisconsin-Madison, University of Southern California, Carnegie Mellon; venues: SIGGRAPH, IEEE Computer Graphics and Applications (CG&A), ACM TOG; taught with animation</small>
 
 
 ---
@@ -322,7 +330,7 @@
 <small class="credit">course figure</small>
 </div></div>
 
-<small class="orgs">Alias|Wavefront; venues: SIGGRAPH; taught in L03 (physics simulation)</small>
+<small class="orgs">Alias|Wavefront; venues: SIGGRAPH; taught with physics simulation</small>
 
 
 ---
@@ -341,7 +349,7 @@
 <small class="credit">Franz A. Fellner · CC BY 4.0</small>
 </div></div>
 
-<small class="orgs">General Electric, UNC Chapel Hill, Pixar; venues: SIGGRAPH, IEEE CG&A; taught in L18 (the volume integral)</small>
+<small class="orgs">General Electric, UNC Chapel Hill, Pixar; venues: SIGGRAPH, IEEE CG&A; taught with learned scenes (the volume integral)</small>
 
 
 ---
@@ -364,7 +372,7 @@
 <small class="credit">Debevec, Taylor, Malik: Facade, 1996 · ACM · fair use</small>
 </div></div>
 
-<small class="orgs">Stanford, University of Washington, Microsoft Research, Johns Hopkins, UC Berkeley; venues: SIGGRAPH, Symposium on Geometry Processing, ACM TOG, IEEE Transactions on Pattern Analysis and Machine Intelligence; taught in L10 and L18</small>
+<small class="orgs">Stanford, University of Washington, Microsoft Research, Johns Hopkins, UC Berkeley; venues: SIGGRAPH, Symposium on Geometry Processing, ACM TOG, IEEE Transactions on Pattern Analysis and Machine Intelligence; taught with meshes and learned scenes</small>
 
 
 ---
@@ -404,7 +412,7 @@
 <small class="credit">Eduardo Graells-Garrido and Maria-Cecilia Rivara · CC BY-SA 3.0</small>
 </div></div>
 
-<small class="orgs">NTT Human Interface Laboratories, University of Washington, NYU, University of Utah; venues: SIGGRAPH; taught in L11 (shaders)</small>
+<small class="orgs">NTT Human Interface Laboratories, University of Washington, NYU, University of Utah; venues: SIGGRAPH; taught with shaders</small>
 
 
 ---
@@ -447,7 +455,7 @@
 <small class="credit">Dennis Lamczak · CC BY-SA 3.0</small>
 </div></div>
 
-<small class="orgs">3dfx Interactive, NVIDIA, ATI Technologies, Microsoft, Khronos Group; venues: SIGGRAPH, IEEE Micro; taught in L11 (shaders)</small>
+<small class="orgs">3dfx Interactive, NVIDIA, ATI Technologies, Microsoft, Khronos Group; venues: SIGGRAPH, IEEE Micro; taught with shaders</small>
 
 
 ---
@@ -466,7 +474,7 @@
 
 <div class="pipefig"><img src="../../topics/media/history/fig-pipe-unified-2006.svg" alt="The unified-shader pipeline of 2006 with a compute path (CUDA, 2007) running on the same processor pool" style="max-height: 250px;"></div>
 
-<small class="orgs">Stanford, NVIDIA, University of Toronto; venues: SIGGRAPH, ACM Queue, Neural Information Processing Systems (NeurIPS); taught in L14 (networks)</small>
+<small class="orgs">Stanford, NVIDIA, University of Toronto; venues: SIGGRAPH, ACM Queue, Neural Information Processing Systems (NeurIPS); taught with neural networks</small>
 
 
 ---
@@ -487,7 +495,7 @@
 <small class="credit">Cook and Torrance: a reflectance model, 1982 · ACM · fair use</small>
 </div></div>
 
-<small class="orgs">Walt Disney Animation Studios, Epic Games; venues: SIGGRAPH courses; taught in L12 (metal-roughness)</small>
+<small class="orgs">Walt Disney Animation Studios, Epic Games; venues: SIGGRAPH courses; taught with illumination (metal-roughness)</small>
 
 
 ---
@@ -509,7 +517,7 @@
 <small class="credit"><em>Finding Dory</em>, 2016 · Disney/Pixar · fair use</small>
 </div></div>
 
-<small class="orgs">Solid Angle, Sony Pictures Imageworks, Pixar, Walt Disney Animation Studios, Weta Digital; venues: ACM TOG; taught in L13</small>
+<small class="orgs">Solid Angle, Sony Pictures Imageworks, Pixar, Walt Disney Animation Studios, Weta Digital; venues: ACM TOG; taught with path tracing</small>
 
 
 ---
@@ -531,7 +539,7 @@
 <small class="credit">Jacek Halicki · CC BY-SA 4.0</small>
 </div></div>
 
-<small class="orgs">NVIDIA, Microsoft; venues: High Performance Graphics (HPG), ACM TOG; taught in L13</small>
+<small class="orgs">NVIDIA, Microsoft; venues: High Performance Graphics (HPG), ACM TOG; taught with ray tracing and path tracing</small>
 
 
 ---

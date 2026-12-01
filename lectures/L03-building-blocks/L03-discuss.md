@@ -32,7 +32,10 @@ Out tonight, due **Wednesday October 14, 11:59 PM**. Unity or WebGL. <a href="..
 Four functions, each checked against numbers on the page:
 
 - **advance** (per second, not per frame): after one second of frames the object reaches **(3, 0, 0)** at 60 Hz **and** at 20 Hz
-- **hitTest2D**, in pixels: a circle by squared distance (145 > 144 is a miss), a segment by projecting and **clamping t to [0, 1]**, a triangle by the **signs of three 2D cross products**, either winding; on the boundary counts as a hit
+- **hitTest2D**, in pixels; on the boundary counts as a hit:
+  - a circle by squared distance (145 > 144 is a miss)
+  - a segment by projecting and **clamping t to [0, 1]**
+  - a triangle by the **signs of three 2D cross products**, either winding
 - **classifyPointer**: a drag only when the release is **more than 4 px** from the press; (3, 3) is a drag, (4, 0) a click
 - **orient an object** to face a target from a subtraction, a normalize and two cross products; the engine's look-at is **off limits** and is your answer key
 
@@ -41,9 +44,14 @@ Four functions, each checked against numbers on the page:
 
 ## Wrap
 
-A vector is a displacement; the dot product measures alignment and casts shadows, the cross product makes perpendiculars, areas and handedness. The loop reads input, updates the state and redraws, motion written as rate times elapsed time is the same on every machine, and MVC keeps one model as the only truth.
+- a vector is a displacement; dot: alignment and shadows; cross: perpendiculars, areas, handedness
+- the loop reads input, updates the state and redraws; rate × elapsed time moves alike on every machine
+- MVC keeps one model as the only truth
 
-- **Read**: <a href="../../textbook/vectors.html">Vectors</a>, Sections 1 to 3, 9 · <a href="../../textbook/interaction.html">Interactive Systems</a>, Sections 1 to 4, 7, 10 · <a href="../../textbook/unity-basics.html">Unity for This Course</a>, Sections 1 to 5, 7, 11
+- **Read**:
+  - <a href="../../textbook/vectors.html">Vectors</a>, Sections 1 to 3, 9
+  - <a href="../../textbook/interaction.html">Interactive Systems</a>, Sections 1 to 4, 7, 10
+  - <a href="../../textbook/unity-basics.html">Unity for This Course</a>, Sections 1 to 5, 7, 11
 - **Due**: HW1, Wednesday October 14, 11:59 PM, on Canvas
 - **Quiz 1**: Thursday October 15, the first 20 minutes: tonight's lecture, Tuesday's, and HW1
 - **Now**: HW1 setup help, both tracks

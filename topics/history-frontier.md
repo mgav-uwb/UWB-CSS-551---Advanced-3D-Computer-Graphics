@@ -13,6 +13,8 @@
 
   reveal.js: FLAT; notes follow "Note:"; no math; never two "_" on one line
   outside a code fence.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook 3b; AU26/planning/course-wide-todo.md): the sources lines name the topic that
+  teaches each method instead of stale lecture numbers. No slides added.
 -->
 
 ### The new frontier
@@ -39,7 +41,7 @@
 <small class="credit">Kerbl, Kopanas, Leimkühler, Drettakis · CC BY 4.0</small></div>
 </div></div>
 
-<small class="orgs">UC Berkeley, Google, UC San Diego, NVIDIA, Inria, Université Côte d'Azur, Max Planck Institute for Informatics; venues: European Conference on Computer Vision (ECCV), ACM TOG; taught in L18</small>
+<small class="orgs">UC Berkeley, Google, UC San Diego, NVIDIA, Inria, Université Côte d'Azur, Max Planck Institute for Informatics; venues: European Conference on Computer Vision (ECCV), ACM TOG; taught with learned scenes</small>
 
 
 ---
@@ -58,7 +60,7 @@
 <small class="credit">Prototyperspective · CC0</small>
 </div></div>
 
-<small class="orgs">UC Berkeley and others; venues: International Conference on Machine Learning (ICML), NeurIPS, Computer Vision and Pattern Recognition (CVPR), International Conference on Learning Representations (ICLR); taught in L16, L17 and L19</small>
+<small class="orgs">UC Berkeley and others; venues: International Conference on Machine Learning (ICML), NeurIPS, Computer Vision and Pattern Recognition (CVPR), International Conference on Learning Representations (ICLR); taught with diffusion models and generative 3D</small>
 
 
 ---

@@ -21,6 +21,9 @@
 
   reveal.js: FLAT; notes follow "Note:"; no math; never two "_" on one line
   outside a code fence.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook 3b; AU26/planning/course-wide-todo.md): the sources lines name the topic that
+  teaches each problem instead of stale lecture numbers; bullets holding two separate results split one per line. No slides
+  added.
 -->
 
 ### Problems and solutions, 1959 to 1982
@@ -86,7 +89,7 @@
 <small class="credit">Crotalus horridus · public domain</small>
 </div></div>
 
-<small class="orgs">MIT Lincoln Laboratory, IBM; venues: the conferences of the American Federation of Information Processing Societies (AFIPS), IBM Systems Journal; taught in L09 (rasterization)</small>
+<small class="orgs">MIT Lincoln Laboratory, IBM; venues: the conferences of the American Federation of Information Processing Societies (AFIPS), IBM Systems Journal; taught with rasterization</small>
 
 
 ---
@@ -98,7 +101,8 @@
 **Problem.** Car bodies and aircraft skins had no mathematical representation that numerically controlled machining could use and that a designer could shape through a few control points.
 
 - **de Casteljau's algorithm** (1959, Paul de Faget de Casteljau, Citroën): internal reports kept secret
-- **Ferguson patches** (1964, James Ferguson, Boeing); **Coons patch** (1967, Steven Coons, MIT Project MAC)
+- **Ferguson patches** (1964, James Ferguson, Boeing)
+- **Coons patch** (1967, Steven Coons, MIT Project MAC)
 - **Bézier curves** (Pierre Bézier, Renault): UNISURF, 1971 paper, 1972 book
 - **B-splines** (de Boor 1972; Gordon and Riesenfeld, 1974) and **rational B-splines**, later NURBS (1975, Ken Versprille, Syracuse)
 
@@ -129,7 +133,7 @@
 <small class="credit">Wojciech Mula · public domain</small>
 </div></div>
 
-<small class="orgs">Harvard, Evans & Sutherland; venues: AFIPS, Communications of the ACM (CACM); taught in L08 (viewing)</small>
+<small class="orgs">Harvard, Evans & Sutherland; venues: AFIPS, Communications of the ACM (CACM); taught with viewing (clipping)</small>
 
 
 ---
@@ -142,7 +146,8 @@
 
 - **hidden-line removal for polyhedra** (1963, Lawrence Roberts, MIT Lincoln Laboratory), in a thesis that also began computer vision
 - **quantitative invisibility** (1967, Arthur Appel, IBM)
-- **area subdivision** (1969, John Warnock, Utah); **scan-line visible surfaces** (1970, Gary Watkins, Utah)
+- **area subdivision** (1969, John Warnock, Utah)
+- **scan-line visible surfaces** (1970, Gary Watkins, Utah)
 - **the painter's algorithm** (1972, Martin Newell, Richard Newell and Tom Sancha, Cambridge): sort back to front, paint over
 
 </div><div class="pic">
@@ -174,7 +179,7 @@
 <small class="credit">Catmull: curved surfaces, texture-mapped patches, 1974 · ACM · fair use</small>
 </div></div>
 
-<small class="orgs">University of Utah, TU Berlin; venues: ACM Computing Surveys, university reports; taught in L09</small>
+<small class="orgs">University of Utah, TU Berlin; venues: ACM Computing Surveys, university reports; taught with rasterization</small>
 
 
 ---
@@ -196,7 +201,7 @@
 <small class="credit">Marshall Astor · CC BY-SA 2.0</small>
 </div></div>
 
-<small class="orgs">Brookhaven National Laboratory, Xerox PARC; taught in L09 (the frame buffer)</small>
+<small class="orgs">Brookhaven National Laboratory, Xerox PARC; taught with rasterization (the frame buffer)</small>
 
 
 ---
@@ -217,7 +222,7 @@
 <small class="credit">Phong: illumination for computer generated pictures, 1975 · ACM · fair use</small></div>
 </div></div>
 
-<small class="orgs">University of Utah; venues: IEEE Transactions on Computers, CACM; taught in L11 (illumination)</small>
+<small class="orgs">University of Utah; venues: IEEE Transactions on Computers, CACM; taught with illumination</small>
 
 
 ---
@@ -232,7 +237,8 @@
 - **environment mapping** (1976, Jim Blinn and Martin Newell, Utah): reflections from a stored picture of the surroundings
 - **bump mapping** (1978, Blinn, Utah): normals perturbed, not geometry
 - **mipmapping** (1983, Lance Williams, New York Institute of Technology, NYIT): a prefiltered pyramid, so distant textures stop shimmering
-- **cube maps** (1986, Ned Greene); Heckbert's survey of the thread (1986)
+- **cube maps** (1986, Ned Greene)
+- Heckbert's survey of the thread (1986)
 
 <span class="cost">**Lags:** texture mapping 1974 to 1996, 22 years; mipmaps 1983 to 1996, 13; bump mapping 1978 to 2004, 26.</span>
 
@@ -241,7 +247,7 @@
 <small class="credit">Mulad, after a NASA image · CC BY-SA 3.0</small>
 </div></div>
 
-<small class="orgs">University of Utah, New York Institute of Technology; venues: CACM, SIGGRAPH, IEEE Computer Graphics and Applications (CG&A); taught in L10 (textures)</small>
+<small class="orgs">University of Utah, New York Institute of Technology; venues: CACM, SIGGRAPH, IEEE Computer Graphics and Applications (CG&A); taught with textures</small>
 
 
 ---
@@ -294,9 +300,11 @@
 **Problem.** Graphics programs keep asking geometric questions (what lies near a point or along a ray, which faces are in front, how to triangulate scattered points, how to combine two solids), and testing every pair costs time quadratic in the scene.
 
 - **computational geometry as a field** (1975 to 1978, Michael Shamos, Yale): convex hulls, closest points, the **Voronoi diagram** and its dual, the **Delaunay triangulation**
-- **k-d tree** (1975, Jon Louis Bentley, Stanford); **binary space partitioning (BSP) tree** (1980, Henry Fuchs, Zvi Kedem and Bruce Naylor, UT Dallas)
+- **k-d tree** (1975, Jon Louis Bentley, Stanford)
+- **binary space partitioning (BSP) tree** (1980, Henry Fuchs, Zvi Kedem and Bruce Naylor, UT Dallas)
 - **quad-edge structure** (1985, Leonidas Guibas and Jorge Stolfi, Xerox PARC and Stanford)
-- **constructive solid geometry** (1977 to 1980, Herbert Voelcker and Aristides Requicha, Rochester); the Computational Geometry Algorithms Library, **CGAL** (from 1996)
+- **constructive solid geometry** (1977 to 1980, Herbert Voelcker and Aristides Requicha, Rochester)
+- the Computational Geometry Algorithms Library, **CGAL** (from 1996)
 
 </div><div class="pic">
 <img src="../../topics/media/history/commons-delaunay-voronoi.png" alt="A Delaunay triangulation of points with its dual Voronoi diagram" style="max-height: 200px;">
@@ -325,7 +333,7 @@
 <small class="credit">Trevorgoodchild · public domain</small>
 </div></div>
 
-<small class="orgs">Microsoft Research, Carnegie Mellon University; venues: CACM, SIGGRAPH; taught in L10 (meshes)</small>
+<small class="orgs">Microsoft Research, Carnegie Mellon University; venues: CACM, SIGGRAPH; taught with meshes</small>
 
 
 ---
@@ -346,7 +354,7 @@
 <small class="credit"><em>Luxo Jr.</em>, 1986 · Pixar · fair use</small>
 </div></div>
 
-<small class="orgs">Pixar; venues: CACM, Graphics Interface, SIGGRAPH; taught in L07 (scene graphs)</small>
+<small class="orgs">Pixar; venues: CACM, Graphics Interface, SIGGRAPH; taught with scene graphs</small>
 
 
 ---
@@ -367,7 +375,7 @@
 <small class="credit">Rainwarrior · CC BY-SA 3.0</small>
 </div></div>
 
-<small class="orgs">University of Utah, Cornell University; venues: Journal of the Optical Society of America (JOSA), SIGGRAPH, ACM TOG; taught in L11 and L12</small>
+<small class="orgs">University of Utah, Cornell University; venues: Journal of the Optical Society of America (JOSA), SIGGRAPH, ACM TOG; taught with illumination and the rendering equation</small>
 
 
 ---
@@ -387,7 +395,7 @@
 <small class="credit">SamVandenBerghe · public domain</small>
 </div></div>
 
-<small class="orgs">Pixar; venues: SIGGRAPH; taught in L12 (shadow rays and maps)</small>
+<small class="orgs">Pixar; venues: SIGGRAPH; taught with ray tracing (shadow rays) and illumination (shadow maps)</small>
 
 
 ---
@@ -409,7 +417,7 @@
 <small class="credit">trlkly · CC BY-SA 3.0</small>
 </div></div>
 
-<small class="orgs">Lucasfilm, Pixar, Silicon Graphics; venues: CACM, SIGGRAPH, ACM TOG; taught in L09 (antialiasing)</small>
+<small class="orgs">Lucasfilm, Pixar, Silicon Graphics; venues: CACM, SIGGRAPH, ACM TOG; taught with antialiasing</small>
 
 
 ---
@@ -429,7 +437,7 @@
 <small class="credit"><em>Star Trek II</em>: the Genesis Effect, 1982 · Paramount Pictures · fair use</small>
 </div></div>
 
-<small class="orgs">Boeing; venues: Science, CACM, SIGGRAPH; taught in L10 (procedural texture)</small>
+<small class="orgs">Boeing; venues: Science, CACM, SIGGRAPH; taught with textures (procedural texture)</small>
 
 
 ---
@@ -452,7 +460,7 @@
 <small class="credit">Banlu Kemiyatorn · CC0</small>
 </div></div>
 
-<small class="orgs">University of Utah, Pixar; venues: Computer-Aided Design, Computer Graphics and Image Processing, SIGGRAPH; taught in L10 and the curves chapter</small>
+<small class="orgs">University of Utah, Pixar; venues: Computer-Aided Design, Computer Graphics and Image Processing, SIGGRAPH; taught with meshes and in the curves chapter</small>
 
 
 ---
@@ -477,7 +485,7 @@
 <small class="credit">Cook, Porter, Carpenter: "1984", 1984 · ACM, Lucasfilm · fair use</small>
 </div></div>
 
-<small class="orgs">IBM, Cornell University, Bell Labs, Lucasfilm; venues: AFIPS, CACM, SIGGRAPH; taught in L12</small>
+<small class="orgs">IBM, Cornell University, Bell Labs, Lucasfilm; venues: AFIPS, CACM, SIGGRAPH; taught with ray tracing</small>
 
 
 ---
