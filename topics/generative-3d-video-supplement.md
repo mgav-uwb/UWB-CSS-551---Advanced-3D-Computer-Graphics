@@ -6,6 +6,10 @@
   header (lectures/L20-generative-3d-video/figures/numbers.json key "dense").
   NEEDS: topics/generative-3d-video.md.
   ACRONYMS: each acronym is spelled out at its first use in this file; each Greek letter is named at its first use.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b): symbols defined on the ring, temporal attention, compounding
+    error, the history's noise, two lights (θ named), the second eye (V_left and V_right on separate lines, the sign
+    named) and vergence (the diopter); problem cards on the epipolar line, the line checked, the token count and the
+    softmax; the disparity column names its unit. Slide count unchanged.
   reveal.js: FLAT; notes follow "Note:" and stay plain text; plain unicode math or fenced ```text blocks; never two
   "_" on one markdown line outside a code fence. Paths are relative to the lecture page that mounts this topic.
 -->
@@ -37,6 +41,7 @@ Four cameras on a ring, radius 2, elevation 20°, looking at the origin (NDC: no
      (0.427, 0.267)     (0, 0.142)     (−0.427, 0.267)     (0, 0.361)
 ```
 
+- eye: the camera's position; w, u: its back and right axes; `V`: its view matrix; `P`: the projection matrix
 - consistency has a precise meaning: the pixel at each of those four positions must show **the same surface**
 - the poses are the viewing lecture's `lookAt`; the model must learn what your `V` and `P` compute
 
@@ -71,6 +76,8 @@ A pixel of view 0 does not fix a depth; the points along its ray project to a **
      distance 2.464:   ( 0.812, −0.096)
 ```
 
+<div class="problem-card"><b>The ring</b><p>4 cameras, radius 2, elevation 20°</p><p>40° field of view; X = (0.3, 0.2, 0)</p></div>
+
 - a correct model puts view 0's surface point **somewhere on this line** in view 90, and the depth decides where
 - some multi-view models restrict cross-view attention to epipolar lines; most leave it to learning
 
@@ -86,6 +93,8 @@ A pixel of view 0 does not fix a depth; the points along its ray project to a **
    along the line, NDC x moves 1.594 per unit of depth along camera 0's ray
    a 256-pixel-wide view: one pixel = 2/256 = 0.0078 NDC   →   depth error 0.0078 / 1.594 = 0.0049
 ```
+
+<div class="problem-card"><b>View 0's ray, in view 90</b><p>near (−0.783, 0.372); X (0, 0.142)</p><p>far (0.812, −0.096)</p></div>
 
 - a match **on** the line fixes the depth: searching for the NDC x = 0 crossing recovers 1.964, the distance to X
 - a match one pixel off moves the depth by 0.0049 at this 90° baseline; a narrow baseline makes the line shorter and the same pixel worth more depth
@@ -174,6 +183,8 @@ Route 3 outputs, for **every pixel** of its input views, one Gaussian: a depth a
    full space-time attention, one layer:    163,200² ≈ 2.7 × 10¹⁰ scores
 ```
 
+<div class="problem-card"><b>CogVideoX's clip</b><p>10 s at 16 frames/s, 768 × 1360</p><p>latents: 4× smaller in time, 8 × 8 in space</p></div>
+
 - about 99 times the 16-frame example's full attention (268,435,456): **length is the expensive axis**
 - this is why long video uses compression in time, windowed or factorized attention, and generation in chunks
 
@@ -194,6 +205,7 @@ One token of frame `t` attends to the tokens at the **same position** in frames 
    the token's update: (0.578, 0.422)
 ```
 
+- q: the token's query; k: each frame's key; v: each frame's value; weight: the softmax of the scores; the update: the weighted sum of the values
 - the neighbor frames that **look alike** get the most weight: the update pulls the token toward what the same place showed a moment ago
 - the third frame differs (an occlusion, a cut) and gets less; that is how temporal attention holds an object steady
 
@@ -211,6 +223,8 @@ The same three keys and values, every intermediate number:
    t+1      0.75    0.5303     1.699       0.263                  (0.026, 0.237)
                                sum 6.456                          sum (0.578, 0.422)
 ```
+
+<div class="problem-card"><b>The token</b><p>q = (1, 0.5); d = 2</p><p>keys (0.9, 0.6), (1.0, 0.5), (0.2, 1.1)</p><p>values (0.8, 0.2), (0.7, 0.3), (0.1, 0.9)</p></div>
 
 - dividing by `√d` keeps the scores' spread independent of the key length, so the softmax does not saturate as `d` grows
 - a score gap of 0.35 becomes a weight ratio of only `e^0.35 = 1.42`: attention **blends**, it does not pick
@@ -236,7 +250,7 @@ The video version of FID, the Fréchet inception distance (Unterthiner et al. 20
 
 ## Compounding error
 
-Write the per-frame step `d` (height change between frames; time step Δt, read "delta t") for both:
+The step is the ball's height change from one frame to the next, at frame k: D(k) for the renderer, d(k) for the predictor. g: the acceleration of gravity; Δt (read "delta t"): the time step; e(k): the predictor's step error.
 
 ```text
    renderer:    D(k) = D(k−1) + g·Δt²                 from the state; nothing carries over
@@ -313,6 +327,7 @@ Unroll the core's recurrence, history ← (1 − α)·history + α·current, wit
    α = 0.1:   0.1 / 1.9 = 0.0526      a simulation of 200,000 frames:  0.053
 ```
 
+- xₖ: the frame k frames ago; v: each frame's noise variance; Var: the history's variance
 - the weights are geometric, so the history has no fixed window: old frames fade, they never drop out
 - smaller α: less noise, longer memory, more ghosting when the reprojection is wrong
 
@@ -374,9 +389,11 @@ Photograph the same floor point again with the light **overhead**. Each explanat
    albedo 0.566, normal facing the 45° light       0.566 · cos 45° = 0.400
    albedo 0.707, normal tilted 8.13°               0.707 · cos 8.13° = 0.700
 
-   measured: 0.800   →   solve  tan θ = (0.566/0.800 − cos 45°) / sin 45°  →  tilt θ (theta) = 0.0°, albedo 0.800
+   measured under the overhead light:   0.800
+   solve for the tilt θ:   tan θ = (0.566/0.800 − cos 45°) / sin 45°   →   θ = 0.0°, albedo 0.800
 ```
 
+- θ (theta): the normal's tilt from straight up, toward the 45° light
 - two lights give two equations for two unknowns (albedo and the normal's tilt): **photometric stereo** (Woodham 1980)
 - a light stage does the same with dozens of known lights, and recovers specular parameters as well
 
@@ -420,12 +437,14 @@ Resolution on a headset is counted in **pixels per degree** of the visual field:
 Two cameras, offset by half the IPD (interpupillary distance, about 63 mm between the eyes) to each side:
 
 ```text
-   V_left, V_right = translate(±0.0315 m along the head's x) · V_head
+   V_left  = translate(+0.0315 m along the head's x) · V_head      the left eye sits at −0.0315 m
+   V_right = translate(−0.0315 m along the head's x) · V_head      the right eye at +0.0315 m
 
    angle between the two eyes' lines of sight to a point:
      at 0.5 m:  7.21°      at 1 m:  3.61°      at 10 m:  0.36°
 ```
 
+- `V_head`: the head's view matrix; a view matrix moves the world opposite to the eye, hence the signs
 - beyond about 10 m the two images barely differ: stereo depth is a **near-field** cue
 - the same scene, two `V`s, two `P`s (asymmetric, because each eye's lens is off-center)
 
@@ -437,7 +456,7 @@ Two cameras, offset by half the IPD (interpupillary distance, about 63 mm betwee
 The angle between the two eyes' lines of sight, at 20.6 pixels per degree:
 
 ```text
-   distance    angle     disparity
+   distance    angle     disparity (pixels)
    0.5 m       7.21°     148.8 px
    1 m         3.61°      74.5 px
    2 m         1.80°      37.2 px
@@ -460,6 +479,7 @@ The eyes **converge** on a virtual object's depth, but **focus** at the display'
    mismatch:   1.33 diopters
 ```
 
+- a diopter is 1 / (distance in meters): the unit of focusing power
 - in the real world the two always agree; in a headset they conflict for near objects, a cause of eye strain
 - varifocal and light-field displays try to put focus back; neither is in mainstream headsets
 

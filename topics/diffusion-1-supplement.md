@@ -132,7 +132,7 @@ import('./lib/core/diffusion.js').then(show);  // load the library, then call sh
 ```
 
 - SNR in decibels is **10 · log10(ᾱ / (1 − ᾱ))**; 0 dB means signal and noise have equal power
-- the sampler starts at t = 0.999, not 1: at t = 1 the ε̂ formula divides by zero
+- the sampler starts at t = 0.999, not 1: at t = 1, √ᾱ = 0, and recovering x̂₀ from a predicted ε̂ divides by it
 
 
 ---

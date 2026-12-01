@@ -9,6 +9,10 @@
   NUMBERS: as in the core topic's header (node scripts on lib/core/diffusion.js and lib/core/diffusion-nd.js;
            lectures/L18-diffusion-2/figures/numbers.json; textbook/figures/numbers.json).
   ACRONYMS AND GREEK: each acronym spelled out and each Greek letter named at its first use in this file.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b, AU26/planning/course-wide-todo.md): the guided sampler's code
+           commented line by line and cut to HW8's ddimStep; symbols defined where a slide used them undefined (the first
+           layer's W and b, N and precision, z″, L, E and D, the near and far planes, FID's μ, σ and trace); the sample
+           count N no longer shares its letter with the normal distribution.
   reveal.js: FLAT (every slide a top-level "---" section). Notes follow "Note:" and stay plain text.
   Plain unicode math or fenced ```text blocks. Never two "_" on one markdown line outside a code fence.
 -->
@@ -50,6 +54,7 @@ The course's digit network (`lib/core/mlp-denoiser.js`, 1,002,064 weights) build
    input = [ x_t (400 numbers) | time embedding (64) | e_c (64) ]  →  528 numbers
    label c ∈ {0, …, 9}  →  e_c, a learned 64-vector;   "no class"  →  e_10, the eleventh
    first layer:   h = SiLU( W·input + b ) = SiLU( W_x·x_t + W_t·τ(t) + W_c·e_c + b )     512 units
+   W: the layer's weights, split by input part into W_x, W_t, W_c;   b: its bias;   h: its 512 outputs
    SiLU (sigmoid linear unit): the activation;   τ (tau): the time embedding
 
    concatenate, then multiply by W  =  a sum of three products: the class adds W_c·e_c to every unit
@@ -119,6 +124,7 @@ The denoiser's two outputs are tied by `ε̂ = (x_t − √ᾱ·x̂₀) / √(1�
 Guidance samples, approximately, from `p(x)^(1−w) · p(x | c)^w`. Two Gaussians make that exact:
 
 ```text
+   N(m, s²): a bell curve with mean m and standard deviation s;  precision: 1 / s²
    p(x) = N(0, 1)           p(x | c) = N(1, 0.5²)            (precision 1 and 4)
 
    tilted:  precision λ (lambda) = (1 − w)·1 + w·4     mean = (w·4·1) / λ
@@ -190,23 +196,24 @@ Twelve 3s, 30 DDIM steps, the demo's seed; distance in the demo's per-pixel unit
 ## The guided sampler, whole
 
 ```js
-// DDIM with classifier-free guidance; net(x, t, c) returns x̂₀. c = null means "no class".
+// DDIM with classifier-free guidance. net(x, t, c) returns the guess x̂₀;
+// c = null means "no class"; add, sub, scale work element by element.
 function sample(net, c, w, steps, shape) {
-  let x = randn(shape);                                  // start at t = 1: pure noise
-  for (let k = 0; k < steps; k++) {
-    const t1 = 1 - k / steps, t2 = 1 - (k + 1) / steps;
-    const a1 = alphaBar(t1), a2 = t2 > 0 ? alphaBar(t2) : 1;
-    const u = net(x, t1, null), g = net(x, t1, c);       // two passes per step
-    let x0 = add(u, scale(w, sub(g, u)));                // guidance on x̂₀
-    x0 = clamp(x0, -1, 1);                               // or rescale (dynamic thresholding)
-    const eps = scale(1 / Math.sqrt(1 - a1), sub(x, scale(Math.sqrt(a1), x0)));
-    x = add(scale(Math.sqrt(a2), x0), scale(Math.sqrt(1 - a2), eps));
+  let x = randn(shape);                     // start at t = 1: pure noise
+  for (let k = 0; k < steps; k++) {         // one step, from t1 down to t2
+    const t1 = 1 - k / steps;               // this step's noise level
+    const t2 = 1 - (k + 1) / steps;         // the next, lower level
+    const u = net(x, t1, null);             // pass 1: the unlabeled guess
+    const g = net(x, t1, c);                // pass 2: the labeled guess
+    let x0 = add(u, scale(w, sub(g, u)));   // guidance: u + w · (g − u)
+    x0 = clamp(x0, -1, 1);                  // or rescale (dynamic thresholding)
+    x = ddimStep(x, x0, t1, t2);            // re-noise the guess to t2: HW8's step
   }
-  return x;
+  return x;                                 // the sample
 }
 ```
 
-- every idea of tonight's first hour is a line here: the two passes, the extrapolation, the clamp, the DDIM re-mix
+- every idea of tonight's first hour is a line here: the two passes, the extrapolation, the clamp, the DDIM step
 
 
 ---
@@ -226,7 +233,7 @@ function sample(net, c, w, steps, shape) {
        v(x_t, t) = E[ (x_t − x₀)/t | x_t ] = (x_t − E[x₀ | x_t]) / t = (x_t − x̂₀) / t
 
    the posterior weights:   x_t given x₀ᵢ is Gaussian, mean (1 − t)·x₀ᵢ, variance t²
-                            wᵢ ∝ exp( −‖x_t − (1 − t)·x₀ᵢ‖² / 2t² )
+                            wᵢ ∝ exp( −‖x_t − (1 − t)·x₀ᵢ‖² / 2t² )        ∝: proportional to
 ```
 
 - the same softmax as the diffusion denoiser, with `(1 − t, t)` in place of `(√ᾱ, √(1−ᾱ))`
@@ -316,7 +323,7 @@ SNR (signal-to-noise ratio): the signal weight squared over the noise weight squ
 Flow matching guides the same way, on its velocity:
 
 ```text
-   v ← v(∅) + w · ( v(c) − v(∅) )
+   v ← v(∅) + w · ( v(c) − v(∅) )          v(c), v(∅): the velocity with and without the label
 
    the worked step (x = 0.3, t = 0.5): v(∅) = −0.474
    suppose the class moves the estimate to x̂₀(c) = 0.9:   v(c) = (0.3 − 0.9)/0.5 = −1.2
@@ -342,6 +349,7 @@ The student must land in **one** step where the teacher lands in **two**. On the
 
    the student's target x̃₀: the estimate for which one DDIM step 0.8 → 0.2 lands on the teacher
      α (alpha), σ (sigma): the signal and noise weights at 0.8; double primes: at 0.2
+     z″: the teacher's two-step landing, (0.2326, 0.4415)
      x̃₀ = ( z″ − (σ″/σ)·x ) / ( α″ − (σ″/σ)·α )       σ″/σ = 0.3183/0.9518 = 0.3344
         = ( (0.2326, 0.4415) − 0.3344·(0.6, 0.9) ) / ( 0.9480 − 0.3344·0.3067 )
         = (0.0320, 0.1406) / 0.8455 = (0.0378, 0.1663)
@@ -382,7 +390,7 @@ The penalty is the Kullback-Leibler divergence from the encoder's Gaussian (cent
    z = μ + σ·ε,   ε ~ N(0, 1)          ∂z/∂μ = 1,   ∂z/∂σ = ε
 
    μ = 0.5, σ = 0.8, ε = 0.3:   z = 0.74
-   a downstream loss (z − 1)²:  ∂L/∂z = 2(0.74 − 1) = −0.52
+   a downstream loss L = (z − 1)²:  ∂L/∂z = 2(0.74 − 1) = −0.52
                                 ∂L/∂μ = −0.52        ∂L/∂σ = −0.52 · 0.3 = −0.156
 ```
 
@@ -399,8 +407,8 @@ Stable Diffusion v1's autoencoder does not produce unit-variance latents. The di
 ```text
    configs/stable-diffusion/v1-inference.yaml:   scale_factor: 0.18215
 
-   encode:   z = 0.18215 · E(image)            (1 / 0.18215 = 5.49)
-   decode:   image = D( z / 0.18215 )
+   encode:   z = 0.18215 · E(image)            E: the encoder      (1 / 0.18215 = 5.49)
+   decode:   image = D( z / 0.18215 )          D: the decoder
 ```
 
 - the forward process assumes data of **unit variance**: with `x₀` five times too large, the noise at every `t` would be five times too small relative to the signal
@@ -414,7 +422,7 @@ Stable Diffusion v1's autoencoder does not produce unit-variance latents. The di
 Queries from an image token, keys and values from the caption's tokens:
 
 ```text
-   one image token:  q = (1, 0.5)          caption "a red cube", d = 2
+   one image token:  q = (1, 0.5)          caption "a red cube"; d = 2 numbers per vector
    token     key k           value v       score q·k/√2     weight
    "a"       (0.2, 0.1)      (0, 0)        0.177            0.189
    "red"     (1.5, 0.2)      (1, 0)        1.131            0.490
@@ -472,7 +480,7 @@ Stable Diffusion v1 reads captions with the text encoder of CLIP (contrastive la
 NDC (normalized device coordinates): what the projection matrix and the perspective divide produce.
 
 ```text
-   n = 1, f = 8 (the viewing chapter's P):   A = −(f+n)/(f−n) = −1.2857    B = −2fn/(f−n) = −2.2857
+   near n = 1, far f = 8 (the viewing chapter's P):   A = −(f+n)/(f−n) = −1.2857    B = −2fn/(f−n) = −2.2857
    distance 2:  NDC z = 0.1429,  buffer = 0.571        half the buffer's range is spent by distance 1.78
    back to distance:   d = B / (z_ndc + A)             z_ndc = 0.1429  →  d = −2.2857 / −1.1428 = 2.0
 ```
@@ -488,6 +496,7 @@ The copy's features enter the frozen model through a layer whose weight starts a
 
 ```text
    y = F(x) + w · g(x, c)          F frozen, g the trainable copy, w initialized to 0
+                                   x: the input; c: the condition image; y: the output; L: the loss
 
    step 0:   w = 0  →  y = F(x): exactly the original model's output
    but ∂L/∂w = g · ∂L/∂y ≠ 0:      g = 0.7,  ∂L/∂y = 0.4   →   ∂L/∂w = 0.28
@@ -568,6 +577,8 @@ Scene: a 3D point `θ = (0.5, 0.5, 0.2)`. Camera A renders `(θx, θy)`, camera 
 With one feature, the covariances are numbers and the trace term collapses:
 
 ```text
+   μ (mu), σ: the mean and spread of the generated (g) and real (r) features;  tr: the trace
+
    tr( σg² + σr² − 2·(σg²·σr²)^½ ) = σg² + σr² − 2·σg·σr = (σg − σr)²
 
    FID = (μg − μr)² + (σg − σr)²         the squared gap in mean, plus the squared gap in spread
@@ -603,10 +614,10 @@ Real data: the conditional `N(1, 0.5²)`. Guided samples: the tilted Gaussians o
 The same distribution against itself should score 0. A sampled estimate is **biased upward**, and the bias shrinks with the sample count:
 
 ```text
-   2D standard normal samples against the exact N(0, I), 200 trials each
+   N samples of a 2D standard normal against the exact standard normal, 200 trials each
 
-   N          25        100       400       1,600
-   mean FID   0.154     0.036     0.008     0.002
+   samples N   25        100       400       1,600
+   mean FID    0.154     0.036     0.008     0.002
 ```
 
 - the bias falls roughly as `1/N`; with 2,048 features it is far larger at a given `N`, so papers fix `N` (commonly 50,000) and only compare at the same `N`

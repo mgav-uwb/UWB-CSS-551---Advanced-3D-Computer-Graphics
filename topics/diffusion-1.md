@@ -397,7 +397,7 @@ for (let k = 0; k < steps; k++) {      // one step, from level ts[k] to ts[k + 1
 ```
 
 - one **denoise** call per step: the step count is the cost of a sample
-- the run starts at t = 0.999, not 1: at exactly 1 the picture's share is 0 and the noise formula divides by zero
+- the run starts at t = 0.999, not 1: at exactly 1 the picture's share ᾱ is 0, and a network that predicts the noise would recover the clean image by dividing by √ᾱ = 0
 
 
 ---

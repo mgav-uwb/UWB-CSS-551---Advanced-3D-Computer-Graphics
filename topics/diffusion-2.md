@@ -1,5 +1,5 @@
 <!--
-  CSS 551 · TOPIC DECK: Diffusion models II: conditioning, guidance, latents, control, text to 3D (~98 min, 41 content slides).
+  CSS 551 · TOPIC DECK: Diffusion models II: conditioning, guidance, latents, control, text to 3D (~100 min, 41 content slides).
   A topic is a reusable stretch of slides that a lecture page mounts as one
   <section data-markdown="../../topics/diffusion-2.md"> among others; it carries no
   logistics (no title, Thursday, homework, wrap) and no "Part N" numbering.
@@ -51,13 +51,19 @@
   Plain unicode math or fenced ```text blocks. Never two "_" on one markdown line
   outside a code fence. No <small> on math. Paths are relative to the lecture page
   that mounts this topic (lectures/LNN-slug/index.html).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b, AU26/planning/course-wide-todo.md): symbols defined on
+           every formula slide (the recap, guidance, rescaling, the rendered conditions, the view matrix); the guidance
+           weight's convention named (Stable Diffusion's scale is this w; Ho and Salimans write w − 1) and the course's
+           choice to guide x̂₀; problem cards on "Negative prompts" (the guidance mix) and "Scaling the condition" (the
+           class slot); compound bullets and two-item text lines split; the render-versus-Gemini captions moved under
+           their pictures; n (normal) and n (near) no longer share a letter.
   HISTORY: densified 2026-09-29; expanded to 70 slides 2026-10-05; CUT 2026-10-08: the five multiple-choice Check
            slides; PATHS 2026-10-25: figures moved from lectures/L17-diffusion-2 to lectures/L18-diffusion-2.
 -->
 
 ### Diffusion models II: conditioning, guidance, latents, control, text to 3D
 
-<small>(~98 min)</small>
+<small>(~100 min)</small>
 
 
 ---
@@ -65,14 +71,16 @@
 ## Where the recipe stands
 
 ```text
-   forward:   x_t = √ᾱ·x₀ + √(1 − ᾱ)·ε            the clean image, faded, plus noise
-   denoiser:  x̂₀(x_t, t)                           the network's best guess of the clean image
-   DDIM:      x_next = √ᾱ_next·x̂₀ + √(1 − ᾱ_next)·ε̂
-              "re-noise the best guess to the next, lower noise level"
+   forward:   x_t = √ᾱ·x₀ + √(1 − ᾱ)·ε              the clean image, faded, plus noise
+   denoiser:  x̂₀ = net(x_t, t)                      the network's best guess of the clean image
+   implied:   ε̂ = (x_t − √ᾱ·x̂₀) / √(1 − ᾱ)          the noise that guess implies
+   DDIM:      x_next = √ᾱ′·x̂₀ + √(1 − ᾱ′)·ε̂         re-noise the guess to the next, lower level
 ```
 
-- ε (epsilon) is the drawn noise; ᾱ (alpha-bar), the schedule, says how much of the image survives at time t; ε̂ is the noise the guess implies
-- DDIM (denoising diffusion implicit models) adds **no fresh noise**: one start gives one result; fewer steps mean fewer network calls and a less accurate landing
+- x₀: the clean image; x_t: it at noise level t, from 0 (clean) to 1 (all noise); ε (epsilon): the drawn noise
+- ᾱ (alpha-bar): the schedule, the picture's share at t; ᾱ′: the share at the next level; hats mark guesses
+- DDIM (denoising diffusion implicit models) adds **no fresh noise**: one start gives one result
+- fewer steps mean fewer network calls and a less accurate landing
 - everything tonight changes **what goes into x̂₀**, or **where x lives**; the sampler stays
 
 
@@ -127,8 +135,10 @@ The training loop of the first lecture, with one coin flip added:
 
 ```text
    for each training image and its label:
-       with probability 0.15, replace the label by "no class"
-       noise the image to a random level, ask the network for the clean image, penalize the squared error
+       with probability 0.15, replace the label by "no class"        the coin flip
+       noise the image to a random level                              the forward process
+       ask the network for the clean image, given the label           the course's target: x₀
+       penalize the squared error, and step the weights downhill      one optimizer step
 ```
 
 - one network, one loss, two tasks: the **conditional** and the **unconditional** estimate share every weight
@@ -147,7 +157,10 @@ At sampling time, run the network **twice** per step, with the label and without
 
 <div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 52%; font-size:0.78em;">
 
+- x̂₀(c): the guess given the label c; x̂₀(∅): the guess for "no class" (∅, the empty set); w: the guidance weight
 - w = 0 ignores the label; w = 1 is plain conditioning; w > 1 exaggerates it
+- Stable Diffusion's "guidance scale" is this w; Ho & Salimans's weight is this w&nbsp;−&nbsp;1
+- the course guides the clean-image guess x̂₀; guiding the noise guess ε̂ gives the same step
 - samples match the label **more strongly** and **vary less**
 - two passes per step: guidance **doubles the cost**
 
@@ -175,6 +188,8 @@ Dhariwal & Nichol (2021) steered the sampler with a **separate classifier**, tra
 ---
 
 ## Negative prompts
+
+<div class="problem-card"><b>Guidance</b><p>x̂₀(∅) + w · (x̂₀(c) − x̂₀(∅))</p><p>∅: the "no class" slot; c: the label</p></div>
 
 Fill the "no class" slot with a caption of what you **do not** want.
 
@@ -228,19 +243,24 @@ Fill the "no class" slot with a caption of what you **do not** want.
 <small class="credit">MrAlanKoh · CC BY-SA 4.0 · via Wikimedia Commons (one row of the original grid)</small>
 
 - at scale, text-to-image sits near `w ≈ 7`; past that, saturation and repetition
-- remedies: apply `w` only in the **middle** of the run; **rescale** instead of clipping
+- remedy 1: apply `w` only in the **middle** of the run
+- remedy 2: **rescale** the estimate instead of clipping it
 
 
 ---
 
 ## Rescale, do not clip: dynamic thresholding
 
-Imagen (Saharia et al. 2022, arXiv:2205.11487) handles an overshooting estimate by **rescaling** it: take `s`, a high percentile of `|x̂₀|` (at least 1), clip to `[−s, s]`, divide by `s`.
+Imagen (Saharia et al. 2022, arXiv:2205.11487) **rescales** an overshooting estimate x̂₀ instead of clipping it:
 
 ```text
+   s:          a high percentile of the pixel sizes |x̂₀|, at least 1
+   rescale:    clip x̂₀ to [−s, s], then divide by s
+
    guided estimate, five pixels:   ( 1.1,  −0.1,  0.4,  −0.9,  1.3 )
    clip to [−1, 1]:                ( 1.0,  −0.1,  0.4,  −0.9,  1.0 )     two pixels flattened at the rail
    rescale by s = 1.3:             ( 0.846, −0.077, 0.308, −0.692, 1.0 )  every ratio between pixels kept
+                                   (here s is the largest size: five pixels have no useful percentile)
 ```
 
 - clipping destroys the **difference** between the two brightest pixels (1.1 and 1.3 both become 1.0); rescaling keeps it
@@ -251,7 +271,7 @@ Imagen (Saharia et al. 2022, arXiv:2205.11487) handles an overshooting estimate 
 
 ## Guide only where it helps
 
-Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high noise**, largely **unnecessary at low noise**, and beneficial only in the middle; restricting it to an interval improved ImageNet-512 FID (Fréchet inception distance, the quality score at the end of tonight; lower is better) from 1.81 to 1.40.
+Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high noise**, largely **unnecessary at low noise**, and beneficial only in the middle.
 
 ```text
    30 steps, guidance at every step:        30 × 2 = 60 network evaluations
@@ -260,6 +280,7 @@ Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high no
 
 - at high noise the estimate is the data mean; extrapolating it pushes every sample toward the **same** layout, the variety loss again
 - at low noise the image is decided; guidance there only adds contrast
+- restricted to the middle, guidance improved ImageNet-512 FID (Fréchet inception distance, the quality score at the end of tonight; lower is better) from 1.81 to 1.40
 
 
 ---
@@ -286,8 +307,8 @@ Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high no
 
 The chapter's sampler table: the same exact denoiser on the spiral, mean distance of 300 samples to the data (lower is better).
 
-| steps | DDIM | flow matching |
-| ----- | ---- | ------------- |
+| steps | DDIM: mean distance | flow matching: mean distance |
+| ----- | ------------------- | ---------------------------- |
 | 10 | 0.0641 | 0.0342 |
 | 20 | 0.0197 | 0.0099 |
 | 50 | 0.0086 | 0.0077 |
@@ -302,7 +323,8 @@ The chapter's sampler table: the same exact denoiser on the spiral, mean distanc
 
 ## Crossing paths, and why reflow straightens them
 
-- pair images with noises **at random** and the straight segments **cross**: at a crossing the network sees one point on two paths, learns their average direction, and the sampled path **bends**
+- pair images with noises **at random** and the straight segments **cross**
+- at a crossing the network sees one point on two paths, learns their average direction, and the sampled path **bends**
 - **rectified flow** (Liu et al. 2022): run the trained model once, pair each noise with the image it produced, and train again on those pairs
 - the model's own paths never cross, so the new paths are **straighter**: fewer steps for the same accuracy, the route to samplers of one to four steps
 
@@ -348,7 +370,8 @@ The chapter's sampler table: the same exact denoiser on the spiral, mean distanc
    ratio 48×                            diffuse and denoise here            ──decoder──▶ image, once
 
    numbers pushed through the denoiser per image:
-     1,000 steps on pixels:  786,432,000        30 steps on the latent:  491,520      (1,600× fewer)
+     1,000 steps on pixels:      786,432,000
+     30 steps on the latent:         491,520      1,600× fewer
 ```
 
 - latent diffusion (Rombach et al. 2022) **is** Stable Diffusion; it is why the method fits on a gaming GPU (graphics processing unit)
@@ -386,7 +409,9 @@ Each latent cell stands for an **8×8 block** of pixels. The decoder, not the di
 
 ---
 
-## Scaling the condition: text in the class slot
+## Scaling the condition
+
+<div class="problem-card"><b>The class slot</b><p>a learned vector of 64 numbers per digit</p><p>beside the noisy image on the network's input</p></div>
 
 The digit network's class vector becomes the caption's **word vectors**, read by **cross-attention** in every layer:
 
@@ -474,10 +499,10 @@ A **trainable copy** of the frozen model's encoder reads a structural image (dep
 Your renderer can write every condition a ControlNet reads, if the encodings match:
 
 ```text
-   normals:  view-space unit normal → RGB (red, green, blue) by (n + 1)/2 · 255
+   normals:  the view-space unit normal n → RGB (red, green, blue) by (n + 1)/2 · 255
              n = (0, 0.6, 0.8)   →   (128, 204, 230)
-   depth:    linear distance, near bright:  (far − d)/(far − near)
-             n = 1, f = 8, d = 2  →  0.857  →  219 of 255
+   depth:    the distance d, near bright:  (far − d)/(far − near)
+             near = 1, far = 8, d = 2   →   0.857   →   219 of 255
    edges:    a line drawing of silhouettes and creases, white on black
 ```
 
@@ -507,7 +532,7 @@ Stable Diffusion's inpainting model reads **9 channels** instead of 4:
 
 ## SDEdit: start from your sketch
 
-SDEdit (stochastic differential editing; Meng et al. 2021, arXiv:2108.01073): noise a rough input to a time `t₀`, then run the ordinary sampler from there. On the spiral, a "sketch" at `(0.9, 0.9)`, 0.648 from the data:
+SDEdit (stochastic differential editing; Meng et al. 2021, arXiv:2108.01073): noise a rough input to a time `t₀`, then run the ordinary sampler from there. On the spiral, a "sketch" at `(0.9, 0.9)`, 0.648 from the data; 20 DDIM steps, the same noise every run:
 
 ```text
    t₀      after DDIM to t = 0      distance to the data     moved from the sketch
@@ -524,16 +549,10 @@ SDEdit (stochastic differential editing; Meng et al. 2021, arXiv:2108.01073): no
 
 ## Our render, "made more realistic"
 
-<div style="display:flex; gap:14px; justify-content:center; align-items:center;">
-<img src="../../media/ai/hair-render-source.jpg" style="width: 33%; border-radius: 8px;" alt="the course's hair render: a primitive head and shoulders with simulated hair blowing back">
-<img src="../../media/ai/hair-render-realistic.jpg" style="width: 33%; border-radius: 8px;" alt="a photoreal woman in the same pose with the same pink-tipped hair blowing back">
+<div style="display:flex; gap:14px; justify-content:center; align-items:flex-start;">
+<div style="width: 33%; text-align: center;"><img src="../../media/ai/hair-render-source.jpg" style="width: 100%; border-radius: 8px;" alt="the course's hair render: a primitive head and shoulders with simulated hair blowing back"><small class="credit">this course's render: simulated hair, primitive head</small></div>
+<div style="width: 33%; text-align: center;"><img src="../../media/ai/hair-render-realistic.jpg" style="width: 100%; border-radius: 8px;" alt="a photoreal woman in the same pose with the same pink-tipped hair blowing back"><small class="credit">Google Gemini, asked to "make a more realistic version"; AI-generated by Marcel Gavriliu, 2026</small></div>
 </div>
-
-```text
-   left:  this course's render (simulated hair, primitive head)      right:  Gemini, "make a more realistic version"
-```
-
-<small class="credit">left: course render · right: AI-generated by Marcel Gavriliu with Google Gemini, 2026</small>
 
 - kept: **pose, framing, lighting direction, the hair's shape and color**; replaced: everything that looked like primitives
 - the render supplied the **composition**; the model supplied **realism**, the SDEdit trade on a production model
@@ -578,7 +597,7 @@ From the paper (Poole et al. 2022, arXiv:2209.14988):
 ```text
    image model:       Imagen's 64×64 base model, frozen            renders:  64×64
    noise levels:      drawn evenly from 0.02 to 0.98              (the extremes are numerically unstable)
-   guidance:          w = 100                                     (image sampling uses 5 to 30)
+   guidance weight:   w = 100                                     (image sampling uses 5 to 30)
    optimization:      15,000 iterations, about 1.5 hours on a TPU (tensor processing unit) v4 machine with 4 chips
    view prompts:      elevation above 60°: append "overhead view";
                       otherwise a weighted mix of "front view", "side view", "back view" by azimuth
@@ -608,15 +627,18 @@ From the paper (Poole et al. 2022, arXiv:2209.14988):
 
 A generator's samples are supposed to be new, so there is no reference image. Compare the **two collections** instead (Heusel et al. 2017):
 
-- a fixed image network turns each image into 2,048 features; FID (Fréchet inception distance) compares the generated and the real **clouds of features** by their average and their spread: 0 means they match
+- a fixed image network turns each image into 2,048 features
+- FID (Fréchet inception distance) compares the generated and the real **clouds of features** by their average and their spread: 0 means they match
 - blind spot 1: **copies score best**; FID cannot see memorization
 - blind spot 2: it sees only what its features see: a model can have an excellent FID and draw six fingers
 - compare FIDs only at the **same sample count** (commonly 50,000): fewer samples inflate it
 
 ```text
    a toy FID on the digits, with 2 coarse features instead of 2,048:
-     half the data against the other half   0.12       the exact denoiser (copies)   0.40
-     a blurred average                      0.65       the network's samples         0.88
+     half the data against the other half   0.12
+     the exact denoiser (copies)            0.40
+     a blurred average                      0.65
+     the network's samples                  0.88
      uniform noise                          59.7
 ```
 
@@ -636,7 +658,7 @@ Kynkäänniemi et al. (2019, arXiv:1904.06991) ask two questions with nearest-ne
 ```
 
 - heavy guidance raises precision (typical samples) and lowers recall (less variety); one FID number mixes the two
-- in practice the points are image embeddings and the balls use the `k`-th nearest neighbor, `k = 3`
+- the toy's balls reach the **nearest** neighbor (`k = 1`); in practice the points are image embeddings and the balls reach the `k`-th nearest, `k = 3`
 
 
 ---
@@ -674,7 +696,7 @@ Carlini et al. (2023, arXiv:2301.13188) extracted **over a thousand training ima
 | ---------------------------- | --- | ------------------------- |
 | the cup changes between frames | no object persists between samples | a scene graph: the cup is one node |
 | hands with six fingers, text that does not spell | fine structure drawn by the decoder from a few latent cells | geometry and glyphs, drawn exactly |
-| cannot move the camera an inch | no camera exists | `V`, recomputed per frame |
+| cannot move the camera an inch | no camera exists | the view matrix `V`, recomputed per frame |
 | an edit changes everything | every sample re-rolls the whole picture | edit a node, re-render |
 | physics is only plausible | nothing integrates motion | a simulation step |
 

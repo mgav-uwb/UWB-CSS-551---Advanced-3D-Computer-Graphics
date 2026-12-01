@@ -11,6 +11,10 @@
   EDIT 2026-11-24 LESS MATH (Marcel: "PCA, eigenvalues, hilbert spaces... way over the math level of the
   class. can the following lectures use less math?"): the generative topic is a method survey (36 content
   slides from 59); its worked and counted slides are in the supplement after the wrap.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b; AU26/planning/course-wide-todo.md): code commented, symbols
+  defined, compound bullets split, problem cards in the supplement; no slides added, so the plan below stands. The
+  split bullets add perhaps 2 to 3 minutes to the topic, taken from the 16-minute buffer; if the topic runs long,
+  cut first "The same clip, edited by prompt", then "Genie: actions nobody labeled".
 
   reveal.js: FLAT deck; notes follow "Note:"; plain-unicode math, no KaTeX;
   never two "_" on one markdown line outside a code fence; no "next time".

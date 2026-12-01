@@ -5,7 +5,7 @@
   so its walk-through moved here from the learned-scenes lecture.
 
   COMPOSITION: index.html mounts L18-open.md (title + tonight), then
-  ../../topics/diffusion-2.md (~98 min, 41 content slides), then L18-discuss.md (the HW8 walk-through
+  ../../topics/diffusion-2.md (~100 min, 41 content slides), then L18-discuss.md (the HW8 walk-through
   and the wrap), then ../../topics/diffusion-2-supplement.md (~74 min, 31 slides; time permitting, or reading).
   EDIT 2026-11-24 LESS MATH (Marcel: "PCA, eigenvalues, hilbert spaces... way over the math level of the
   class. can the following lectures use less math?"): the topic is a conceptual method survey; its worked
@@ -17,12 +17,16 @@
 
   Plan (120 min, Thu 5:45-7:45 PM in person):
     0:00  Opening (2 slides)                             2 min
-    0:02  Diffusion models II (topic, 41 slides)        98 min
-    1:40  Questions and buffer                          13 min
+    0:02  Diffusion models II (topic, 41 slides)       100 min
+    1:42  Questions and buffer                          11 min
     1:53  HW8 walk-through                               5 min
     1:58  Wrap                                           2 min
     2:00  end
   CUT 2026-10-08: the six discussion questions; their 18 minutes are questions and buffer.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b; AU26/planning/course-wide-todo.md): symbols defined on every
+  formula slide, two problem cards, compound bullets split, the guidance weight's convention named; no slides added,
+  about 2 minutes more to read, taken from the buffer. If time runs short, cut first "Which text encoder?", then
+  "After DreamFusion" (both are survey tables the chapter carries).
 -->
 
 ## CSS 551

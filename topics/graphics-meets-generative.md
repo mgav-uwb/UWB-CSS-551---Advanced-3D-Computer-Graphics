@@ -14,6 +14,8 @@
     can the following lectures use less math?"): no slide derived anything; the data slide's numbers became
     bullets, every acronym is spelled out at its first use (LAION, GPU, CPU, C2PA, BBC, NeRF, DLSS, UV, PBR, VR),
     and the closing table names buffers and matrices instead of projection Jacobians and integrals.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b): the gallery's prompts one per line (left, middle, right)
+    instead of a ·-separated run, now that slide text reads from the left. Slide count unchanged.
   reveal.js: FLAT (every slide a top-level "---" section, never "--"). Notes
   follow "Note:". Math is plain unicode text or fenced ```text blocks (no
   KaTeX plugin). Never two "_" on one markdown line outside a code fence;
@@ -36,7 +38,10 @@
 <div style="flex: 1 1 0; min-width: 0;"><img src="../../media/generative/gallery-3.jpg" class="media-shot" style="max-height: 230px;" alt="a generated landscape painting: a red Shinto shrine gate among forested mountains"><small class="credit">Benlisquare · Public domain · via Wikimedia Commons</small></div>
 </div>
 
-<small>Prompts, left to right: "utopia at street level in city … solarpunk, green trees, matte painting" · "Cyberpunk, Tower of Babel, in the rain, highly detailed, illustration" · "Hakurei Shrine in distance … forests, mountains, rivers" (Stable Diffusion, 2022–23)</small>
+<small>The prompts (Stable Diffusion, 2022–23):<br>
+left: "utopia at street level in city … solarpunk, green trees, matte painting"<br>
+middle: "Cyberpunk, Tower of Babel, in the rain, highly detailed, illustration"<br>
+right: "Hakurei Shrine in distance … forests, mountains, rivers"</small>
 
 
 ---
