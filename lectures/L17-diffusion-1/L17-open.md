@@ -39,6 +39,9 @@
   EDIT 2026-12-01 EPIGRAPH (Marcel: "should we also include something like: The essential idea, inspired by non-equilibrium
   statistical physics, ..."): the title slide quotes Sohl-Dickstein et al.'s 2015 abstract (wording checked against
   arXiv:1503.03585), replacing the DDPM 1,000-steps fact, which the "One noise step" slide now states.
+  EDIT 2026-12-01 FORMULA AGAINST NETWORK: one more core slide, "The exact formula and the network": the topic is now about
+  118 minutes, 122 with the title and wrap, 2 over. Drop the commit view and the coarse view (about 6 minutes) to finish at
+  about 116 with 4 to spare; next, the generative-families table (about 3).
 -->
 
 ## CSS 551

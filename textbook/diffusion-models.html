@@ -161,6 +161,26 @@
           Gaussian noise is round and, in many dimensions, thin. Each dot is one noise image at its true distance from the all-zero image; the angle is only for display. With 400 pixels, the size of one of the course&rsquo;s digits, every draw lands about 20 from the center, give or take 0.7. Sampling starts every image on this shell.
         </figcaption>
       </figure>
+      <p>
+        Where do the digits fall on this picture? In the course&rsquo;s pixel
+        units, &minus;1 to 1, the all-zero image is mid-gray, and a digit,
+        mostly black background, is about 18.5 from it: just inside the noise
+        shell at 20. Distance from the center does not tell a digit from noise.
+        Direction does, and noising keeps the distance while it scrambles the
+        direction.
+      </p>
+      <figure>
+        <img src="figures/diff-shell-digits.svg" alt="Four panels, t = 0, 0.5, 0.8 and 1. In each, 500 digits in their class colours and 400 pure-noise images in gray, every image at its true distance from the all-zero image, the angle from the digits' two main directions of variation. At t = 0 the digits sit at 18.5, just inside the gray ring at 20, with the 1s, the 0s and the 6s each in their own arc; the arcs blur at 0.5 and 0.8; at t = 1 the digits sit at 20.0 and their colours are mixed all around the gray ring." />
+        <figcaption>
+          The digits on the noise shell, walked forward by the definition of <a href="#jump">Section 1.5</a>. Radius: the true distance from the all-zero image. Angle: which way the image leans, away from the average (noised) digit, in the two directions along which the digits vary most (their first two principal components). The distance barely moves, 18.5, 19.3, 19.8, 20.0, because of the square roots of Section 1.5; the direction is scrambled. Measured on all 2,000 digits, a digit&rsquo;s nearest neighbour by angle has the same class 29&nbsp;% of the time when clean and 9&nbsp;% at \(t = 1\), which is chance. The angle is a flat shadow of 400 directions: two dots side by side on the page are on average 26 apart in 400 numbers.
+        </figcaption>
+      </figure>
+      <div class="demo">
+        <span class="tag">See it live</span>
+        <a href="../lib/demo.html?demo=diffusion-path&amp;controls=view:shell" target="_blank" rel="noopener">Digits on the shell</a>:
+        drag \(t\) and watch the class arcs dissolve; hover a dot for its picture, its length, the dot beside it on the
+        page and how far apart the two really are.
+      </div>
 
       <h3 id="one-step">1.3 One noise step</h3>
       <div class="def">
@@ -251,7 +271,7 @@
           <li>\(\mathbf{x}_0\) (clean data): the original picture, one number per pixel.</li>
           <li>\(\boldsymbol\epsilon\) (epsilon, pure noise): one draw of Gaussian noise, average 0 and variance 1 in every pixel (<a href="#gaussian-noise">Section 1.1</a>); it stands in for all the steps&rsquo; noise together.</li>
           <li>\(t\) (noise level): how far the destruction has gone, from \(t = 0\), clean, to \(t = 1\), all noise. With \(T\) discrete steps, \(t = k/T\); papers that count steps run \(t\) from 0 to \(T\) instead.</li>
-          <li>\(\bar\alpha(t)\) (alpha-bar, the schedule of <a href="#schedule">Section 1.4</a>): how much of the picture remains, from \(\bar\alpha(0) = 1\) to \(\bar\alpha(1) = 0\).</li>
+          <li>\(\bar\alpha(t)\) (alpha-bar, the schedule of <a href="#schedule">Section 1.4</a>): how much of the picture remains, from \(\bar\alpha(0) = 1\) to \(\bar\alpha(1) = 0\); written \(\bar\alpha_t\) for short from here on, and \(\bar\alpha_{t'}\) at another level \(t'\).</li>
           <li>\(\mathbf{x}_t\) (noisy data): the blend at level \(t\).</li>
         </ul>
       </div>
@@ -382,25 +402,40 @@
         far, \(t\) how much of it is noise, \(c\) what to draw. For a <em>finite</em> dataset
         \(\{\mathbf{x}^{(i)}\}\) the best possible answer is computable in closed
         form. Since \(\mathbf{x}_t\) given \(\mathbf{x}_0=\mathbf{x}^{(i)}\) is
-        Gaussian with mean \(\sqrt{\bar\alpha}\,\mathbf{x}^{(i)}\) and variance
-        \(1-\bar\alpha\), Bayes&rsquo; rule gives the posterior mean
+        Gaussian with mean \(\sqrt{\bar\alpha_t}\,\mathbf{x}^{(i)}\) and variance
+        \(1-\bar\alpha_t\), Bayes&rsquo; rule gives the posterior mean
       </p>
       <div class="thm">
         <span class="tag">The exact denoiser</span>
         \[
           \hat{\mathbf{x}}_0(\mathbf{x}_t, t) \;=\; \mathbb{E}[\mathbf{x}_0\mid\mathbf{x}_t]
           \;=\; \sum_i w_i\, \mathbf{x}^{(i)}, \qquad
-          w_i \;\propto\; \exp\!\Big(-\frac{\|\mathbf{x}_t - \sqrt{\bar\alpha}\,\mathbf{x}^{(i)}\|^2}{2(1-\bar\alpha)}\Big),
+          w_i \;\propto\; \exp\!\Big(-\frac{\|\mathbf{x}_t - \sqrt{\bar\alpha_t}\,\mathbf{x}^{(i)}\|^2}{2(1-\bar\alpha_t)}\Big),
         \]
         a softmax-weighted average of the training points, weighted by how
         well each explains \(\mathbf{x}_t\). It minimizes the expected squared
         error among all functions of \(\mathbf{x}_t\).
       </div>
+      <p>
+        The formula ignores the class. A class \(c\) enters as a condition in
+        the probability sense: given \(c\) as well as \(\mathbf{x}_t\), only the
+        training images of class \(c\) can have been the clean one, so the
+        conditional denoiser is the same average over those images alone, their
+        weights renormalized and every other weight 0:
+        \[
+          \hat{\mathbf{x}}_0(\mathbf{x}_t, t, c) \;=\; \mathbb{E}[\mathbf{x}_0\mid\mathbf{x}_t, c]
+          \;=\; \sum_{i:\,y^{(i)} = c} w_i^{(c)}\, \mathbf{x}^{(i)},
+        \]
+        where \(y^{(i)}\) is the label of training image \(i\) and the weights
+        \(w_i^{(c)}\) are the softmax above taken over that class only. This is
+        what the demos&rsquo; class buttons compute, and what the course&rsquo;s
+        network learns with the class as an input (<a href="#training">Section 3.2</a>).
+      </p>
       <div class="ex">
         <span class="tag">Worked example (two training points, unrolled)</span>
         Let the dataset be two scalars, \(x^{(1)} = -1\) and \(x^{(2)} = +1\), and
-        take a time where \(\bar\alpha = \tfrac14\), so
-        \(\sqrt{\bar\alpha} = \tfrac12\) and \(1-\bar\alpha = \tfrac34\). Observe \(x_t = 0.3\).
+        take a time where \(\bar\alpha_t = \tfrac14\), so
+        \(\sqrt{\bar\alpha_t} = \tfrac12\) and \(1-\bar\alpha_t = \tfrac34\). Observe \(x_t = 0.3\).
         <table class="steps">
           <tr><td>scaled data</td><td>\(\tfrac12 x^{(1)} = -0.5\), &nbsp; \(\tfrac12 x^{(2)} = +0.5\)</td></tr>
           <tr><td>squared distances</td><td>\((0.3 + 0.5)^2 = 0.64\), &nbsp; \((0.3 - 0.5)^2 = 0.04\)</td></tr>
@@ -414,11 +449,11 @@
       <figure>
         <img src="figures/diff-1d-denoiser.svg" alt="Left: the posterior mean as a function of x_t for the data set minus one and plus one, at alpha-bar 0.9, 0.5, 0.25 and 0.05: a sharp step near zero noise flattening to a gentle line at high noise, with the worked point marked. Right: the noised data density at the same four levels, two sharp bumps merging into one broad bump." />
         <figcaption>
-          Left: \(\hat x_0(x_t)\) for data \(\{-1, +1\}\). At \(\bar\alpha = 0.9\) (little noise) it is nearly a step: whichever side of 0 you observe, the answer is that training point. At \(\bar\alpha = 0.05\) (mostly noise) it is nearly flat: the best guess is close to the data mean, 0, wherever you are. The dot is the worked example. Right: the density of \(x_t\) at the same four levels; the denoiser is, up to a factor, the slope of the logarithm of these curves.
+          Left: \(\hat x_0(x_t)\) for data \(\{-1, +1\}\). At \(\bar\alpha_t = 0.9\) (little noise) it is nearly a step: whichever side of 0 you observe, the answer is that training point. At \(\bar\alpha_t = 0.05\) (mostly noise) it is nearly flat: the best guess is close to the data mean, 0, wherever you are. The dot is the worked example. Right: the density of \(x_t\) at the same four levels; the denoiser is, up to a factor, the slope of the logarithm of these curves.
         </figcaption>
       </figure>
       <p>
-        Two limits of the figure matter. As \(t\to0\), \(1-\bar\alpha\to0\), the
+        Two limits of the figure matter. As \(t\to0\), \(1-\bar\alpha_t\to0\), the
         weights become one-hot, and \(\hat x_0\) becomes exactly the nearest
         training point: the exact denoiser <em>memorizes</em>. As \(t \to 1\)
         the weights become equal and \(\hat x_0\) becomes the data mean: at
@@ -433,16 +468,16 @@
       <table>
         <tr><th>the network predicts</th><th>formula</th><th>recover \(\hat{\mathbf{x}}_0\) by</th><th>used by</th></tr>
         <tr><td>the clean image \(\hat{\mathbf{x}}_0\)</td><td>the posterior mean above</td><td>itself</td><td>the course&rsquo;s network</td></tr>
-        <tr><td>the noise \(\hat{\boldsymbol\epsilon}\)</td><td>\((\mathbf{x}_t - \sqrt{\bar\alpha}\,\hat{\mathbf{x}}_0)/\sqrt{1-\bar\alpha}\)</td><td>\((\mathbf{x}_t - \sqrt{1-\bar\alpha}\,\hat{\boldsymbol\epsilon})/\sqrt{\bar\alpha}\)</td><td>DDPM, Stable Diffusion 1</td></tr>
-        <tr><td>the score \(\nabla\log p_t\)</td><td>\((\sqrt{\bar\alpha}\,\hat{\mathbf{x}}_0 - \mathbf{x}_t)/(1-\bar\alpha) = -\hat{\boldsymbol\epsilon}/\sqrt{1-\bar\alpha}\)</td><td>from \(\hat{\boldsymbol\epsilon}\)</td><td>score-based models, the SDE view</td></tr>
-        <tr><td>the velocity \(\hat{\mathbf{v}}\)</td><td>\(\sqrt{\bar\alpha}\,\hat{\boldsymbol\epsilon} - \sqrt{1-\bar\alpha}\,\hat{\mathbf{x}}_0\)</td><td>\(\sqrt{\bar\alpha}\,\mathbf{x}_t - \sqrt{1-\bar\alpha}\,\hat{\mathbf{v}}\)</td><td>Stable Diffusion 2, distillation</td></tr>
+        <tr><td>the noise \(\hat{\boldsymbol\epsilon}\)</td><td>\((\mathbf{x}_t - \sqrt{\bar\alpha_t}\,\hat{\mathbf{x}}_0)/\sqrt{1-\bar\alpha_t}\)</td><td>\((\mathbf{x}_t - \sqrt{1-\bar\alpha_t}\,\hat{\boldsymbol\epsilon})/\sqrt{\bar\alpha_t}\)</td><td>DDPM, Stable Diffusion 1</td></tr>
+        <tr><td>the score \(\nabla\log p_t\)</td><td>\((\sqrt{\bar\alpha_t}\,\hat{\mathbf{x}}_0 - \mathbf{x}_t)/(1-\bar\alpha_t) = -\hat{\boldsymbol\epsilon}/\sqrt{1-\bar\alpha_t}\)</td><td>from \(\hat{\boldsymbol\epsilon}\)</td><td>score-based models, the SDE view</td></tr>
+        <tr><td>the velocity \(\hat{\mathbf{v}}\)</td><td>\(\sqrt{\bar\alpha_t}\,\hat{\boldsymbol\epsilon} - \sqrt{1-\bar\alpha_t}\,\hat{\mathbf{x}}_0\)</td><td>\(\sqrt{\bar\alpha_t}\,\mathbf{x}_t - \sqrt{1-\bar\alpha_t}\,\hat{\mathbf{v}}\)</td><td>Stable Diffusion 2, distillation</td></tr>
       </table>
       <p>
         The score identity is <strong>Tweedie&rsquo;s formula</strong>: the
         posterior mean is a step up the gradient of the log density of the
         noised data, which is the vector field the next figure draws as
         arrows. Predicting \(\boldsymbol\epsilon\) is ill-conditioned at low noise
-        (the recovery divides by \(\sqrt{\bar\alpha} \approx 1\), fine) and
+        (the recovery divides by \(\sqrt{\bar\alpha_t} \approx 1\), fine) and
         predicting \(\mathbf{x}_0\) is ill-conditioned at high noise (the network
         must guess an image from static); the velocity \(\mathbf{v}\), an angle
         between the two, is well-conditioned at both ends, which is why it won
@@ -451,7 +486,7 @@
       <div class="ex">
         <span class="tag">Worked example (the four coordinates at one point of the spiral run)</span>
         At step 15 of the 50-step run of Section 4, \(t = 0.6993\),
-        \(\sqrt{\bar\alpha} = 0.4517\), \(\sqrt{1-\bar\alpha} = 0.8922\), the particle
+        \(\sqrt{\bar\alpha_t} = 0.4517\), \(\sqrt{1-\bar\alpha_t} = 0.8922\), the particle
         is at \(\mathbf{x}_t = (0.8662, 1.0562)\) and the exact denoiser says
         \(\hat{\mathbf{x}}_0 = (0.0367, 0.1490)\). Then
         \(\hat{\boldsymbol\epsilon} = (\mathbf{x}_t - 0.4517\,\hat{\mathbf{x}}_0)/0.8922 = (0.9523, 1.1084)\);
@@ -565,8 +600,8 @@
       <div class="def">
         <span class="tag">Definition (one reverse step)</span>
         \[
-          \mathbf{x}_{t'} \;=\; \sqrt{\bar\alpha(t')}\;\hat{\mathbf{x}}_0 \;+\;
-          \sqrt{1-\bar\alpha(t') - \sigma^2}\;\hat{\boldsymbol\epsilon} \;+\; \sigma\,\mathbf{z},
+          \mathbf{x}_{t'} \;=\; \sqrt{\bar\alpha_{t'}}\;\hat{\mathbf{x}}_0 \;+\;
+          \sqrt{1-\bar\alpha_{t'} - \sigma^2}\;\hat{\boldsymbol\epsilon} \;+\; \sigma\,\mathbf{z},
           \qquad \mathbf{z}\sim\mathcal{N}(0,I),
         \]
         with \(\sigma = 0\) giving the deterministic DDIM sampler and \(\sigma\)
@@ -586,14 +621,14 @@
         the run at step 15, where \(t = 0.6993\) and the next time is
         \(t' = 0.6793\).
         <table class="steps">
-          <tr><td>schedule</td><td>\(\bar\alpha(t) = 0.2040\), \(\sqrt{\bar\alpha} = 0.4517\), \(\sqrt{1-\bar\alpha} = 0.8922\); &nbsp; \(\bar\alpha(t') = 0.2297\), \(\sqrt{\bar\alpha'} = 0.4792\), \(\sqrt{1-\bar\alpha'} = 0.8777\)</td></tr>
+          <tr><td>schedule</td><td>\(\bar\alpha_t = 0.2040\), \(\sqrt{\bar\alpha_t} = 0.4517\), \(\sqrt{1-\bar\alpha_t} = 0.8922\); &nbsp; \(\bar\alpha_{t'} = 0.2297\), \(\sqrt{\bar\alpha_{t'}} = 0.4792\), \(\sqrt{1-\bar\alpha_{t'}} = 0.8777\)</td></tr>
           <tr><td>where the particle is</td><td>\(\mathbf{x}_t = (0.8662,\; 1.0562)\)</td></tr>
           <tr><td>exact denoiser</td><td>\(\hat{\mathbf{x}}_0 = (0.0367,\; 0.1490)\): still near the data&rsquo;s center, since most of the picture is noise</td></tr>
           <tr><td>implied noise</td><td>\(\hat{\boldsymbol\epsilon} = (\mathbf{x}_t - 0.4517\,\hat{\mathbf{x}}_0)/0.8922 = (0.9523,\; 1.1084)\)</td></tr>
           <tr><td>next position (\(\sigma = 0\))</td><td>\(\mathbf{x}_{t'} = 0.4792\,\hat{\mathbf{x}}_0 + 0.8777\,\hat{\boldsymbol\epsilon} = (0.8534,\; 1.0442)\)</td></tr>
         </table>
         The particle moved by \((-0.013, -0.012)\): a small step toward the
-        estimate, because \(\bar\alpha\) changed by only 0.026. Fifty such steps
+        estimate, because \(\bar\alpha_t\) and \(\bar\alpha_{t'}\) differ by only 0.026. Fifty such steps
         carry it from the Gaussian cloud onto the spiral; ten larger ones
         would too, less accurately (see below).
       </div>
@@ -663,7 +698,7 @@
         \((\mathbf{x}_t, t)\) by squared error. Sampling is Euler&rsquo;s method on the
         learned field from \(t = 1\) down to \(0\). Every ingredient of the
         diffusion recipe survives (a schedule, in which the weights are now
-        \(1 - t\) and \(t\) rather than \(\sqrt{\bar\alpha}\) and \(\sqrt{1 - \bar\alpha}\);
+        \(1 - t\) and \(t\) rather than \(\sqrt{\bar\alpha_t}\) and \(\sqrt{1 - \bar\alpha_t}\);
         a posterior-mean target; a conditional variant; guidance), and the
         marginal velocity for a finite dataset is again computable exactly.
       </p>
@@ -688,7 +723,7 @@
         single jump to \(t = 0\) gives \(x = 0.3 - 0.5\,(-0.474) = 0.537 = \hat x_0\),
         the current estimate, exactly as a one-step DDIM jump returns
         \(\hat{\mathbf{x}}_0\). Compare the diffusion denoiser at the same
-        \(x_t\) and a comparable noise level (\(\bar\alpha = \tfrac14\)): \(\hat x_0 = 0.197\).
+        \(x_t\) and a comparable noise level (\(\bar\alpha_t = \tfrac14\)): \(\hat x_0 = 0.197\).
         The two processes put different amounts of noise at &ldquo;\(t = 0.5\)&rdquo;,
         so the estimates differ; the mechanism is the same.
       </div>
@@ -726,7 +761,7 @@
       </figure>
       <p>
         The exact denoiser can be made to generalize a little by hand. Add a
-        floor \(h^2\) to the kernel variance, \(1 - \bar\alpha \to 1 - \bar\alpha + h^2\),
+        floor \(h^2\) to the kernel variance, \(1 - \bar\alpha_t \to 1 - \bar\alpha_t + h^2\),
         so that the weights never become one-hot and the average keeps
         averaging to the end. This is the <code>smooth</code> knob of the digits
         demo, and it is a kernel density estimator&rsquo;s bandwidth.
@@ -1039,14 +1074,14 @@
       <div class="ex">
         <span class="tag">Exercise 1 (the exact denoiser)</span>
         Repeat the worked example of Section 2 with three training scalars
-        \(\{-1, 0, +1\}\), \(\bar\alpha = \tfrac14\), and \(x_t = 0.3\). Which point
+        \(\{-1, 0, +1\}\), \(\bar\alpha_t = \tfrac14\), and \(x_t = 0.3\). Which point
         gets the largest weight, and what is \(\hat x_0\)? Then argue, without
-        computing, what \(\hat x_0\) becomes as \(\bar\alpha \to 0\).
+        computing, what \(\hat x_0\) becomes as \(\bar\alpha_t \to 0\).
         <details><summary>Solution</summary>
           Logits \(-\frac{(x_t - \tfrac12 x^{(i)})^2}{1.5}\): for \(-1, 0, +1\) they
           are \(-0.4267, -0.0600, -0.0267\). Softmax weights \(0.254, 0.367, 0.379\);
           the \(+1\) point wins narrowly over \(0\). \(\hat x_0 = -0.254 + 0 + 0.379 = 0.125\).
-          As \(\bar\alpha \to 0\) the logits all tend to \(-x_t^2/2\), the weights
+          As \(\bar\alpha_t \to 0\) the logits all tend to \(-x_t^2/2\), the weights
           become equal, and \(\hat x_0\) tends to the data mean, \(0\).
         </details>
       </div>
@@ -1059,9 +1094,9 @@
       </div>
       <div class="ex">
         <span class="tag">Exercise 3 (parameterizations)</span>
-        From the worked point of Section 2.1, recover \(\hat{\boldsymbol\epsilon}\) from \(\hat{\mathbf{v}}\) with \(\hat{\boldsymbol\epsilon} = \sqrt{1-\bar\alpha}\,\mathbf{x}_t + \sqrt{\bar\alpha}\,\hat{\mathbf{v}}\), and check the first coordinate.
+        From the worked point of Section 2.1, recover \(\hat{\boldsymbol\epsilon}\) from \(\hat{\mathbf{v}}\) with \(\hat{\boldsymbol\epsilon} = \sqrt{1-\bar\alpha_t}\,\mathbf{x}_t + \sqrt{\bar\alpha_t}\,\hat{\mathbf{v}}\), and check the first coordinate.
         <details><summary>Solution</summary>
-          \(0.8922\times0.8662 + 0.4517\times0.3974 = 0.7728 + 0.1795 = 0.9523\), the worked \(\hat\epsilon_1\). The pair \((\hat{\mathbf{x}}_0, \hat{\boldsymbol\epsilon})\) and the pair \((\mathbf{x}_t, \hat{\mathbf{v}})\) are related by a rotation by the angle whose cosine is \(\sqrt{\bar\alpha}\), which is where the name &ldquo;velocity&rdquo; comes from: \(\mathbf{v}\) is the derivative of \(\mathbf{x}_t\) with respect to that angle.
+          \(0.8922\times0.8662 + 0.4517\times0.3974 = 0.7728 + 0.1795 = 0.9523\), the worked \(\hat\epsilon_1\). The pair \((\hat{\mathbf{x}}_0, \hat{\boldsymbol\epsilon})\) and the pair \((\mathbf{x}_t, \hat{\mathbf{v}})\) are related by a rotation by the angle whose cosine is \(\sqrt{\bar\alpha_t}\), which is where the name &ldquo;velocity&rdquo; comes from: \(\mathbf{v}\) is the derivative of \(\mathbf{x}_t\) with respect to that angle.
         </details>
       </div>
       <div class="ex">
@@ -1070,7 +1105,7 @@
         would go if the next time were \(t' = 0\) (a single jump to the end)
         instead of \(0.6793\).
         <details><summary>Solution</summary>
-          At \(t' = 0\), \(\bar\alpha = 1\), so the noise weight is
+          At \(t' = 0\), \(\bar\alpha_{t'} = 1\), so the noise weight is
           \(\sqrt{1 - 1} = 0\) and \(\mathbf{x}_0 = 1\cdot\hat{\mathbf{x}}_0 = (0.0367, 0.1490)\):
           the sampler would output the current estimate, which at this noise
           level is a point near the middle of the spiral, not on it. That is

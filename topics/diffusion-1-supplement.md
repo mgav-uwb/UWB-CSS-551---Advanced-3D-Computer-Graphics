@@ -15,6 +15,8 @@
   Euler's method is Δt.
   reveal.js: FLAT; notes follow "Note:"; plain-unicode math and ```text fences (no KaTeX); never two
   "_" on one markdown line outside a code fence or code span.
+EDIT 2026-12-01: "Digits on the shell, live" (diffusion-path view:shell, built by css551-demos at Marcel's request: the
+  core's thin-shell figure with a t slider, hover and a class filter) mounted before "The walk, measured, live".
 -->
 
 ### Supplement: diffusion models I, further
@@ -183,6 +185,18 @@ A standard Gaussian vector in d dimensions has length close to **√d**:
 
 - the "cloud" at t = 1 is a thin **shell**, not a ball: almost no noise vector is short
 - the image-space lecture's "the cube is all corners" in Gaussian form; it matters when noises are **interpolated** (the interpolation slide)
+
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## Digits on the shell, live
+
+<div class="cockpit" data-demo="diffusion-path" data-controls="view:shell,lock"><pre class="viz-fallback">  every digit noised to time t, at its true distance from the all-zero image; angle: the digits' two main directions of variation
+  t = 0: digits at 18.54 (noise at 20.0); a digit's nearest digit by angle has its class 0.29 of the time (chance 0.10)
+  t = 1: digits at 19.98, same class 0.09
+  a digit and the noise dot beside it on the page: 26.3 apart in 400 numbers on average (closest 24.3)</pre></div>
 
 
 ---

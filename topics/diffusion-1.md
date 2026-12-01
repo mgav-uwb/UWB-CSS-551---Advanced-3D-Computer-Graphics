@@ -1,5 +1,5 @@
 <!--
-  CSS 551 · TOPIC DECK · Diffusion models I: destroy, learn to undo, sample (~116 min, 49 content slides).
+  CSS 551 · TOPIC DECK · Diffusion models I: destroy, learn to undo, sample (~118 min, 50 content slides).
   A topic is a reusable stretch of slides that a lecture page mounts as one
   <section data-markdown="../../topics/diffusion-1.md"> among others; it carries no
   session logistics (no title, Thursday, homework, wrap) and no "Part N" numbering.
@@ -95,6 +95,22 @@
   and two bullets on "Noise is the missing choice" (the condition says what to draw, the noise picks which one); "three
   inputs, three jobs" on "The course's network"; the summary card writes net(x_t, t, c) and defines c (it had net(x_t, t),
   though the course's network is class-conditional), its columns realigned. No slides added.
+  EDIT 2026-12-01 DIGITS ON THE SHELL (Marcel: "show where the digits fall onto the gaussian noise distance plot. make the
+  noise light gray, and use the category colors for digits. radius stays distance, angle is from PCA"): "Where noisy images
+  live: thin shells" now shows diff-shell-digits.svg (tools/gen-lecture-figures-shell.mjs, figure 3) instead of the L16
+  rings: four panels t = 0, 0.5, 0.8, 1; the digits at 18.5 to 20.0, their class arcs washing out; bullets one line each.
+  A live view of it requested from css551-demos (diffusion-path).
+  EDIT 2026-12-01 NOTATION, CLASS, FORMULA AGAINST NETWORK, ARROWS AT FOUR LEVELS (Marcel: "should alpha be a function of t
+  in the denoiser formulas?" with d_i = ||x_t - sqrt(abar_t) x^(i)||; "we are again ignoring class. should we add a footnote
+  that class comes in as conditional probability?"; "we should spell out the difference between the network and the closed
+  form denoiser" with a pasted comparison; "on the slide showing the denoiser as a field of arrows, we should show
+  additional t values"): the jump slide defines the short form alpha-bar_t, used in every later card (alpha-bar_t' at the
+  next level); the denoiser slide adds the class as a conditional mean, E[x0 | x_t, c] (the lead shortened, "for a finite
+  training set" moved into the tag); new slide "The exact formula and the network" (a table: how each answers, cost, what
+  it stores, how t and the class enter, copying against drawing), before "A network has no ceiling"; the arrows slide shows
+  t = 0.8, 0.5, 0.2, 0.01 (diff-score-fields.svg from tools/gen-lecture-figures-score.mjs), its problem card folded into the
+  figure's legend. The pasted comparison's overstatements left out: billions of images make the formula impractical, not
+  impossible, and capacity does not stop large models memorizing some images. 50 content slides.
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -241,14 +257,14 @@ Gaussian noises add up to one Gaussian noise, so the whole chain up to level t i
 <div class="def"><span class="tag">Definition (forward process)</span>
 
 ```text
-   x_t  =  √ᾱ(t) · x₀   +   √(1 − ᾱ(t)) · ε
+   x_t  =  √ᾱ_t · x₀   +   √(1 − ᾱ_t) · ε
             how much picture     how much noise
 ```
 
 - x₀ (clean data): the original picture, one number per pixel
 - ε (epsilon, pure noise): one draw of Gaussian noise, average 0, spread 1; it stands in for all the steps' noise together
 - t (noise level): how far the destruction has gone, from 0 (clean) to 1 (all noise)
-- ᾱ(t) (alpha-bar, the schedule): how much picture remains, from 1 at t = 0 to 0 at t = 1
+- `ᾱ_t`, short for ᾱ(t) (alpha-bar, the schedule): how much picture remains at t, from 1 at t = 0 to 0 at t = 1
 - x_t (noisy data): the blend at level t
 
 </div>
@@ -264,11 +280,11 @@ Gaussian noises add up to one Gaussian noise, so the whole chain up to level t i
 <div class="thm"><span class="tag">Theorem (the spread stays the same)</span>
 
 ```text
-   Var(x_t)  =  ᾱ · Var(x₀)  +  (1 − ᾱ) · Var(ε)
-             =  ᾱ · 1        +  (1 − ᾱ) · 1          =  1
+   Var(x_t)  =  ᾱ_t · Var(x₀)  +  (1 − ᾱ_t) · Var(ε)
+             =  ᾱ_t · 1        +  (1 − ᾱ_t) · 1          =  1
 ```
 
-- Var (variance): the spread squared; for independent parts the variances add, each times its weight **squared**, and the weights squared are ᾱ and 1 − ᾱ
+- Var (variance): the spread squared; for independent parts the variances add, each times its weight **squared**, and the weights squared are `ᾱ_t` and 1 − `ᾱ_t`
 
 </div>
 
@@ -278,7 +294,7 @@ Gaussian noises add up to one Gaussian noise, so the whole chain up to level t i
 <div class="def"><span class="tag">Definition (signal-to-noise ratio)</span>
 
 ```text
-   SNR(t)  =  picture's variance / noise's variance  =  ᾱ(t) / (1 − ᾱ(t))
+   SNR(t)  =  picture's variance / noise's variance  =  ᾱ_t / (1 − ᾱ_t)
 ```
 
 </div>
@@ -362,11 +378,12 @@ function noisify(x0, t, rng) {
 
 ## Where noisy images live: thin shells
 
-<img src="../../textbook/figures/diff-shell-rings.svg" class="media-shot" style="max-height: 275px;" alt="400 noise images drawn at their distance from the all-zero image: a blob at 2 pixels, a ring at 20, a thin ring at about 20 for 400 pixels">
+<img src="../../textbook/figures/diff-shell-digits.svg" class="media-shot" style="max-height: 370px;" alt="500 digits in their class colours and 400 pure-noise images in gray, each at its true distance from the all-zero image, the angle from the digits' two main directions of variation; at t = 0 the digits sit at 18.5, just inside the gray ring at 20, with the 1s, 0s and 6s in their own arcs; at t = 0.5 and 0.8 the arcs blur; at t = 1 the digits sit at 20.0 and the colours are mixed through the gray ring">
 
-- from the image-space lecture: every 400-pixel noise image is about **20** from the center, give or take 0.7; noise fills a **thin shell**
-- noise one digit by a fixed amount: all its noisy copies sit on a thin shell **around that digit**; more noise, a bigger shell
-- pure noise, where sampling starts, is the biggest shell: every training digit, noised all the way, lands on it, so the **starting point is exactly where the network was trained**
+- noise (gray): about **20** from the center, a **thin shell**; digits: about 18
+- noising keeps the **distance** and scrambles the **direction**
+- one digit's noisy copies: a thin shell **around that digit**
+- sampling starts where every training digit **ends up**
 
 
 ---
@@ -383,25 +400,26 @@ function noisify(x0, t, rng) {
 
 ## The denoiser's question
 
-Given a noisy x_t and its t: **where was the clean image?** For a finite training set the best answer is exact:
+Given a noisy x_t and its t, **where was the clean image?**
 
-<div class="def"><span class="tag">Definition (the exact denoiser)</span>
+<div class="def"><span class="tag">Definition (the exact denoiser, for a finite training set)</span>
 
 ```text
-   dᵢ  = ‖x_t − √ᾱ x⁽ⁱ⁾‖
-   wᵢ  = softmax( −dᵢ² / (2(1 − ᾱ)) )
+   dᵢ  = ‖x_t − √ᾱ_t x⁽ⁱ⁾‖
+   wᵢ  = softmax( −dᵢ² / (2(1 − ᾱ_t)) )
    x̂₀ = Σᵢ wᵢ x⁽ⁱ⁾
 ```
 
-- x⁽ⁱ⁾: training image i; ᾱ: the picture's share at t; ‖·‖: length; Σ (capital sigma): the sum over all i
+- x⁽ⁱ⁾: training image i; `ᾱ_t`: the picture's share at t; ‖·‖: length; Σ (capital sigma): the sum over all i
 - dᵢ: the distance from the noisy image to training image i, scaled
 - wᵢ: the weight of image i: closer weighs more; the weights sum to 1
 - x̂₀ (x-hat-zero): the guess, a weighted average of the training images
 
 </div>
 
-- the softmax is the networks lecture's, with distances as scores; x̂₀ (x-hat-zero) is the **posterior mean**, the best guess in squared error, which a trained network approximates
+- x̂₀ is the **posterior mean**: the best guess in squared error, which a trained network approximates
 - subtract the largest score first (the softmax guard), or at low noise every weight rounds to 0 (homework 8, HW8: `denoise`)
+- with a class c: the same average over class c's images only, x̂₀ = E[x₀ | x_t, c] (E: the average; the bar reads "given")
 
 
 ---
@@ -420,13 +438,13 @@ Given a noisy x_t and its t: **where was the clean image?** For a finite trainin
 
 ## The denoiser as a field of arrows
 
-<div class="problem-card"><b>The spiral</b><p>400 points in the plane</p><p>each an "image" of 2 pixels</p></div>
+<img src="../../textbook/figures/diff-score-fields.svg" class="media-shot" style="max-height: 305px;" alt="the exact denoiser's arrows on the spiral at four noise levels: at t = 0.8 every arrow points to the middle and the guesses form a small blob there; at 0.5 and 0.2 the guesses spread toward the arms; at t = 0.01 every guess sits on a training point">
 
-<img src="../../textbook/figures/diff-score-field.svg" class="media-shot" style="max-height: 300px;" alt="arrows from grid points to their denoised estimates at t = 0.5 on the spiral">
-
-- each arrow runs from a point of the plane to the denoiser's guess for it, at the halfway noise level
-- far from the spiral the arrows point to its **center**; near it, to the **nearest arm**
-- a sampler follows these arrows, re-drawn at a lower noise level after each step; the literature calls this field the **score**
+- arrows: from each point toward its exact guess (black dots)
+- t = 0.8: every guess near the **average**, the middle
+- t = 0.5, 0.2: the guesses spread toward the **arms**
+- t = 0.01: every guess **is** a training point: the formula **copies**
+- a sampler follows the arrows, re-drawn each step: the **score**
 
 
 ---
@@ -438,10 +456,11 @@ A network can be trained to output the clean image x̂₀ (the course's network)
 <div class="def"><span class="tag">Definition (the noise a guess implies)</span>
 
 ```text
-   ε̂ = (x_t − √ᾱ x̂₀) / √(1 − ᾱ)
+   ε̂ = (x_t − √ᾱ_t x̂₀) / √(1 − ᾱ_t)
 ```
 
-- x̂₀: the guess of the clean image; ε̂ (epsilon-hat): the guess of the noise; x_t: the noisy input; ᾱ: the picture's share at t
+- x̂₀: the guess of the clean image; ε̂ (epsilon-hat): the guess of the noise
+- x_t: the noisy input; `ᾱ_t`: the picture's share at t
 
 </div>
 
@@ -502,17 +521,18 @@ Trained on MNIST, the Modified National Institute of Standards and Technology se
 
 ## Sampling: one reverse step
 
-Start from pure noise at t near 1; step t down to 0. Each step: guess, recover the noise, re-noise to a lower level t′, where ᾱ′ = ᾱ(t′) is a little larger.
+Start from pure noise at t near 1; step t down to 0. Each step: guess, recover the noise, re-noise to a lower level t′, where the picture's share `ᾱ_t′` is a little larger.
 
 <div class="def"><span class="tag">Definition (the DDIM step)</span>
 
 ```text
    guess            x̂₀  = denoise(x_t, t)
-   implied noise    ε̂   = (x_t − √ᾱ x̂₀) / √(1 − ᾱ)
-   next level       x_t′ = √ᾱ′ · x̂₀ + √(1 − ᾱ′) · ε̂
+   implied noise    ε̂   = (x_t − √ᾱ_t x̂₀) / √(1 − ᾱ_t)
+   next level       x_t′ = √ᾱ_t′ · x̂₀ + √(1 − ᾱ_t′) · ε̂
 ```
 
-- x_t: the current noisy image; ᾱ, ᾱ′: the picture's share at t and at t′; x̂₀, ε̂: the guesses of the clean image and of the noise
+- x_t: the current noisy image; x̂₀, ε̂: the guesses of the clean image and of the noise
+- `ᾱ_t`, `ᾱ_t′`: the picture's share at t and at the next, lower level t′
 
 </div>
 
@@ -743,6 +763,22 @@ The exact denoiser memorizes by construction; trained networks mostly do not, bu
 
 ---
 
+## The exact formula and the network
+
+| | the exact formula | the network |
+| - | - | - |
+| answers by | distances to **every** training image, then their weighted average | one pass through its weights; no training image is consulted |
+| cost per step | grows with the data set | fixed: 1,002,064 weights, θ (theta) |
+| stores | the training set itself | a compression: strokes and shapes shared across digits |
+| takes t and the class | through `ᾱ_t`, and by keeping only class c's images | as inputs: t as a wave code, the class as a learned code |
+| near the end of sampling | copies the nearest training image: **memorizes** | smooth between examples: **draws new** digits |
+
+- both answer "where was the clean image?", and the network is trained toward the formula's answer
+- the formula is exact; the network trades exactness for **speed** and **new images**
+
+
+---
+
 ## A network has no ceiling
 
 A million weights cannot store 60,000 digits. Trained to approximate the weighted average, a network learns the **regularities of strokes** and fills the gaps between examples smoothly.
@@ -824,15 +860,15 @@ A million weights cannot store 60,000 digits. Trained to approximate the weighte
 <div class="def"><span class="tag">Definition (diffusion, in three lines)</span>
 
 ```text
-   destroy   x_t = √ᾱ x₀ + √(1 − ᾱ) ε    nothing is learned
-   learn     net(x_t, t, c) ≈ x₀         a plain regression
-   sample    x̂₀ = net(x_t, t, c)         the guess
-             ε̂ from x̂₀                   the noise it implies
-             x ← √ᾱ′ x̂₀ + √(1 − ᾱ′) ε̂    re-noise, a little less
+   destroy   x_t = √ᾱ_t x₀ + √(1 − ᾱ_t) ε       nothing is learned
+   learn     net(x_t, t, c) ≈ x₀                a plain regression
+   sample    x̂₀ = net(x_t, t, c)                the guess
+             ε̂ from x̂₀                          the noise it implies
+             x_t′ = √ᾱ_t′ x̂₀ + √(1 − ᾱ_t′) ε̂    re-noise, a little less
 ```
 
 - x₀: a clean image; x_t: it at noise level t; ε: Gaussian noise; c: the condition (a class, a caption), or none
-- ᾱ, ᾱ′: the picture's share now and at the next level; hats: guesses
+- `ᾱ_t`, `ᾱ_t′`: the picture's share now and at the next, lower level t′; hats: guesses
 
 </div>
 
