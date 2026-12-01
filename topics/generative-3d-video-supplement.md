@@ -10,6 +10,8 @@
     error, the history's noise, two lights (θ named), the second eye (V_left and V_right on separate lines, the sign
     named) and vergence (the diopter); problem cards on the epipolar line, the line checked, the token count and the
     softmax; the disparity column names its unit. Slide count unchanged.
+  EDIT 2026-11-30 FORMULA CARDS (playbook v1.7 §3b.7): Theorem (the epipolar line) on "Where the model should look";
+    Definition (attention, one token) on "Temporal attention, by hand", with Σ (capital sigma) named.
   reveal.js: FLAT; notes follow "Note:" and stay plain text; plain unicode math or fenced ```text blocks; never two
   "_" on one markdown line outside a code fence. Paths are relative to the lecture page that mounts this topic.
 -->
@@ -66,7 +68,11 @@ Let the four views' tokens attend to **each other**, not only within their own v
 
 ## Where the model should look: an epipolar line
 
-A pixel of view 0 does not fix a depth; the points along its ray project to a **line** in view 90:
+<div class="thm"><span class="tag">Theorem (the epipolar line)</span>
+
+The points along one camera's ray project to a **line** in any other camera's view, its epipolar line; a pixel does not fix a depth, so its match lies somewhere on that line.
+
+</div>
 
 ```text
    view 0's ray through X = (0.3, 0.2, 0) passes X at distance 1.964 from camera 0
@@ -193,7 +199,19 @@ Route 3 outputs, for **every pixel** of its input views, one Gaussian: a depth a
 
 ## Temporal attention, by hand
 
-One token of frame `t` attends to the tokens at the **same position** in frames `t−1`, `t`, `t+1` (key length d = 2):
+<div class="def"><span class="tag">Definition (attention, one token)</span>
+
+```text
+   score of a frame  =  q · k / √d
+   weights           =  softmax(scores)           positive, summing to 1
+   update            =  Σ weight · v              summed over the frames
+```
+
+- q: the token's query; k, v: each frame's key and value; d: the key length; Σ (capital sigma): the sum
+
+</div>
+
+One token of frame `t` attends to the **same position** in frames `t−1`, `t`, `t+1`, with d = 2:
 
 ```text
    q = (1, 0.5)
@@ -205,9 +223,8 @@ One token of frame `t` attends to the tokens at the **same position** in frames 
    the token's update: (0.578, 0.422)
 ```
 
-- q: the token's query; k: each frame's key; v: each frame's value; weight: the softmax of the scores; the update: the weighted sum of the values
-- the neighbor frames that **look alike** get the most weight: the update pulls the token toward what the same place showed a moment ago
-- the third frame differs (an occlusion, a cut) and gets less; that is how temporal attention holds an object steady
+- the frames that **look alike** get the most weight: the token is pulled toward what that place showed a moment ago
+- the third frame differs (an occlusion, a cut) and gets less: temporal attention holds an object steady
 
 
 ---

@@ -57,6 +57,10 @@
            choice to guide x̂₀; problem cards on "Negative prompts" (the guidance mix) and "Scaling the condition" (the
            class slot); compound bullets and two-item text lines split; the render-versus-Gemini captions moved under
            their pictures; n (normal) and n (near) no longer share a letter.
+  EDIT 2026-11-30 FORMULA CARDS (playbook v1.7 §3b.7; Marcel: "formulas would do better if they were inside a
+           distinctive card. i like how the textbooks do this."): green .def cards on the recap (forward process and
+           DDIM step), classifier-free guidance, dynamic thresholding, latent diffusion and the rendered conditions'
+           encodings; worked numbers stay outside. Titles "Rescale, do not clip" and "Scaling the point" shortened.
   HISTORY: densified 2026-09-29; expanded to 70 slides 2026-10-05; CUT 2026-10-08: the five multiple-choice Check
            slides; PATHS 2026-10-25: figures moved from lectures/L17-diffusion-2 to lectures/L18-diffusion-2.
 -->
@@ -70,15 +74,20 @@
 
 ## Where the recipe stands
 
+<div class="def"><span class="tag">Definition (forward process and DDIM step)</span>
+
 ```text
-   forward:   x_t = √ᾱ·x₀ + √(1 − ᾱ)·ε              the clean image, faded, plus noise
-   denoiser:  x̂₀ = net(x_t, t)                      the network's best guess of the clean image
-   implied:   ε̂ = (x_t − √ᾱ·x̂₀) / √(1 − ᾱ)          the noise that guess implies
-   DDIM:      x_next = √ᾱ′·x̂₀ + √(1 − ᾱ′)·ε̂         re-noise the guess to the next, lower level
+   forward:   x_t    = √ᾱ·x₀ + √(1 − ᾱ)·ε
+   guess:     x̂₀     = net(x_t, t)
+   implied:   ε̂      = (x_t − √ᾱ·x̂₀) / √(1 − ᾱ)
+   DDIM:      x_next = √ᾱ′·x̂₀ + √(1 − ᾱ′)·ε̂
 ```
 
 - x₀: the clean image; x_t: it at noise level t, from 0 (clean) to 1 (all noise); ε (epsilon): the drawn noise
-- ᾱ (alpha-bar): the schedule, the picture's share at t; ᾱ′: the share at the next level; hats mark guesses
+- ᾱ (alpha-bar): the schedule, the picture's share at t; ᾱ′: at the next, lower level; hats mark guesses
+
+</div>
+
 - DDIM (denoising diffusion implicit models) adds **no fresh noise**: one start gives one result
 - fewer steps mean fewer network calls and a less accurate landing
 - everything tonight changes **what goes into x̂₀**, or **where x lives**; the sampler stays
@@ -149,15 +158,20 @@ The training loop of the first lecture, with one coin flip added:
 
 ## Classifier-free guidance
 
-At sampling time, run the network **twice** per step, with the label and without, and step **past** the labeled guess:
+Run the network **twice** per step, with the label and without, and step **past** the labeled guess:
+
+<div class="def"><span class="tag">Definition (classifier-free guidance)</span>
 
 ```text
-   x̂₀ ← x̂₀(∅) + w · ( x̂₀(c) − x̂₀(∅) )       "start from the unlabeled guess; add w times the change the label makes"
+   x̂₀ ← x̂₀(∅) + w · ( x̂₀(c) − x̂₀(∅) )
 ```
+
+- x̂₀(c): the guess given the label c; x̂₀(∅): the guess for "no class" (∅, the empty set); w: the guidance weight
+
+</div>
 
 <div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 52%; font-size:0.78em;">
 
-- x̂₀(c): the guess given the label c; x̂₀(∅): the guess for "no class" (∅, the empty set); w: the guidance weight
 - w = 0 ignores the label; w = 1 is plain conditioning; w > 1 exaggerates it
 - Stable Diffusion's "guidance scale" is this w; Ho & Salimans's weight is this w&nbsp;−&nbsp;1
 - the course guides the clean-image guess x̂₀; guiding the noise guess ε̂ gives the same step
@@ -249,14 +263,22 @@ Fill the "no class" slot with a caption of what you **do not** want.
 
 ---
 
-## Rescale, do not clip: dynamic thresholding
+## Rescale, do not clip
 
-Imagen (Saharia et al. 2022, arXiv:2205.11487) **rescales** an overshooting estimate x̂₀ instead of clipping it:
+Imagen (Saharia et al. 2022, arXiv:2205.11487) **rescales** an overshooting estimate instead of clipping it:
+
+<div class="def"><span class="tag">Definition (dynamic thresholding)</span>
 
 ```text
-   s:          a high percentile of the pixel sizes |x̂₀|, at least 1
-   rescale:    clip x̂₀ to [−s, s], then divide by s
+   s:         a high percentile of the pixel sizes |x̂₀|, at least 1
+   rescale:   clip x̂₀ to [−s, s], then divide by s
+```
 
+- x̂₀: the guided estimate of the clean image, one number per pixel
+
+</div>
+
+```text
    guided estimate, five pixels:   ( 1.1,  −0.1,  0.4,  −0.9,  1.3 )
    clip to [−1, 1]:                ( 1.0,  −0.1,  0.4,  −0.9,  1.0 )     two pixels flattened at the rail
    rescale by s = 1.3:             ( 0.846, −0.077, 0.308, −0.692, 1.0 )  every ratio between pixels kept
@@ -363,12 +385,21 @@ The chapter's sampler table: the same exact denoiser on the spiral, mean distanc
 
 ---
 
-## Scaling the point: diffuse a latent
+## Scaling the point
+
+<div class="def"><span class="tag">Definition (latent diffusion)</span>
 
 ```text
-   image 512×512×3 = 786,432 numbers  ──encoder──▶  latent 64×64×4 = 16,384 numbers
-   ratio 48×                            diffuse and denoise here            ──decoder──▶ image, once
+   z = E(x)                 encode the image, once
+   sample z by diffusion    the whole recipe, on z
+   x = D(z)                 decode, once
+```
 
+- x: a 512×512×3 image, 786,432 numbers; z: its 64×64×4 latent, 16,384 numbers (48× fewer); E, D: the encoder and decoder
+
+</div>
+
+```text
    numbers pushed through the denoiser per image:
      1,000 steps on pixels:      786,432,000
      30 steps on the latent:         491,520      1,600× fewer
@@ -498,12 +529,21 @@ A **trainable copy** of the frozen model's encoder reads a structural image (dep
 
 Your renderer can write every condition a ControlNet reads, if the encodings match:
 
+<div class="def"><span class="tag">Definition (the condition images)</span>
+
 ```text
-   normals:  the view-space unit normal n → RGB (red, green, blue) by (n + 1)/2 · 255
-             n = (0, 0.6, 0.8)   →   (128, 204, 230)
-   depth:    the distance d, near bright:  (far − d)/(far − near)
-             near = 1, far = 8, d = 2   →   0.857   →   219 of 255
-   edges:    a line drawing of silhouettes and creases, white on black
+   normals:   RGB = (n + 1)/2 · 255
+   depth:     (far − d)/(far − near)        near bright
+   edges:     silhouettes and creases, white on black
+```
+
+- n: the view-space unit normal; RGB: red, green, blue; d: the distance; near, far: the clip planes
+
+</div>
+
+```text
+   n = (0, 0.6, 0.8)              →   (128, 204, 230)
+   near = 1, far = 8, d = 2       →   0.857   →   219 of 255
 ```
 
 - conventions differ between models: which way is `+y` in the normal map, whether near is bright; check the model's examples before feeding your buffers

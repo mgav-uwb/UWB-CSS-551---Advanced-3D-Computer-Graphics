@@ -39,6 +39,9 @@
     denoising, frame generation, accumulation, VR, reprojection); the two ways to condition on a first frame named;
     the scene DreamFusion trains named (a NeRF; splats in later methods); motion to photon's lag as a display line;
     foveation's 28 % tied to the 100° field; the clips' credit lines moved under their videos. Slide count unchanged.
+  EDIT 2026-11-30 FORMULA CARDS (playbook v1.7 §3b.7): four formulas to keep in the textbook's box, symbols inside:
+    Cost (full attention) on the attention bill; Update rule (temporal accumulation), now with α; Definition
+    (Lambert shading) on relighting; Definition (motion-to-photon lag). Worked numbers stay outside the cards.
 
   TEACHES: three routes from a prompt or a photo to a 3D asset (optimize per asset, generate views then
   reconstruct, reconstruct in one pass) and what each costs; why per-asset score distillation averages
@@ -259,13 +262,22 @@ A clip is a **block of latents**: frames × height × width × channels. The rec
 
 ## The attention bill
 
-<img src="../L20-generative-3d-video/figures/attention-cost.svg" class="media-shot" style="max-height: 200px;" alt="bar chart on a log scale: one frame's attention 1,048,576 scores, factorized space-then-time 17,039,360, full space-time 268,435,456">
+<img src="../L20-generative-3d-video/figures/attention-cost.svg" class="media-shot" style="max-height: 165px;" alt="bar chart on a log scale: one frame's attention 1,048,576 scores, factorized space-then-time 17,039,360, full space-time 268,435,456">
 
-- every token scores every other token: **n tokens make n² scores**
+<div class="thm"><span class="tag">Cost (full attention)</span>
+
+```text
+   scores per layer  =  n²
+```
+
+- n: the tokens attended together; every token scores every other token
+
+</div>
+
 - 16 frames of 1,024 tokens: 16² = **256 times** one frame's scores
 - 120 frames instead of 16 is 7.5 times the tokens, so **7.5² ≈ 56 times** the scores: **length is the expensive axis**
 - **factorized** (space within each frame, then time at each position): about 16 times less
-- its price: no token looks at another place in another frame in one step
+- its price: one step cannot look at another place in another frame
 
 
 ---
@@ -436,14 +448,18 @@ Temporal antialiasing and temporal upscalers move the projection by a **sub-pixe
 
 ## Accumulating over frames
 
-Blend each new frame into a running **history**, after moving the history along the motion vectors:
+<div class="def"><span class="tag">Update rule (temporal accumulation)</span>
 
 ```text
-   history ← 0.9 · history + 0.1 · current         keep 90 % of the old, take 10 % of the new
+   history  ←  (1 − α) · history  +  α · current
 ```
 
 - history: the running average, moved along the motion vectors; current: the frame just rendered
-- the new frame's weight, α (alpha) = 0.1, makes the noise fall as if about **19 frames** were averaged, for the cost of one sample per frame
+- α (alpha): the new frame's weight; at α = 0.1, keep 90 % of the old, take 10 % of the new
+
+</div>
+
+- α = 0.1: the noise of about **19 frames** averaged, for one sample per frame
 - a still camera converges to more detail than one frame holds; upscalers fill their missing pixels from this history
 - where the reprojection is wrong (uncovered pixels, fast motion) the history must be **rejected**, and the noise returns
 - a history kept where it is wrong leaves **ghosts**
@@ -468,13 +484,22 @@ Müller et al. (2021, arXiv:2106.12372): a small network **trained while renderi
 
 ## Relighting: what a capture cannot do
 
+<div class="def"><span class="tag">Definition (Lambert shading)</span>
+
+```text
+   brightness  =  albedo · cos θ
+```
+
+- albedo: the fraction of the light a surface reflects; θ (theta): the angle between the light and the surface normal; cos θ: the Lambert term
+
+</div>
+
 A floor point with albedo 0.8, photographed under a light at 45°:
 
-- albedo: the fraction of the light a surface reflects; the Lambert term: cos of the angle between the light and the surface normal
 - the photograph records the floor's brightness, **0.566**: the albedo times the Lambert term (0.8 · cos 45°)
 - move the light overhead: a mesh with a Lambert material recomputes **0.800**; a splat or a NeRF sample still shows **0.566**, the stored color
 - a learned scene stores **radiance**: material and lighting multiplied together at capture time
-- relighting needs them **separated**: an albedo and a BRDF (bidirectional reflectance distribution function) per point, plus an estimate of the capture's light
+- relighting needs them **separated**: a BRDF (bidirectional reflectance distribution function) per point, and the capture's light
 
 
 ---
@@ -511,7 +536,15 @@ A VR (virtual reality) headset, the Meta Quest 3: 2064 × 2208 pixels per eye, a
 
 ## Motion to photon
 
-The time from a head movement to the updated light reaching the eye must stay **under about 20 ms** (the target Carmack and others set for presence).
+<div class="def"><span class="tag">Definition (motion-to-photon lag)</span>
+
+```text
+   lag  =  head speed  ×  latency
+```
+
+- latency: the time from a head movement to the updated light reaching the eye; it must stay **under about 20 ms** (the target Carmack and others set for presence)
+
+</div>
 
 ```text
    head turning at 200° per second, 20 ms of latency:   200 × 0.020 = 4° of lag

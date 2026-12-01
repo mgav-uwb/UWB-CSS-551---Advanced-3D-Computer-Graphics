@@ -72,6 +72,11 @@
   forward-process slide on; the denoiser names the distance d-sub-i; epsilon-1 and epsilon-2 replace the subscripted a
   and b); problem cards on "The denoiser as a field of arrows" (the spiral) and "The bandwidth knob" (the digits);
   the spiral table's header names what it measures; compound bullets split. No slides added.
+  EDIT 2026-11-30 FORMULA CARDS (playbook v1.7 section 3b.7; Marcel: "formulas would do better if they were inside a
+  distinctive card. i like how the textbooks do this."): the textbook's Definition boxes on the forward process, the
+  exact denoiser, the noise a guess implies, the DDIM step and the whole method; in the supplement, Definition boxes on
+  the cosine schedule and the reverse step, Theorem boxes on steps composing, the mean minimizing squared error and
+  Tweedie's formula. Symbol lines inside each card; worked numbers outside.
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -128,14 +133,20 @@ The simplest generator: learn each pixel's own distribution from the data, then 
 
 Mix the picture with noise, more noise as t runs from 0 to 1:
 
+<div class="def"><span class="tag">Definition (forward process)</span>
+
 ```text
    x(t)  =  √ᾱ(t) · x(0)   +   √(1 − ᾱ(t)) · ε
              how much picture       how much noise
 ```
 
-- t: the noise level, from 0 (clean) to 1 (all noise); x(0): the clean picture, one number per pixel; x(t): the picture at level t, written x₀ and x_t from here on
+- t: the noise level, from 0 (clean) to 1 (all noise)
+- x(0): the clean picture, one number per pixel; x(t): the picture at level t, written x₀ and x_t from here on
 - ε (epsilon): fresh Gaussian noise, one bell-curve number per pixel
 - ᾱ(t) (alpha-bar): the **schedule**, the picture's share, falling from 1 at t = 0 to 0 at t = 1
+
+</div>
+
 - the two weights keep the overall spread of pixel values fixed while the picture's share shrinks
 - at t = 1 **every** image has become the same plain Gaussian noise: the one thing we know how to draw from; nothing in this direction is learned
 
@@ -250,13 +261,21 @@ function noisify(x0, t, rng) {
 
 Given a noisy x_t and its t: **where was the clean image?** For a finite training set the best answer is exact:
 
+<div class="def"><span class="tag">Definition (the exact denoiser)</span>
+
 ```text
-   dᵢ  = ‖x_t − √ᾱ x⁽ⁱ⁾‖                 distance from the noisy image to training image i, scaled
-   wᵢ  = softmax( −dᵢ² / (2(1 − ᾱ)) )    the weight of image i: closer weighs more; weights sum to 1
-   x̂₀ = Σᵢ wᵢ x⁽ⁱ⁾                       the guess: a weighted average of the training images
+   dᵢ  = ‖x_t − √ᾱ x⁽ⁱ⁾‖
+   wᵢ  = softmax( −dᵢ² / (2(1 − ᾱ)) )
+   x̂₀ = Σᵢ wᵢ x⁽ⁱ⁾
 ```
 
-- x⁽ⁱ⁾: training image i; ᾱ: the schedule's picture share at t; ‖·‖: length; Σ (capital sigma): the sum over all i
+- x⁽ⁱ⁾: training image i; ᾱ: the picture's share at t; ‖·‖: length; Σ (capital sigma): the sum over all i
+- dᵢ: the distance from the noisy image to training image i, scaled
+- wᵢ: the weight of image i: closer weighs more; the weights sum to 1
+- x̂₀ (x-hat-zero): the guess, a weighted average of the training images
+
+</div>
+
 - the softmax is the networks lecture's, with distances as scores; x̂₀ (x-hat-zero) is the **posterior mean**, the best guess in squared error, which a trained network approximates
 - subtract the largest score first (the softmax guard), or at low noise every weight rounds to 0 (homework 8, HW8: `denoise`)
 
@@ -290,14 +309,18 @@ Given a noisy x_t and its t: **where was the clean image?** For a finite trainin
 
 ## What the network predicts
 
-A network can be trained to output the clean image or the noise; the forward formula turns one into the other:
+A network can be trained to output the clean image x̂₀ (the course's network) or the noise ε̂ (DDPM, Stable Diffusion 1); the forward formula turns one into the other:
+
+<div class="def"><span class="tag">Definition (the noise a guess implies)</span>
 
 ```text
-   clean image   x̂₀                                the course's network
-   noise         ε̂ = (x_t − √ᾱ x̂₀) / √(1 − ᾱ)       DDPM, Stable Diffusion 1
+   ε̂ = (x_t − √ᾱ x̂₀) / √(1 − ᾱ)
 ```
 
 - x̂₀: the guess of the clean image; ε̂ (epsilon-hat): the guess of the noise; x_t: the noisy input; ᾱ: the picture's share at t
+
+</div>
+
 - **same information**, different units: knowing the noisy image and either one gives the other
 - the choice moves where small errors grow: a noise prediction gives a poor clean image at very high noise
 - a third choice, the **velocity**, a blend of the two, behaves well at both ends (Stable Diffusion 2)
@@ -355,6 +378,8 @@ Trained on MNIST, the Modified National Institute of Standards and Technology se
 
 Start from pure noise at t near 1; step t down to 0. Each step: guess, recover the noise, re-noise to a lower level t′, where ᾱ′ = ᾱ(t′) is a little larger.
 
+<div class="def"><span class="tag">Definition (the DDIM step)</span>
+
 ```text
    guess            x̂₀  = denoise(x_t, t)
    implied noise    ε̂   = (x_t − √ᾱ x̂₀) / √(1 − ᾱ)
@@ -362,6 +387,9 @@ Start from pure noise at t near 1; step t down to 0. Each step: guess, recover t
 ```
 
 - x_t: the current noisy image; ᾱ, ᾱ′: the picture's share at t and at t′; x̂₀, ε̂: the guesses of the clean image and of the noise
+
+</div>
+
 - read it as: **re-noise the current best guess** to the next, slightly lower, noise level, reusing the noise believed to be in the picture
 - it is the forward formula with the guess standing in for the unknown clean image (HW8's `ddimStep`)
 
@@ -667,6 +695,8 @@ A million weights cannot store 60,000 digits. Trained to approximate the weighte
 
 ## The whole method, one slide
 
+<div class="def"><span class="tag">Definition (diffusion, in three lines)</span>
+
 ```text
    destroy   x_t = √ᾱ x₀ + √(1 − ᾱ) ε           nothing is learned
    learn     net(x_t, t) ≈ x₀                     a plain regression
@@ -676,6 +706,9 @@ A million weights cannot store 60,000 digits. Trained to approximate the weighte
 ```
 
 - x₀: a clean image; x_t: it at noise level t; ε: Gaussian noise; ᾱ, ᾱ′: the picture's share now and at the next level; hats: guesses
+
+</div>
+
 - the exact denoiser **memorizes**; the network, smooth between examples, **draws**
 
 

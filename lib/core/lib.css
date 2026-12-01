@@ -859,3 +859,40 @@
   text-align: right; font-weight: 400; }
 .reveal .slides section .problem-card th { color: #66708a; font-weight: 600; }
 .reveal .slides section .problem-card p { margin: 0.15em 0 0; text-align: left; }
+
+/* Formula cards (playbook 3b.7; Marcel, 2026-11-30: "formulas would do better if they were inside a distinctive card.
+   i like how the textbooks do this."): a formula the slide states to keep (a definition, an update rule, a theorem, a
+   cost) sits in the textbook's box, with the textbook's class names and colours (textbook/textbook.css): green .def for
+   what something is, blue .thm for what is proved, a small-caps .tag naming it, and the lines that define its symbols
+   inside. Worked steps and derivations stay outside. Markup (the blank lines let the markdown inside be parsed):
+     <div class="def"><span class="tag">Definition (forward process)</span>
+
+     ```text  (or a <div class="tex"> block)
+     ...
+     ```
+
+     - symbol lines
+
+     </div>
+   flow-root keeps a card beside a floated problem card instead of under it. 551 addition: a ```text formula inside a card
+   reads as the card's own text (dark on the card's tint), not as a dark code block. */
+.reveal .slides section .def,
+.reveal .slides section .thm { display: flow-root; box-sizing: border-box; width: fit-content; min-width: 62%;
+  max-width: 100%; margin: 0.25em auto; padding: 0.2em 0.9em 0.25em; font-size: 0.9em; text-align: left;
+  border: 1px solid #d7dbe3; border-radius: 8px; }
+.reveal .slides section .def { border-left: 6px solid #0a7d5a; background: #e9f5f0; }
+.reveal .slides section .thm { border-left: 6px solid #1f5fb0; background: #eef4fc; }
+.reveal .slides section .def > .tag,
+.reveal .slides section .thm > .tag { display: block; margin: 0.15em 0 0; font: 700 0.56em/1.3 system-ui, sans-serif;
+  font-variant: small-caps; letter-spacing: 0.04em; }
+.reveal .slides section .def > .tag { color: #0a7d5a; }
+.reveal .slides section .thm > .tag { color: #1f5fb0; }
+.reveal .slides section :is(.def, .thm) > p,
+.reveal .slides section :is(.def, .thm) > ul,
+.reveal .slides section :is(.def, .thm) > ol { display: block; text-align: left; margin: 0.15em 0; }
+.reveal .slides section :is(.def, .thm) > ul > li { font-size: 0.9em; }
+.reveal .slides section :is(.def, .thm) pre { width: auto; margin: 0.1em 0; box-shadow: none; font-size: 0.78em; }
+.reveal .slides section :is(.def, .thm) pre code,
+.reveal .slides section :is(.def, .thm) pre code.hljs { background: transparent; color: #1a1c22; padding: 0.15em 0;
+  max-height: none; overflow: visible; }
+.reveal .slides section :is(.def, .thm) .tex { margin: 0.1em auto; }

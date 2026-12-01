@@ -72,7 +72,16 @@ The original definition is a chain of small steps, `x_k = √(1 − β_k) x_(k�
    noise variance        0.08 + 0.2 = 0.28 = 1 − ᾱ          independent Gaussians add variances
 ```
 
-- so `x_k = √ᾱ_k x₀ + √(1 − ᾱ_k) ε` with **ᾱ = Π(1 − β)**, Π (capital pi) a product: any noise level in one draw
+<div class="thm"><span class="tag">Theorem (small steps compose into one jump)</span>
+
+```text
+   x_k = √ᾱ_k · x₀ + √(1 − ᾱ_k) · ε,      ᾱ_k = (1 − β₁)(1 − β₂) ⋯ (1 − β_k)
+```
+
+- x_k: the image after k steps; β (beta): the noise added at each step; ε: one Gaussian draw: any noise level in one draw
+
+</div>
+
 - this closed form is what makes training cheap: no need to simulate the chain step by step
 
 
@@ -100,9 +109,17 @@ The original definition is a chain of small steps, `x_k = √(1 − β_k) x_(k�
 
 Nichol & Dhariwal (2021) define ᾱ through a squared cosine with a small offset s = 0.008:
 
+<div class="def"><span class="tag">Definition (the cosine schedule)</span>
+
 ```text
    f(t) = cos²( (t + s)/(1 + s) · π/2 ),      ᾱ(t) = f(t) / f(0)
+```
 
+- t: the noise level, 0 to 1; s = 0.008: the offset; π (pi): the circle constant
+
+</div>
+
+```text
    t = 0.5:   f(0.5) = 0.4938,   f(0) = 0.9998,   ᾱ = 0.4938      (the library agrees)
 ```
 
@@ -245,11 +262,19 @@ Two training scalars, x⁽¹⁾ = −1 and x⁽²⁾ = +1; a time where ᾱ = ¼
 
 For any guess f, with m = E[x₀ | x_t] and the expectation over the posterior:
 
-```text
-   E[(f − x₀)²] = (f − m)²  +  E[(x₀ − m)²]          the cross term has mean zero
-                  ─────────    ───────────
-                  your miss    the posterior variance: no guess can remove it
+<div class="thm"><span class="tag">Theorem (the mean minimizes the squared error)</span>
 
+```text
+   E[(f − x₀)²] = (f − m)²  +  E[(x₀ − m)²]
+                  ─────────    ───────────
+                  your miss    the posterior variance
+```
+
+- f: any guess; m: the posterior mean; E: the average over the posterior; the cross term has mean zero
+
+</div>
+
+```text
    the worked example (m = 0.197, posterior variance 1 − 0.197² = 0.961):
    guess f = 0.197 (the mean)          0.961
    guess f = 0.3   (the observation)   0.961 + 0.011 = 0.972
@@ -353,9 +378,17 @@ The noised density is a sum of Gaussians, one per training point:
 
 The posterior mean is a step up the log-density's gradient:
 
+<div class="thm"><span class="tag">Theorem (Tweedie's formula)</span>
+
 ```text
    x̂₀ = ( x_t + (1 − ᾱ) · ∇ log p_t(x_t) ) / √ᾱ
+```
 
+- p_t: the density of the noised data at level t; ∇ (nabla): the gradient; the score: the gradient of the log of that density
+
+</div>
+
+```text
    the two-point example (ᾱ = ¼, x_t = 0.3, x̂₀ = 0.197):
    score  ∇ log p_t = (√ᾱ x̂₀ − x_t) / (1 − ᾱ) = (0.5 · 0.197 − 0.3) / 0.75 = −0.268
    back   (0.3 + 0.75 · (−0.268)) / 0.5 = 0.197                                  the same x̂₀
@@ -543,12 +576,17 @@ The reverse process is a chain of Gaussians; the log likelihood of a training im
 
 The general step from t to t′, with σ (sigma) the size of the fresh noise:
 
-```text
-   x_(t′) = √ᾱ(t′) · x̂₀  +  √(1 − ᾱ(t′) − σ²) · ε̂  +  σ · z,          z ~ N(0, I)
+<div class="def"><span class="tag">Definition (the reverse step)</span>
 
-   σ = 0         DDIM (denoising diffusion implicit models; Song, Meng & Ermon 2021, arXiv:2010.02502): deterministic
-   σ > 0         DDPM (Ho, Jain & Abbeel 2020): part of the noise replaced by fresh noise
+```text
+   x_(t′) = √ᾱ(t′) · x̂₀  +  √(1 − ᾱ(t′) − σ²) · ε̂  +  σ · z
 ```
+
+- x̂₀, ε̂: the guesses of the clean image and of its noise; z ~ N(0, I): fresh Gaussian noise
+- σ = 0: DDIM (denoising diffusion implicit models; Song, Meng & Ermon 2021, arXiv:2010.02502), deterministic
+- σ > 0: DDPM (Ho, Jain & Abbeel 2020), part of the noise replaced by fresh noise
+
+</div>
 
 - read it as: **re-noise the current best guess** to the next, slightly lower, noise level, reusing the noise already believed to be in the picture
 - the forward formula and the reverse step are **the same equation**, with x̂₀ standing in for the unknown x₀
@@ -759,5 +797,6 @@ const digits = net.sample({   // returns an array of m samples, 400 numbers each
 - w = 2 calls the network **twice** per step (with and without the label): 60 × 1,002,064 ≈ **60 million** multiply-adds per digit; the three took 0.55 s
 
 </div>
+
 </div>
 

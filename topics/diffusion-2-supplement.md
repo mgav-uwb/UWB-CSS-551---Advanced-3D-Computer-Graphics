@@ -13,6 +13,8 @@
            commented line by line and cut to HW8's ddimStep; symbols defined where a slide used them undefined (the first
            layer's W and b, N and precision, z″, L, E and D, the near and far planes, FID's μ, σ and trace); the sample
            count N no longer shares its letter with the normal distribution.
+  EDIT 2026-11-30 FORMULA CARDS (playbook v1.7 §3b.7): a green .def card on cross-attention and on the zero convolution,
+           a blue .thm card on FID with one feature; worked numbers stay outside.
   reveal.js: FLAT (every slide a top-level "---" section). Notes follow "Note:" and stay plain text.
   Plain unicode math or fenced ```text blocks. Never two "_" on one markdown line outside a code fence.
 -->
@@ -419,10 +421,19 @@ Stable Diffusion v1's autoencoder does not produce unit-variance latents. The di
 
 ## Cross-attention on a three-word caption
 
-Queries from an image token, keys and values from the caption's tokens:
+<div class="def"><span class="tag">Definition (cross-attention, one image token)</span>
 
 ```text
-   one image token:  q = (1, 0.5)          caption "a red cube"; d = 2 numbers per vector
+   weightⱼ = softmax over the words of  q · kⱼ / √d
+   update  = Σⱼ weightⱼ · vⱼ
+```
+
+- q: the image token's query; kⱼ, vⱼ: word j's key and value; d: numbers per vector; Σ (capital sigma): the sum over words
+
+</div>
+
+```text
+   one image token:  q = (1, 0.5)          caption "a red cube"; d = 2
    token     key k           value v       score q·k/√2     weight
    "a"       (0.2, 0.1)      (0, 0)        0.177            0.189
    "red"     (1.5, 0.2)      (1, 0)        1.131            0.490
@@ -494,10 +505,18 @@ NDC (normalized device coordinates): what the projection matrix and the perspect
 
 The copy's features enter the frozen model through a layer whose weight starts at **zero**:
 
-```text
-   y = F(x) + w · g(x, c)          F frozen, g the trainable copy, w initialized to 0
-                                   x: the input; c: the condition image; y: the output; L: the loss
+<div class="def"><span class="tag">Definition (zero convolution)</span>
 
+```text
+   y = F(x) + w · g(x, c)          w = 0 at the start
+```
+
+- F: the frozen model; g: the trainable copy; x: the input; c: the condition image; y: the output
+
+</div>
+
+```text
+   L: the training loss
    step 0:   w = 0  →  y = F(x): exactly the original model's output
    but ∂L/∂w = g · ∂L/∂y ≠ 0:      g = 0.7,  ∂L/∂y = 0.4   →   ∂L/∂w = 0.28
    one SGD (stochastic gradient descent) step, learning rate 0.1:       w = −0.028             the control signal is born
@@ -574,15 +593,24 @@ Scene: a 3D point `θ = (0.5, 0.5, 0.2)`. Camera A renders `(θx, θy)`, camera 
 
 ## FID on one dimension
 
-With one feature, the covariances are numbers and the trace term collapses:
+With one feature, the covariances are numbers and the trace term (tr, the sum of the diagonal) collapses:
 
 ```text
-   μ (mu), σ: the mean and spread of the generated (g) and real (r) features;  tr: the trace
-
    tr( σg² + σr² − 2·(σg²·σr²)^½ ) = σg² + σr² − 2·σg·σr = (σg − σr)²
+```
 
-   FID = (μg − μr)² + (σg − σr)²         the squared gap in mean, plus the squared gap in spread
+<div class="thm"><span class="tag">Result (FID on one feature)</span>
 
+```text
+   FID = (μg − μr)² + (σg − σr)²
+```
+
+- μ (mu), σ: the mean and spread of the generated (g) and real (r) features
+- the squared gap in mean, plus the squared gap in spread
+
+</div>
+
+```text
    generated N(0.5, 0.8²) against real N(0, 1):   0.5² + (0.8 − 1)² = 0.25 + 0.04 = 0.29
 ```
 

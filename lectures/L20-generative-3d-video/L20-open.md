@@ -15,6 +15,8 @@
   defined, compound bullets split, problem cards in the supplement; no slides added, so the plan below stands. The
   split bullets add perhaps 2 to 3 minutes to the topic, taken from the 16-minute buffer; if the topic runs long,
   cut first "The same clip, edited by prompt", then "Genie: actions nobody labeled".
+  EDIT 2026-11-30 FORMULA CARDS (§3b.7): four cards in the topic, two in the supplement; no slides added, minutes
+  unchanged (the cards replace definition bullets).
 
   reveal.js: FLAT deck; notes follow "Note:"; plain-unicode math, no KaTeX;
   never two "_" on one markdown line outside a code fence; no "next time".
