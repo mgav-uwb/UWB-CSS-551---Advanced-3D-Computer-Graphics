@@ -1,5 +1,5 @@
 <!--
-  CSS 551 · TOPIC DECK · Diffusion models I: destroy, learn to undo, sample (~104 min, 44 content slides).
+  CSS 551 · TOPIC DECK · Diffusion models I: destroy, learn to undo, sample (~116 min, 49 content slides).
   A topic is a reusable stretch of slides that a lecture page mounts as one
   <section data-markdown="../../topics/diffusion-1.md"> among others; it carries no
   session logistics (no title, Thursday, homework, wrap) and no "Part N" numbering.
@@ -77,6 +77,20 @@
   exact denoiser, the noise a guess implies, the DDIM step and the whole method; in the supplement, Definition boxes on
   the cosine schedule and the reverse step, Theorem boxes on steps composing, the mean minimizing squared error and
   Tweedie's formula. Symbol lines inside each card; worked numbers outside.
+  EDIT 2026-12-01 NOISE AND SCHEDULE (Marcel: "it would be good to define more clearly: gaussian noise (how is it different
+  than other noise, or random images); the schedule (what is it?)"; ideas borrowed, not text, from Kemal Erdem's "Step by
+  Step Visual Introduction to Diffusion Models", 2023: the problem stated first, one step drawn as a loop whose output is the
+  next input, the schedule as the per-step noise amounts with DDPM's 0.0001 to 0.02, and the network predicting all the
+  noise rather than one step's): new slides "The problem: a picture into noise" (a 7 noised in ten real steps, with beta
+  and alpha-bar under each image), "One noise step" (the step as a Definition card; why the shrink), "Gaussian noise"
+  (Gaussian, uniform and salt-and-pepper noise beside a digit: histograms and neighbour agreement), "Why diffusion uses
+  Gaussian noise" (sums stay Gaussian; small nudges add up to a bell; round; cheap); "The schedule: what drowns first"
+  rewritten as "The schedule" (a Definition card, the schedule's curve); "The forward process" renamed "Jumping to any
+  step" with each symbol read out (clean data, pure noise, noise level, schedule, noisy data) and why it matters, and a new
+  slide "Why the square roots" (a Theorem card: the variance stays 1 because the weights squared add to one; the course's
+  digits measured, 0.78 to 1.00; a Definition card for the signal-to-noise ratio), after Marcel's pasted breakdown of the
+  forward equation. Figures and numbers from tools/gen-lecture-figures-noise.mjs (analysis/numbers-noise.json). 49 content
+  slides.
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -129,26 +143,143 @@ The simplest generator: learn each pixel's own distribution from the data, then 
 
 ---
 
-## The forward process
+## The problem: a picture into noise
 
-Mix the picture with noise, more noise as t runs from 0 to 1:
+Start with a picture x₀. Make a sequence of images, each a little noisier than the one before, until the last is **pure Gaussian noise**.
+
+<img src="../../textbook/figures/diff-noise-steps.svg" class="media-shot" style="max-height: 205px;" alt="a digit 7 noised in ten steps, each image made from the one before it; under each image the noise that step added (beta) and the share of the picture left (alpha-bar), from 1 down to 0">
+
+- each image is made **from the one before it**: shrink it a little, add a little fresh noise
+- fine detail drowns first; the 7's bar and stroke last to about step 6: coarse structure is the **last** to go
+- the last image keeps **nothing** of the 7; nothing here is learned
+
+
+---
+
+## Gaussian noise
+
+<img src="../../textbook/figures/diff-noise-kinds.svg" class="media-shot" style="max-height: 290px;" alt="four 20 by 20 images with the histogram of their pixel values: Gaussian noise (a bell curve), uniform noise (flat), salt-and-pepper noise (a spike at 0 and two small spikes at plus and minus 3.16), and a digit (mostly background); neighbouring pixels agree 0.00 in all three noises and 0.80 in the digit">
+
+<div class="def"><span class="tag">Definition (Gaussian noise)</span>
+
+Every pixel gets its **own** draw from the bell curve: average 0, spread (standard deviation) 1. 68 % of draws land within 1 of 0, 95 % within 2.
+
+</div>
+
+- uniform noise looks alike; only the **histogram** differs: flat
+- salt-and-pepper ruins **a few** pixels; Gaussian nudges **every** pixel
+- a real image has **structure**: neighbours agree, 0.80; in noise, 0.00
+
+
+---
+
+## Why diffusion uses Gaussian noise
+
+<img src="../../textbook/figures/diff-noise-sums.svg" class="media-shot" style="max-height: 230px;" alt="histograms of one uniform nudge (flat), three nudges added (nearly a bell) and thirty nudges added (a bell, within 2 percent)">
+
+- **adding** Gaussian noise to Gaussian noise gives Gaussian noise, only wider: a thousand small steps make **one** bigger step
+- small nudges of **any** shape add up to a bell (the figure): repeated noising ends close to a Gaussian anyway
+- the bell treats **every direction** in image space alike: the cloud of noise images is round, the image-space lecture's thin shell
+- it is cheap: two uniform random numbers make two Gaussian ones (the supplement's Box–Muller)
+
+
+---
+
+## One noise step
+
+<div class="def"><span class="tag">Definition (one noise step)</span>
+
+```text
+   x_k  =  √(1 − β_k) · x_(k−1)   +   √β_k · ε_k
+           keep most of the image      add a little fresh noise
+```
+
+- k: the step, from 1 to T; `x_k`: the image after k steps
+- β (beta): how much noise a step adds, a number between 0 and 1
+- ε (epsilon): fresh Gaussian noise, a new draw at every step
+
+</div>
+
+- DDPM used T = 1,000 steps, each adding very little: β from 0.0001 at the start to 0.02 at the end
+- why keep only √(1 − β) of the image: without the shrink the pixel values only grow (their typical size goes from 0.93 to 2.12 over the ten steps of the strip)
+
+
+---
+
+## The schedule
+
+The **schedule**: how much noise each step adds (β), fixed before training; the same as how much picture is left after each step.
+
+<div class="def"><span class="tag">Definition (the schedule)</span>
+
+```text
+   ᾱ_k  =  (1 − β₁) · (1 − β₂) ⋯ (1 − β_k)        the picture's share after k steps
+```
+
+- ᾱ (alpha-bar): starts at 1, all picture, and must end at 0, all noise
+- the course writes the noise level as t = k/T, from 0 to 1, and computes ᾱ(t) from one formula, the **cosine schedule** (Nichol & Dhariwal 2021)
+
+</div>
+
+<img src="../../textbook/figures/diff-schedule.svg" class="media-shot" style="max-height: 175px;" alt="left: the cosine schedule alpha-bar falling from 1 to 0 as t goes from 0 to 1, with the picture weight root alpha-bar and the noise weight root one minus alpha-bar; right: the signal-to-noise ratio in decibels, crossing 0 at t = 0.5">
+
+- the schedule is **chosen**, not learned: it decides which noise levels the network practices on
+- picture and noise are equally strong at about t = 0.5
+
+
+---
+
+## Jumping to any step
+
+Gaussian noises add up to one Gaussian noise, so the whole chain up to level t is **one** mix of the picture and one draw of noise:
 
 <div class="def"><span class="tag">Definition (forward process)</span>
 
 ```text
-   x(t)  =  √ᾱ(t) · x(0)   +   √(1 − ᾱ(t)) · ε
-             how much picture       how much noise
+   x_t  =  √ᾱ(t) · x₀   +   √(1 − ᾱ(t)) · ε
+            how much picture     how much noise
 ```
 
-- t: the noise level, from 0 (clean) to 1 (all noise)
-- x(0): the clean picture, one number per pixel; x(t): the picture at level t, written x₀ and x_t from here on
-- ε (epsilon): fresh Gaussian noise, one bell-curve number per pixel
-- ᾱ(t) (alpha-bar): the **schedule**, the picture's share, falling from 1 at t = 0 to 0 at t = 1
+- x₀ (clean data): the original picture, one number per pixel
+- ε (epsilon, pure noise): one draw of Gaussian noise, average 0, spread 1; it stands in for all the steps' noise together
+- t (noise level): how far the destruction has gone, from 0 (clean) to 1 (all noise)
+- ᾱ(t) (alpha-bar, the schedule): how much picture remains, from 1 at t = 0 to 0 at t = 1
+- x_t (noisy data): the blend at level t
 
 </div>
 
-- the two weights keep the overall spread of pixel values fixed while the picture's share shrinks
-- at t = 1 **every** image has become the same plain Gaussian noise: the one thing we know how to draw from; nothing in this direction is learned
+- why it matters: training jumps from x₀ to **any** noise level in one calculation, never running the steps one by one
+- at t = 1 **every** image has become the same plain Gaussian noise: the one thing we know how to draw from
+
+
+---
+
+## Why the square roots
+
+<div class="thm"><span class="tag">Theorem (the spread stays the same)</span>
+
+```text
+   Var(x_t)  =  ᾱ · Var(x₀)  +  (1 − ᾱ) · Var(ε)
+             =  ᾱ · 1        +  (1 − ᾱ) · 1          =  1
+```
+
+- Var (variance): the spread squared; for independent parts the variances add, each times its weight **squared**, and the weights squared are ᾱ and 1 − ᾱ
+
+</div>
+
+- the picture fades out exactly as fast as the noise fades in: the values never **blow up** or **shrink toward zero**, so the network always sees inputs of the same size
+- the course's digits have spread 0.78, not 1: their x_t spread goes from 0.78 at t = 0 to 1.00 at t = 1 (measured), close enough
+
+<div class="def"><span class="tag">Definition (signal-to-noise ratio)</span>
+
+```text
+   SNR(t)  =  picture's variance / noise's variance  =  ᾱ(t) / (1 − ᾱ(t))
+```
+
+</div>
+
+- early, ᾱ near 1: SNR high, the picture under a faint layer of grain
+- late, ᾱ near 0: SNR near 0, the picture buried in static; equal at t = 0.5, 0 decibels (dB)
 
 
 ---
@@ -171,19 +302,7 @@ function noisify(x0, t, rng) {
 ```
 
 - no loop over noise steps: the formula **jumps** to any t in one line per pixel
-- why one jump is allowed: many small noise steps add up to one larger Gaussian noise, so the chain never has to be simulated
 - training calls this with a **fresh** t and fresh noise for every example
-
-
----
-
-## The schedule: what drowns first
-
-<img src="../../textbook/figures/diff-forward-digit.png" class="media-shot" style="max-height: 120px;" alt="one digit 7 walked forward from t = 0 to t = 1 in eleven panels">
-
-- the schedule ᾱ(t) sets how fast the picture drowns; the course uses the **cosine schedule** (Nichol & Dhariwal 2021)
-- fine detail drowns first; the 7's bar and stroke survive to about t = 0.6: coarse structure is the **last** to go
-- picture and noise are equally strong at about t = 0.5; on either side the signal-to-noise ratio (SNR) changes steadily
 
 
 ---
@@ -192,9 +311,9 @@ function noisify(x0, t, rng) {
 
 <img src="../../textbook/figures/diff-schedules.svg" class="media-shot" style="max-height: 230px;" alt="the cosine and linear schedules plotted on the same axes">
 
-- DDPM's original **linear** schedule destroyed the picture early: at t = 0.5 only 8 % of its strength was left, so half of training was spent on near-pure noise
+- DDPM's original schedule raised β **linearly**, from 0.0001 to 0.02 over 1,000 steps
+- it destroyed the picture early: at t = 0.5 only 8 % of its strength was left, so half of training was spent on near-pure noise
 - the **cosine** schedule keeps about half at t = 0.5 and spaces the noise levels evenly from almost clean to almost noise
-- a schedule is a choice of **which noise levels the network practices on**
 
 
 ---
@@ -324,6 +443,7 @@ A network can be trained to output the clean image x̂₀ (the course's network)
 - **same information**, different units: knowing the noisy image and either one gives the other
 - the choice moves where small errors grow: a noise prediction gives a poor clean image at very high noise
 - a third choice, the **velocity**, a blend of the two, behaves well at both ends (Stable Diffusion 2)
+- either way the network predicts **all** the noise in x_t, back to the clean image, not just the last step's share
 
 
 ---

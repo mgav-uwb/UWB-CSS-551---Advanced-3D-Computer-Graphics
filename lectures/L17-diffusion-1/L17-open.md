@@ -29,6 +29,13 @@
   EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): code commented line by
   line, symbols defined on every formula slide, two problem cards; no slides added. The definitions add about 2 minutes
   of reading: 106 of 120, buffer 10. Cut first if short: the commit view, then the coarse view.
+  EDIT 2026-12-01 NOISE AND SCHEDULE (Marcel: "it would be good to define more clearly: gaussian noise (how is it different
+  than other noise, or random images); the schedule (what is it?)"): four slides added at the start of the forward process
+  (the problem, one noise step, Gaussian noise, why Gaussian), the schedule slide rewritten as a definition, the forward
+  process renamed "Jumping to any step" with each symbol read out, and a slide "Why the square roots" (the variance stays 1;
+  the signal-to-noise ratio), after Marcel's breakdown of the forward equation. Five slides added: about 116 minutes for the
+  topic, 120 with the title and wrap, so no buffer. Drop the commit view and the coarse view (about 6 minutes together)
+  to get a buffer back; next, the generative-families table (about 3).
 -->
 
 ## CSS 551
@@ -49,7 +56,7 @@
 ## Tonight
 
 - where diffusion sits among the **generative model families**
-- **destroy**: mix the picture with noise on a schedule; nothing is learned
+- **destroy**: add Gaussian noise to a picture step by step, on a schedule; nothing is learned
 - **thin shells**: why sampling cannot start in the wrong place, and why heavy noise hides which image it came from
 - **the denoiser**: the best guess for a finite dataset is a weighted average of it; it blurs at high noise and copies at low noise
 - **learn**: a network trained by plain regression to make that guess
