@@ -26,6 +26,9 @@
   the class. can the following lectures use less math?"): the topic is a conceptual core of 38 slides;
   its derivations and worked numbers are topics/diffusion-1-supplement.md, mounted after the wrap.
   Tonight's bullets follow. DDPM, DDIM and HW are spelled out at first use.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): code commented line by
+  line, symbols defined on every formula slide, two problem cards; no slides added. The definitions add about 2 minutes
+  of reading: 106 of 120, buffer 10. Cut first if short: the commit view, then the coarse view.
 -->
 
 ## CSS 551

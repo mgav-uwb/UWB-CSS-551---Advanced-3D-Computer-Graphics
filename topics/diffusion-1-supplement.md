@@ -115,9 +115,13 @@ Nichol & Dhariwal (2021) define ᾱ through a squared cosine with a small offset
 ## The schedule, in the library
 
 ```js
-import('./lib/core/diffusion.js').then(d => {
-  console.log(d.alphaBar(0.3), d.snrDb(0.3), d.alphaBar(0.999));
-});
+// prints the schedule at three noise levels; d: the course library's exports
+function show(d) {
+  console.log(d.alphaBar(0.3));              // the picture's share at t = 0.3
+  console.log(d.snrDb(0.3));                 // the signal-to-noise ratio there, in dB
+  console.log(d.alphaBar(0.999));            // the share where sampling starts
+}
+import('./lib/core/diffusion.js').then(show);  // load the library, then call show
 ```
 
 ```text
@@ -286,6 +290,7 @@ Let x₀ ~ N(0, s²). Then x₀ and x_t are jointly Gaussian, and the conditiona
    s² = 0.25   (ᾱ = 0.494):       0.1757 / 0.6295 = 0.279 · x_t    0.279 · 0.3 = 0.084
 ```
 
+- N(0, s²): a Gaussian with mean 0 and variance s²; Var: variance, the mean squared spread; Cov: covariance, how two quantities vary together
 - narrower data, stronger shrinkage: the observation is trusted only as far as the data's own spread allows
 - the factor depends on the data's variance; the schedule's variance bookkeeping assumes **s² = 1**
 
@@ -389,6 +394,8 @@ The 50-step spiral run, first particle, step 15: t = 0.6993, √ᾱ = 0.4517, �
    the velocity         v̂    = 0.4517·ε̂ − 0.8922·x̂₀                  = (0.397, 0.368)
    check                0.4517·x_t − 0.8922·v̂  = (0.037, 0.149)  = x̂₀
 ```
+
+- x̂₀, ε̂, v̂: the estimates of the clean point, the noise and the velocity; the score: the direction in which the noised data grows denser
 
 
 
@@ -552,21 +559,25 @@ The general step from t to t′, with σ (sigma) the size of the fresh noise:
 ## The sampler with fresh noise, in code
 
 ```js
-// DDIM (sigma = 0) or DDPM (eta = 1), from the course library's rule
-let x = gaussianNoise(d, rng);
-const ts = timeline(steps, 0.999);                 // 0.999 … 0
-for (let k = 0; k < steps; k++) {
-  const t = ts[k], tn = ts[k + 1];
-  const a = alphaBar(t), an = alphaBar(tn);
-  const x0 = denoise(x, t);                        // the network or the exact posterior mean
-  const eps = x.map((v, i) => (v - Math.sqrt(a) * x0[i]) / Math.sqrt(1 - a));
-  const sig = eta * Math.sqrt((1 - an) / (1 - a)) * Math.sqrt(1 - a / an);
-  const z = gaussianNoise(d, rng);
-  x = x0.map((v, i) => Math.sqrt(an) * v + Math.sqrt(1 - an - sig * sig) * eps[i] + sig * z[i]);
+// DDIM (eta = 0) or DDPM (eta = 1), the course library's rule; d pixels
+let x = gaussianNoise(d, rng);         // d Gaussian numbers: the starting noise
+const ts = timeline(steps, 0.999);     // steps + 1 levels, evenly from 0.999 to 0
+for (let k = 0; k < steps; k++) {      // one step, from level ts[k] to ts[k + 1]
+  const a = alphaBar(ts[k]);           // the picture's share now
+  const an = alphaBar(ts[k + 1]);      // its share at the next, lower level
+  const x0 = denoise(x, ts[k]);        // the guess: network or exact posterior mean
+  const r = Math.sqrt((1 - an) / (1 - a)) * Math.sqrt(1 - a / an);  // DDPM's spread
+  const sig = eta * r;                 // σ: the fresh noise's share; 0 for DDIM
+  const keep = Math.sqrt(1 - an - sig * sig);   // the believed noise's share
+  for (let i = 0; i < d; i++) {        // every pixel
+    const e = (x[i] - Math.sqrt(a) * x0[i]) / Math.sqrt(1 - a);  // implied noise
+    const z = randn(rng);              // a fresh Gaussian number
+    x[i] = Math.sqrt(an) * x0[i] + keep * e + sig * z;           // guess, old, new noise
+  }
 }
-// x is the sample (at tn = 0, an = 1 and x = x0)
 ```
 
+- x is the sample: at the last step an = 1, so x = x0
 - one **denoise** call per step: the step count is the cost of a sample
 
 
@@ -710,8 +721,15 @@ The demos' distance is the **root-mean-square** pixel difference, in [−1, 1] u
 ## The network, in node
 
 ```js
-const net = md.makeMlpDenoiser(manifest, weights);  // lib/core/mlp-denoiser.js
-net.sample({ steps: 30, m: 3, seed: 1, cls: 7, w: 2 });  // three 7s; w = 2 is guidance
+// md: lib/core/mlp-denoiser.js; manifest, weights: the trained network's files
+const net = md.makeMlpDenoiser(manifest, weights);  // the course's network
+const digits = net.sample({   // returns an array of m samples, 400 numbers each
+  steps: 30,                  // DDIM steps
+  m: 3,                       // how many samples
+  seed: 1,                    // the random seed: same seed, same digits
+  cls: 7,                     // the class to draw
+  w: 2,                       // guidance strength (the next lecture)
+});
 ```
 
 <div style="display:flex; gap:1.2em; align-items:flex-start; justify-content:center;">

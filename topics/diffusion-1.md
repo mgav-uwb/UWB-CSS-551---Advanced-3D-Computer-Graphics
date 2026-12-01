@@ -66,6 +66,12 @@
   DEMO 2026-11-25: data-demo="diffusion-path" (built by the css551-demos session; private d7f506e3, public 6957bb0):
   view:cloud after "What if the noise starts far away?"; view:coarse and view:commit after "Digits, the exact
   denoiser"; view:highdim in the supplement after "The noise lives on a shell".
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, via the CSS 343 session at Marcel's request; tracked
+  in AU26/planning/course-wide-todo.md): every line of slide code commented, plain loops instead of map chains
+  (the forward process and the sampler); every formula slide defines its symbols (x(t) is written x-sub-t from the
+  forward-process slide on; the denoiser names the distance d-sub-i; epsilon-1 and epsilon-2 replace the subscripted a
+  and b); problem cards on "The denoiser as a field of arrows" (the spiral) and "The bandwidth knob" (the digits);
+  the spiral table's header names what it measures; compound bullets split. No slides added.
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -127,10 +133,11 @@ Mix the picture with noise, more noise as t runs from 0 to 1:
              how much picture       how much noise
 ```
 
-- ε (epsilon): fresh Gaussian noise, one bell-curve number per pixel; ᾱ(t) (alpha-bar): the **schedule**, falling from 1 (all picture) at t = 0 to 0 (all noise) at t = 1
-- the two weights trade off so the overall spread of pixel values stays fixed while the share that is picture shrinks
-- at t = 1 **every** image has become the same plain Gaussian noise: the one thing we know how to draw from
-- nothing is learned in this direction; it is fixed arithmetic
+- t: the noise level, from 0 (clean) to 1 (all noise); x(0): the clean picture, one number per pixel; x(t): the picture at level t, written x₀ and x_t from here on
+- ε (epsilon): fresh Gaussian noise, one bell-curve number per pixel
+- ᾱ(t) (alpha-bar): the **schedule**, the picture's share, falling from 1 at t = 0 to 0 at t = 1
+- the two weights keep the overall spread of pixel values fixed while the picture's share shrinks
+- at t = 1 **every** image has become the same plain Gaussian noise: the one thing we know how to draw from; nothing in this direction is learned
 
 
 ---
@@ -138,12 +145,17 @@ Mix the picture with noise, more noise as t runs from 0 to 1:
 ## The forward process, in code
 
 ```js
-// x0: clean image as numbers in [-1, 1]; t in [0, 1]
+// x0: the clean image, one number per pixel in [-1, 1]; t: the noise level in [0, 1];
+// rng: the random-number generator. Returns the noisy image and the noise that made it.
 function noisify(x0, t, rng) {
-  const a = alphaBar(t);                            // the schedule
-  const eps = x0.map(() => randn(rng));             // one Gaussian number per pixel
-  const xt = x0.map((v, i) => Math.sqrt(a) * v + Math.sqrt(1 - a) * eps[i]);
-  return { xt, eps };                               // the training pair: input xt, target eps (or x0)
+  const a = alphaBar(t);                  // the schedule: the picture's share at t
+  const xt = new Array(x0.length);        // the noisy image, filled below
+  const eps = new Array(x0.length);       // the noise that made it
+  for (let i = 0; i < x0.length; i++) {   // every pixel, independently
+    eps[i] = randn(rng);                  // one Gaussian number: mean 0, spread 1
+    xt[i] = Math.sqrt(a) * x0[i] + Math.sqrt(1 - a) * eps[i];   // picture + noise
+  }
+  return { xt, eps };                     // input xt; target eps, or x0
 }
 ```
 
@@ -239,13 +251,14 @@ function noisify(x0, t, rng) {
 Given a noisy x_t and its t: **where was the clean image?** For a finite training set the best answer is exact:
 
 ```text
-   x̂₀ = Σᵢ wᵢ x⁽ⁱ⁾                      a weighted average
-   wᵢ = softmax( −‖x_t − √ᾱ x⁽ⁱ⁾‖² / (2(1 − ᾱ)) )
+   dᵢ  = ‖x_t − √ᾱ x⁽ⁱ⁾‖                 distance from the noisy image to training image i, scaled
+   wᵢ  = softmax( −dᵢ² / (2(1 − ᾱ)) )    the weight of image i: closer weighs more; weights sum to 1
+   x̂₀ = Σᵢ wᵢ x⁽ⁱ⁾                       the guess: a weighted average of the training images
 ```
 
-- Σ (capital sigma) sums over the training images x⁽ⁱ⁾; each is weighted by how well it **explains** the noisy one, closer weighing more: the networks lecture's softmax, with distances as scores
-- this average is the **posterior mean**, written E[x₀ | x_t]: the best guess in squared error; a trained network approximates it
-- compute it with the largest score subtracted first (the softmax guard), or at low noise every weight rounds to 0 (homework 8, HW8: `denoise`)
+- x⁽ⁱ⁾: training image i; ᾱ: the schedule's picture share at t; ‖·‖: length; Σ (capital sigma): the sum over all i
+- the softmax is the networks lecture's, with distances as scores; x̂₀ (x-hat-zero) is the **posterior mean**, the best guess in squared error, which a trained network approximates
+- subtract the largest score first (the softmax guard), or at low noise every weight rounds to 0 (homework 8, HW8: `denoise`)
 
 
 ---
@@ -254,6 +267,7 @@ Given a noisy x_t and its t: **where was the clean image?** For a finite trainin
 
 <img src="../../textbook/figures/diff-1d-denoiser.svg" class="media-shot" style="max-height: 200px;" alt="the exact denoiser as a function of the observation at four noise levels, and the density of the noisy data">
 
+- the figure: a dataset of two values, −1 and +1; each curve is the guess for every noisy value, one curve per noise level
 - **little noise**: the weights become one-hot, and the answer is the **nearest training image**: the exact denoiser **memorizes**
 - **much noise**: every image explains the noise about equally, and the answer is the **average image**, a gray blur
 - so every sampling run starts as a blur and sharpens as the noise falls
@@ -262,6 +276,8 @@ Given a noisy x_t and its t: **where was the clean image?** For a finite trainin
 ---
 
 ## The denoiser as a field of arrows
+
+<div class="problem-card"><b>The spiral</b><p>400 points in the plane</p><p>each an "image" of 2 pixels</p></div>
 
 <img src="../../textbook/figures/diff-score-field.svg" class="media-shot" style="max-height: 300px;" alt="arrows from grid points to their denoised estimates at t = 0.5 on the spiral">
 
@@ -281,8 +297,10 @@ A network can be trained to output the clean image or the noise; the forward for
    noise         ε̂ = (x_t − √ᾱ x̂₀) / √(1 − ᾱ)       DDPM, Stable Diffusion 1
 ```
 
+- x̂₀: the guess of the clean image; ε̂ (epsilon-hat): the guess of the noise; x_t: the noisy input; ᾱ: the picture's share at t
 - **same information**, different units: knowing the noisy image and either one gives the other
-- the choice moves where small errors grow: a noise prediction gives a poor clean image at very high noise; a third choice, the **velocity**, a blend of the two, behaves well at both ends (Stable Diffusion 2)
+- the choice moves where small errors grow: a noise prediction gives a poor clean image at very high noise
+- a third choice, the **velocity**, a blend of the two, behaves well at both ends (Stable Diffusion 2)
 
 
 ---
@@ -290,13 +308,14 @@ A network can be trained to output the clean image or the noise; the forward for
 ## Training, in one line
 
 ```text
-   for step in range(N):
-       x0  = random_batch(images)                  # clean images
+   for step in range(N):                           # N training steps
+       x0  = random_batch(images)                  # clean images, with their labels
        t   = uniform(0, 1, size=batch)             # a noise level per image
-       eps = normal(0, 1, shape=x0.shape)          # the noise
-       xt  = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps
-       loss = mean((net(xt, t, label) - target)**2)       # target = x0, or eps
-       loss.backward(); optimizer.step()
+       eps = normal(0, 1, shape=x0.shape)          # the noise: a Gaussian number per pixel
+       xt  = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps     # the forward process
+       loss = mean((net(xt, t, label) - target)**2)  # squared error; the course: target = x0
+       loss.backward()                             # the slope of the loss for every weight
+       optimizer.step()                            # Adam moves every weight a little downhill
 ```
 
 - noise a clean image to a random level, ask the network for the clean image, penalize the **squared error**
@@ -342,6 +361,7 @@ Start from pure noise at t near 1; step t down to 0. Each step: guess, recover t
    next level       x_t′ = √ᾱ′ · x̂₀ + √(1 − ᾱ′) · ε̂
 ```
 
+- x_t: the current noisy image; ᾱ, ᾱ′: the picture's share at t and at t′; x̂₀, ε̂: the guesses of the clean image and of the noise
 - read it as: **re-noise the current best guess** to the next, slightly lower, noise level, reusing the noise believed to be in the picture
 - it is the forward formula with the guess standing in for the unknown clean image (HW8's `ddimStep`)
 
@@ -361,14 +381,17 @@ Start from pure noise at t near 1; step t down to 0. Each step: guess, recover t
 ## The sampler, in code
 
 ```js
-// DDIM: start from noise, step the noise level down to 0
-let x = gaussianNoise(d, rng);
-const ts = timeline(steps, 0.999);                 // 0.999 … 0
-for (let k = 0; k < steps; k++) {
-  const a = alphaBar(ts[k]), an = alphaBar(ts[k + 1]);
-  const x0 = denoise(x, ts[k]);                    // the network, or the exact weighted average
-  const eps = x.map((v, i) => (v - Math.sqrt(a) * x0[i]) / Math.sqrt(1 - a));
-  x = x0.map((v, i) => Math.sqrt(an) * v + Math.sqrt(1 - an) * eps[i]);
+// DDIM: start from noise, step the noise level down to 0; d pixels
+let x = gaussianNoise(d, rng);         // d Gaussian numbers: the starting noise
+const ts = timeline(steps, 0.999);     // steps + 1 levels, evenly from 0.999 to 0
+for (let k = 0; k < steps; k++) {      // one step, from level ts[k] to ts[k + 1]
+  const a = alphaBar(ts[k]);           // the picture's share now
+  const an = alphaBar(ts[k + 1]);      // its share at the next, lower level
+  const x0 = denoise(x, ts[k]);        // the guess: network or exact weighted average
+  for (let i = 0; i < d; i++) {        // every pixel
+    const e = (x[i] - Math.sqrt(a) * x0[i]) / Math.sqrt(1 - a);  // implied noise
+    x[i] = Math.sqrt(an) * x0[i] + Math.sqrt(1 - an) * e;        // re-noise, less
+  }
 }
 // x is the sample: at the last step an = 1, so x = x0
 ```
@@ -410,8 +433,8 @@ for (let k = 0; k < steps; k++) {
 
 <img src="../../textbook/figures/diff-spiral-sampling.svg" class="media-shot" style="max-height: 210px;" alt="300 particles at five moments of a 50-step DDIM run, six paths, and the DDPM landing">
 
-| steps | 5 | 10 | 20 | 50 | 100 |
-| ----- | - | -- | -- | -- | --- |
+| mean distance to the data, by steps | 5 | 10 | 20 | 50 | 100 |
+| ----------------------------------- | - | -- | -- | -- | --- |
 | DDIM | 0.103 | 0.064 | 0.020 | 0.009 | 0.008 |
 | DDPM (fresh noise) | 0.096 | 0.067 | 0.020 | 0.009 | 0.008 |
 
@@ -437,10 +460,12 @@ A deterministic sampler can be **run backward**: from an image to the noise that
 Every starting noise for a digit has length close to **20** (√400: the image-space lecture's thin shell). The straight-line midpoint of two of them:
 
 ```text
-   length of (ε_a + ε_b) / 2   ≈   20 / √2   =   14.1
+   length of (ε₁ + ε₂) / 2   ≈   20 / √2   =   14.1
 ```
 
-- two random noises are nearly perpendicular, so their average is shorter by √2; no real noise is that short, the model never saw such an input, and the result comes out washed out
+- ε₁, ε₂: two starting noises, 400 Gaussian numbers each, both of length about 20
+- two random noises are nearly perpendicular, so their average is shorter by √2
+- no real noise is that short: the model never saw such an input, and the result comes out washed out
 - **spherical interpolation** (slerp) moves along the great circle between the two, keeping the length at 20: the rotation lecture's slerp, applied to noise
 
 
@@ -523,6 +548,8 @@ Every starting noise for a digit has length close to **20** (√400: the image-s
 ---
 
 ## The bandwidth knob, and its ceiling
+
+<div class="problem-card"><b>The digits</b><p>2,000 training digits, 400 pixels</p><p>a copy: distance below 0.06</p></div>
 
 Keep the weights from ever becoming one-hot: give the softmax a minimum width h (a **bandwidth**), so it keeps averaging to the end.
 
@@ -643,10 +670,12 @@ A million weights cannot store 60,000 digits. Trained to approximate the weighte
 ```text
    destroy   x_t = √ᾱ x₀ + √(1 − ᾱ) ε           nothing is learned
    learn     net(x_t, t) ≈ x₀                     a plain regression
-   sample    x̂₀ = net(x_t, t);  ε̂ from x̂₀
+   sample    x̂₀ = net(x_t, t)                    the guess
+             ε̂ from x̂₀                            the noise it implies
              x ← √ᾱ′ x̂₀ + √(1 − ᾱ′) ε̂            re-noise, a little less
 ```
 
+- x₀: a clean image; x_t: it at noise level t; ε: Gaussian noise; ᾱ, ᾱ′: the picture's share now and at the next level; hats: guesses
 - the exact denoiser **memorizes**; the network, smooth between examples, **draws**
 
 
