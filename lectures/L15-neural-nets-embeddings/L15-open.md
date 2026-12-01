@@ -44,6 +44,9 @@
   2026-11-19: acronyms spelled out at first use (homework 7 (HW7), Adam, CLIP, XOR, VAEs, DCT).
   2026-11-19: attention conceptual (Marcel: "i think we should stay conceptual with attention", then "proceed"); its
   worked slide is in the supplement.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7; AU26/planning/course-wide-todo.md): formula
+  cards with their symbols inside (gradient descent through the contrastive loss; PSNR to SIREN), code commented line by
+  line in the supplement (PyTorch, attention as loops). Slide counts unchanged; about 3 minutes of extra reading, within the buffer.
 -->
 
 ## CSS 551
@@ -72,3 +75,4 @@
 - the walk-through of **homework 7 (HW7)**, Parts 1 and 2
 
 Reading: [Neural Networks and Embeddings](../../textbook/neural-nets-embeddings.html), Sections 1 to 9
+

@@ -57,6 +57,10 @@
   is plain unicode text or fenced ```text blocks. Never two "_" on one markdown line outside a code fence; backtick names
   with underscores. No <small> on math. Paths are relative to the page that mounts
   this topic (lectures/LNN-slug/index.html).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): symbols defined on every
+  formula slide, Greek letters named at first use, BRDF spelled out at first use, the direction convention (both omegas point
+  away from p) named, compound bullets split; formula cards (rule 7): irradiance, the rendering equation, bounces, the
+  matte BRDF. No slides added.
 -->
 
 ### Light transport: from Phong to the rendering equation
@@ -93,8 +97,14 @@ One gap behind all three: Phong never **balances the light energy** at a point. 
 
 Irradiance is radiance summed over every direction above the patch, each weighted by its **cosine** (Lambert's foreshortening):
 
+<div class="def"><span class="tag">Definition (irradiance)</span>
 <div class="tex" role="img" aria-label="E = ∫ Li(ωi) (n·ωi) dωi over the hemisphere Ω above the point">
 \[ E = \int_{\Omega} L_i(\omega_i)\,(\mathbf n \cdot \omega_i)\,d\omega_i \]
+</div>
+
+- E: irradiance; Ω (capital omega): every direction in the hemisphere above the point; ωᵢ (omega-i): one incoming direction; dωᵢ: a small patch of directions
+- Lᵢ(ωᵢ): the radiance arriving from ωᵢ; n: the unit normal; θ (theta): the angle between n and ωᵢ, so n · ωᵢ = cos θ
+
 </div>
 
 A uniform sky of radiance 1 gives
@@ -112,10 +122,10 @@ Radiance is **constant along a ray** in empty space; irradiance depends on how t
 
 A **radian** measures an angle by the **arc** it cuts on a circle; a **steradian** (sr) measures a **solid angle**, a cone of directions, by the **area** it cuts on a sphere.
 
-<img src="../../textbook/figures/pbrr-steradian.svg" class="media-shot" style="max-height: 290px;" alt="Left: a circle of radius r with a wedge whose arc is as long as the radius, labeled l = r and 1 rad; theta = l / r; an arc as long as r is 1 radian, 57.3 degrees; a whole circle is 2 pi radians. Right: a sphere of radius r with a cone from its center to a cap whose area is r squared, labeled area A = r squared and 1 sr; Omega = A / r squared; an area of r squared is 1 steradian, a cone of half-angle 32.8 degrees; a whole sphere is 4 pi steradians.">
+<img src="../../textbook/figures/pbrr-steradian.svg" class="media-shot" style="max-height: 265px;" alt="Left: a circle of radius r with a wedge whose arc is as long as the radius, labeled l = r and 1 rad; theta = l / r; an arc as long as r is 1 radian, 57.3 degrees; a whole circle is 2 pi radians. Right: a sphere of radius r with a cone from its center to a cap whose area is r squared, labeled area A = r squared and 1 sr; Omega = A / r squared; an area of r squared is 1 steradian, a cone of half-angle 32.8 degrees; a whole sphere is 4 pi steradians.">
 
 - both are ratios (m/m, m²/m²): no unit; **sr** marks a solid angle
-- a hemisphere, every direction above a surface: **2π = 6.28 sr**; a cone of half-angle α: **2π(1 − cos α)**; the sun from Earth: **0.000068 sr**
+- a hemisphere: **2π = 6.28 sr**; a cone of half-angle α (alpha): **2π(1 − cos α)**; the sun from Earth: **0.000068 sr**
 
 
 ---
@@ -131,18 +141,21 @@ Two facts the illumination topic used without proof, from one formula: **Lambert
 
 ## The rendering equation
 
-Kajiya, 1986: the balance of light at a surface point `p`, for the outgoing direction `ωo` toward the eye:
+Kajiya, 1986: the balance of light at a point `p`; `ωi` and `ωo` both point **away** from `p`:
 
+<div class="def"><span class="tag">Definition (the rendering equation)</span>
 <div class="tex" role="img" aria-label="Lo(p, ωo) = Le(p, ωo) + ∫ over Ω of f(p, ωi, ωo) · Li(p, ωi) · (n·ωi) dωi">
 \[ L_o(p, \omega_o) = L_e(p, \omega_o) + \int_{\Omega} f(p, \omega_i, \omega_o)\, L_i(p, \omega_i)\, (\mathbf n \cdot \omega_i)\, d\omega_i \]
 </div>
 
-- **Lo(p, ωo)**: outgoing radiance from `p` toward the eye (**what the pixel gets**)
+- **Lo(p, ωo)**: radiance leaving `p` toward the eye (**what the pixel gets**)
 - **Le(p, ωo)**: light `p` **emits** itself (nonzero only on a light source)
 - **∫ … dωi over Ω**: **sum over every incoming direction** `ωi` in the hemisphere `Ω` above `p`
-- **f(p, ωi, ωo)**: the **BRDF**: what fraction of light from `ωi` leaves toward `ωo` (the material)
+- **f(p, ωi, ωo)**: the **BRDF** (bidirectional reflectance distribution function), the material: the fraction of light from `ωi` sent toward `ωo`
 - **Li(p, ωi)**: incoming radiance **arriving** at `p` from direction `ωi`
-- **(n·ωi)**: the **cosine**, the illumination topic's **N·L**
+- **(n·ωi)**: the **cosine**, the illumination topic's **N·L**; n: the unit normal
+
+</div>
 
 
 ---
@@ -158,7 +171,7 @@ Each arriving ray contributes **f · Li · cos θ · Δω**; Lo adds them all up
 
 ## The integral as a sum
 
-Replace the sky by **three small distant lights**, so the integral becomes a sum. A small light gives its radiance over a small solid angle, so it enters as the product **Li·Δω** (W/m²). A matte surface, albedo ρ = 0.6, whose BRDF is the constant ρ/π = **0.191**:
+Replace the sky by **three small distant lights**, so the integral becomes a sum. A small light gives its radiance over a small solid angle Δω, so it enters as the product **Li·Δω** (W/m²). A matte surface, albedo ρ (rho) = 0.6, the fraction it reflects, whose BRDF is the constant ρ/π = **0.191**:
 
 | light | Li·Δω | angle to n | n·ωi | f · Li·Δω · (n·ωi) |
 | ----- | -- | ---------- | ---- | --------------- |
@@ -192,10 +205,13 @@ Li on the right is **some other point's Lo**. The unknown appears on **both side
 
 <img src="../../textbook/figures/pbrr-bounces.svg" alt="Two bar charts of the light carried by the direct term and by bounces 1 to 7. Left, every surface reflecting 0.5: bars 1, 0.5, 0.25, 0.13 and so on, summing to 2 times the direct light, the first four terms 1.875. Right, every surface reflecting 0.8: bars 1, 0.8, 0.64, 0.51 and so on, summing to 5 times the direct light, the first four terms 2.952" style="height:300px">
 
-Every surface reflects a fraction ρ:
-
+<div class="thm"><span class="tag">Theorem (bounces add up)</span>
 <div class="tex" role="img" aria-label="L = Ldirect (1 + ρ + ρ² + ρ³ + …) = Ldirect / (1 − ρ)">
 \[ L = L_{\text{direct}}\,(1 + \rho + \rho^2 + \rho^3 + \cdots) = \frac{L_{\text{direct}}}{1 - \rho} \]
+</div>
+
+- ρ: the fraction every surface reflects; L_direct: the light that arrives straight from the lights
+
 </div>
 
 A light room is mostly **indirect** light: at ρ = 0.8, four of every five parts.
@@ -223,16 +239,19 @@ A **physical** BRDF must obey exactly the rules Phong broke:
 
 ## The cosine over the hemisphere, integrated
 
-Write a direction by its angle θ from the normal and its azimuth φ; the patch of solid angle is `dω = sin θ dθ dφ`:
+Write a direction by its angle θ from the normal and its azimuth φ (phi), its compass bearing around the normal; the patch of solid angle is `dω = sin θ dθ dφ`:
 
 <div class="tex" role="img" aria-label="∫Ω cos θ dω = ∫ from 0 to 2π ∫ from 0 to π/2 of cos θ sin θ dθ dφ = 2π · [sin² θ / 2] from 0 to π/2 = π">
 \[ \int_{\Omega} \cos\theta\, d\omega = \int_0^{2\pi}\!\!\int_0^{\pi/2} \cos\theta \sin\theta\, d\theta\, d\varphi = 2\pi \Big[ \tfrac{\sin^2\theta}{2} \Big]_0^{\pi/2} = \pi \]
 </div>
 
-A matte surface reflecting a fraction ρ:
-
+<div class="thm"><span class="tag">Theorem (the matte BRDF)</span>
 <div class="tex" role="img" aria-label="∫ f cos θ dω = f · π = ρ, so f = ρ / π">
 \[ \int_{\Omega} f \cos\theta\, d\omega = f\,\pi = \rho \quad\Longrightarrow\quad f = \frac{\rho}{\pi} \]
+</div>
+
+- a matte surface reflecting a fraction ρ: its constant BRDF f is ρ/π
+
 </div>
 
 The π in every Lambertian shader is this integral, not a convention.
@@ -249,3 +268,4 @@ For light from one direction, the BRDF's value in every outgoing direction:
 - **Lambertian**: a half-circle, the same everywhere: matte
 - **glossy**: a lobe around the mirror direction: roughness sets its width
 - **mirror**: a spike: all the light in one direction
+

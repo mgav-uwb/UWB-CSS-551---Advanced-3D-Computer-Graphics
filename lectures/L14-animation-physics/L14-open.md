@@ -42,6 +42,9 @@
   reveal.js: FLAT; notes follow "Note:" and stay plain text; formulas typeset by lib/deck-math.js
   (see the topic headers); never two "_" on one markdown line outside a code fence or code span;
   no em-dashes.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7; AU26/planning/course-wide-todo.md): code commented
+  line by line, symbols defined, compound bullets split, formula cards (semi-implicit Euler, Verlet; in the supplements
+  the Hermite piece, skinning, implicit Euler, SPH). Slide counts unchanged; about 2 minutes of extra reading, within the buffer.
 -->
 
 ## CSS 551
@@ -68,3 +71,4 @@
 - **Collisions and beyond**: broad and narrow phase, tunneling, response, level sets, fluids, rigid bodies and ragdolls
 
 Reading: [Animation and Interpolation](../../textbook/animation.html), Sections 1, 3 to 10, 12 and 13.
+

@@ -4,19 +4,22 @@
   topic's order, text unchanged but for the fixes listed in path-tracing.md's CUT note.
   Numbers: as path-tracing.md.
   NEEDS: topics/path-tracing.md, topics/ray-tracing.md.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): the path tracer's code commented line by line and split
+  in two slides (direct light; the bounce), 11 to 12 slides; symbols defined on every formula slide; a formula card
+  (rule 7): next-event estimation.
   reveal.js: FLAT; notes follow "Note:"; display formulas are MathJax blocks (lib/deck-math.js).
 -->
 
 ### Supplement: path tracing, further
 
-<small>(~16 min, time permitting) · reading: <a href="../../textbook/ray-tracing.html#montecarlo">Ray Tracing, Sections 7, 8 and 10</a></small>
+<small>(~18 min, time permitting) · reading: <a href="../../textbook/ray-tracing.html#montecarlo">Ray Tracing, Sections 7, 8 and 10</a></small>
 
 
 ---
 
 ## Drawing a direction
 
-Two uniform random numbers u₁, u₂ in [0, 1) become a direction on the hemisphere around the normal (z up):
+Two uniform random numbers u₁, u₂ in [0, 1) become a direction on the hemisphere around the normal (z up). θ (theta): the angle from the normal; φ (phi): the bearing around it; p: the density of the drawn direction; r: a radius on the unit disk:
 
 ```text
    uniform in solid angle:        cos θ = u₁            φ = 2π u₂         p = 1/(2π)
@@ -41,7 +44,7 @@ Independent samples clump by chance. Split [0, 1) into N equal strata and draw *
 ```text
    the cosine integral, N = 4, 20,000 trials of each
 
-   independent samples          relative RMS error 0.291
+   independent samples          relative RMS (root mean square) error 0.291
    one per quarter of [0, 1)    relative RMS error 0.072          4 times less, same cost
 
    four stratum midpoints (0.125, 0.375, 0.625, 0.875):  2π × 2.0 / 4 = π     exact here
@@ -70,45 +73,73 @@ Independent samples clump by chance. Split [0, 1) into N equal strata and draw *
 
 ---
 
-## The path tracer, in code
+## The path tracer, in code: direct light
 
 ```js
+// the light arriving back along one ray; depth: bounces so far;
+// throughput: the product of the path's weights so far (red, green, blue)
 function radiance(ray, depth, throughput) {
-  const hit = scene.intersect(ray);
-  if (!hit) return sky(ray.dir);
-  let L = depth === 0 ? hit.emission : [0, 0, 0];     // emission seen directly; later bounces use NEE
-  // next-event estimation: one point on the light, one shadow ray
-  const s = light.samplePoint(rng);                    // point, normal, pdf by area
-  const toL = sub(s.p, hit.p), r2 = dot(toL, toL), wl = scale(toL, 1 / Math.sqrt(r2));
-  if (!scene.occluded(hit.p, s.p)) {
+  const hit = scene.intersect(ray);           // the nearest hit, or null
+  if (!hit) return sky(ray.dir);              // escaped: the sky's color
+  let L = [0, 0, 0];                          // the light found at this hit
+  if (depth === 0) L = hit.emission;          // a light seen directly; later: NEE
+  const s = light.samplePoint(rng);           // NEE: a point on the light, s.p, s.n, s.pdfA
+  const toL = sub(s.p, hit.p);                // the vector from the hit to that point
+  const r2 = dot(toL, toL);                   // its squared length
+  const wl = scale(toL, 1 / Math.sqrt(r2));   // the unit direction toward the light
+  if (!scene.occluded(hit.p, s.p)) {          // the shadow ray: nothing in between
+    // G: the geometry term, cosine at the surface × cosine at the light / r²
     const G = Math.max(0, dot(hit.n, wl)) * Math.max(0, -dot(s.n, wl)) / r2;
-    L = add(L, mul(hit.brdf(wl), scale(light.Le, G / s.pdfA)));
+    L = add(L, mul(hit.brdf(wl), scale(light.Le, G / s.pdfA)));  // f · Le · G / pA
   }
-  // one bounce, cosine-weighted: f cos / p = albedo for a diffuse surface
-  let q = 1;
-  if (depth >= 2) {                                    // Russian roulette
-    q = Math.min(0.95, luminance(throughput));
-    if (rng() > q) return L;
+```
+
+- G: the geometry term, the two cosines over r²; pA: the light's density by area (the next-event slide)
+- NEE: next-event estimation, one shadow ray toward the light at every hit
+
+
+---
+
+## The path tracer, in code: the bounce
+
+```js
+  // (radiance, continued) one bounce, cosine-weighted:
+  // f · cos / p = the albedo, for a diffuse surface
+  let q = 1;                                  // the chance the path continues
+  if (depth >= 2) {                           // Russian roulette after two bounces
+    q = Math.min(0.95, luminance(throughput));  // dark paths stop more often
+    if (rng() > q) return L;                  // stopped: no indirect light
   }
-  const wi = cosineSample(hit.n, rng(), rng());
-  const next = radiance({ o: offset(hit.p, hit.n), dir: wi }, depth + 1, mul(throughput, hit.albedo));
-  return add(L, scale(mul(hit.albedo, next), 1 / q));
+  const wi = cosineSample(hit.n, rng(), rng());   // a bounce direction, density cos θ / π
+  const o = offset(hit.p, hit.n);             // start just off the surface: no acne
+  const t2 = mul(throughput, hit.albedo);     // the path's weight after this bounce
+  const next = radiance({ o: o, dir: wi }, depth + 1, t2);   // light arriving along wi
+  return add(L, scale(mul(hit.albedo, next), 1 / q));        // albedo · next, boosted by 1/q
 }
 ```
 
-- about twenty lines; every production path tracer is this plus better sampling and a faster `intersect`
+- about twenty lines of code in all; every production path tracer is this plus better sampling and a faster `intersect`
 
 
 ---
 
 ## Next-event estimation: sampling the light by area
 
-Pick a point on the light **uniformly by area**, p_A = 1/A, and convert:
+Pick a point on the light **uniformly by area**, and convert:
+
+<div class="def"><span class="tag">Definition (next-event estimation)</span>
 
 ```text
    p_ω = p_A · r² / cos θ_light      a patch of the light subtends less solid angle as r² grows
    estimate  =  f · Le · G / p_A,       G = cos θ_surface · cos θ_light / r²
+```
 
+- A: the light's area; `p_A = 1/A`: the density by area; `p_ω`: the same density per solid angle; r: the distance; each θ: the angle from that side's normal
+- f: the BRDF (bidirectional reflectance distribution function); Le: the light's radiance; G: the geometry term
+
+</div>
+
+```text
    light area A = 0.25 (p_A = 4);  distance r = 1.5;  cos θ_surface = 0.8,  cos θ_light = 0.9
    p_ω = 4 · 2.25 / 0.9 = 10            G = 0.8 · 0.9 / 2.25 = 0.32
    a diffuse surface of albedo 0.75, Le = 10:   (0.75/π) · 10 · 0.32 / 4 = 0.191
@@ -124,7 +155,7 @@ Pick a point on the light **uniformly by area**, p_A = 1/A, and convert:
 
 A path leaves the eye, hits the **white floor** (albedo 0.75), bounces to the **red wall** (0.75, 0.15, 0.15), and there its shadow ray sees the light.
 
-With cosine-weighted bounces and a diffuse BRDF k/π, each bounce's weight is:
+With cosine-weighted bounces and a diffuse BRDF k/π, k the surface's albedo, each bounce's weight is:
 
 ```text
    (k/π) · cos θ / (cos θ / π) = k                  each bounce multiplies by the albedo
@@ -191,3 +222,4 @@ Every one of these is the same estimator with a better p, or a better use of its
 - **1995 to 1997**: Veach's thesis work: multiple importance sampling, bidirectional path tracing, Metropolis light transport
 - **2000s to 2010s**: film renderers move from rasterization-style shading (REYES) with baked lighting to path tracing (Arnold, RenderMan RIS, Manuka, Hyperion); survey: Christensen & Jarosz, *The Path to Path-Traced Movies* (2016)
 - **2018**: consumer GPUs gain ray-tracing hardware (NVIDIA Turing); games add path-traced effects at one or two samples per pixel
+

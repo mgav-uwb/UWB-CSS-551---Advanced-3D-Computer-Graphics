@@ -15,6 +15,9 @@
   reveal.js: FLAT; notes follow "Note:" and stay plain text; display formulas are MathJax blocks
   (lib/deck-math.js; TeX inside, the ASCII form as aria-label); inline math is a code span `$...$`;
   never two "_" on one markdown line outside a code fence or code span.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): the XPBD substep rewritten one statement per line with
+  a comment on each (16 lines, alpha hoisted out of the loop); omega, C, alpha-tilde and delta-lambda defined; formula
+  cards (rule 7): implicit Euler for one spring (its worked line split off), smoothed particle hydrodynamics. No slides added.
 -->
 
 ### Supplement: physics, further
@@ -68,6 +71,8 @@ x &\leftarrow x + \Delta t\, v = 1 + 0.1 \cdot (-10) = 0
 ---
 
 ## Energy growth and the stability limit
+
+ω (omega) = √(k/m): the spring's vibration rate; E: its energy; a prime marks the value after the step.
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="explicit Euler, spring with ω = √(k/m); energy E = (m/2)(v² + ω²x²):
    1. x' = x + Δt·v              v' = v − Δt·ω²·x
@@ -146,13 +151,20 @@ A cloth of 576 particles, **0.3 kg** in all: each particle is **0.000521 kg**. L
 
 **Implicit (backward) Euler** uses the acceleration at the **end** of the step. For one spring it solves exactly:
 
-<div class="tex" style="font-size:0.76em" role="img" aria-label="v₁ = (v₀ − Δt·k·x₀/m) / (1 + Δt²·k/m)          x₁ = x₀ + Δt·v₁
-same spring, Δt = 0.1:   v₁ = (0 − 10) / 2 = −5      x₁ = 1 + 0.1·(−5) = 0.5">
+<div class="def"><span class="tag">Definition (implicit Euler, one spring)</span>
+<div class="tex" style="font-size:0.76em" role="img" aria-label="v₁ = (v₀ − Δt·k·x₀/m) / (1 + Δt²·k/m)          x₁ = x₀ + Δt·v₁">
 \[
-\begin{gathered}
-v_1 = \frac{v_0 - \Delta t\, k x_0 / m}{1 + \Delta t^2 k / m}, \qquad x_1 = x_0 + \Delta t\, v_1 \\[6pt]
+v_1 = \frac{v_0 - \Delta t\, k x_0 / m}{1 + \Delta t^2 k / m}, \qquad x_1 = x_0 + \Delta t\, v_1
+\]
+</div>
+
+- x₀, v₀: position and velocity now; x₁, v₁: after the step; k: stiffness; m: mass; Δt: the step
+
+</div>
+
+<div class="tex" style="font-size:0.76em" role="img" aria-label="same spring, Δt = 0.1:   v₁ = (0 − 10) / 2 = −5      x₁ = 1 + 0.1·(−5) = 0.5">
+\[
 \text{same spring, } \Delta t = 0.1\text{:} \quad v_1 = \frac{0 - 10}{2} = -5, \qquad x_1 = 1 + 0.1 \cdot (-5) = 0.5
-\end{gathered}
 \]
 </div>
 
@@ -180,7 +192,7 @@ v_1 = \frac{v_0 - \Delta t\, k x_0 / m}{1 + \Delta t^2 k / m}, \qquad x_1 = x_0 
 
 ## Worked: one constraint projection
 
-Instead of a force proportional to the stretch, **move the two particles back** toward the rest length:
+Instead of a force proportional to the stretch, **move the two particles back** toward the rest length. C: the link's error (its stretch); α̃ (alpha-tilde): the compliance term; Δλ (delta-lambda): the correction:
 
 <div class="tex" style="font-size:0.74em" role="img" aria-label="two particles, 1 kg each, rest length 1 m, now 1.2 m apart:   C = 1.2 − 1 = 0.2
 rigid link:   each moves 0.1 toward the other        → length 1.0
@@ -223,15 +235,22 @@ then:  velocity = (new position − old position) / Δt">
 ## XPBD, one substep in code
 
 ```js
-for (const p of particles) { p.prev = p.x; if (p.w) { p.v += dt * g; p.x += dt * p.v; } }  // predict
-collide(particles);                                                          // contacts
-for (let it = 0; it < 2; it++) for (const L of links) {                     // project, 2 passes
-  const d = sub(L.b.x, L.a.x), len = length(d), C = len - L.rest;
-  const alpha = 1 / (k * dt * dt);
-  const dl = -C / (L.a.w + L.b.w + alpha);
-  L.a.x -= L.a.w * dl * d / len;   L.b.x += L.b.w * dl * d / len;
+for (const p of particles) {            // predict each particle, ignoring the links
+  p.prev = p.x;                         // remember where it was
+  if (p.w) { p.v += dt * g; p.x += dt * p.v; }   // gravity, then move; pinned: stay
 }
-for (const p of particles) p.v = (p.x - p.prev) / dt;                         // velocities
+collide(particles);                     // push particles out of obstacles
+const alpha = 1 / (k * dt * dt);        // compliance: softer links correct less
+for (let it = 0; it < 2; it++) {        // two passes over the links
+  for (const L of links) {              // the link between particles L.a and L.b
+    const d = sub(L.b.x, L.a.x);        // the vector from a to b
+    const len = length(d);              // its length now
+    const dl = -(len - L.rest) / (L.a.w + L.b.w + alpha);   // the correction
+    L.a.x -= L.a.w * dl * d / len;      // move a along the link, by its weight
+    L.b.x += L.b.w * dl * d / len;      // move b the other way
+  }
+}
+for (const p of particles) p.v = (p.x - p.prev) / dt;   // velocity: the move / dt
 ```
 
 (`w` = 1/m, 0 for a pinned particle; `lib/core/sim-cloth.js` holds the whole solver, with arrays)
@@ -350,6 +369,7 @@ it ended the step 0.05 inside the floor:  push out by (0, 0.05, 0)">
 
 Smoothed particle hydrodynamics (Müller, Charypar and Gross, 2003):
 
+<div class="def"><span class="tag">Definition (smoothed particle hydrodynamics)</span>
 <div class="tex" style="font-size:0.74em" role="img" aria-label="density    ρᵢ = Σⱼ m · W(|xᵢ − xⱼ|)        W: a bump of radius H around each particle
 pressure   pᵢ = k · (ρᵢ − ρ₀)             above rest density → push
 forces     pressure (push apart) + viscosity (match neighbors' velocity) + gravity
@@ -362,6 +382,10 @@ step       aᵢ = Fᵢ / ρᵢ,  then the same Euler step as the cloth">
 \text{step} &\quad a_i = F_i / \rho_i, \text{ then the same Euler step as the cloth}
 \end{aligned}
 \]
+</div>
+
+- ρᵢ (rho-i): particle i's density; ρ₀: the rest density; xᵢ: its position; m: a particle's mass; k: the stiffness; aᵢ, Fᵢ: its acceleration and force
+
 </div>
 
 - a particle only feels neighbors within `$H$`: a grid of cell size `$H$` finds them in 9 cells
@@ -438,3 +462,4 @@ The dam breaks with viscosity **2.5**. Drop it to **0.2**: what changes first, a
 - **games**: a few milliseconds per frame, must never explode, must respond to the player; approximations are fine if they look plausible
 - **film**: no frame budget, but close-ups, directors and continuity; accuracy, many substeps, and **art direction** (the simulation is re-run until the shot looks right)
 - both simulate **what cannot be keyframed** economically: debris, stacks, crowds of objects
+

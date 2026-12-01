@@ -57,6 +57,11 @@
   view:bases and view:rebuild after "A digit in the cosine basis"; view:lowpass in the supplement. Its
   view:build and view:coef (building C, computing the weights) are HELD until HW7 is graded; add their
   slides to the supplement only after css551-demos releases them.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7): acronyms spelled out at first use (RGB,
+  sRGB, PSNR, JPEG, RMS, SSIM, PNG, EXR); formula cards with their symbols inside (an image as a vector, sampling, the
+  discrete Fourier transform with the 2-pi-i ambiguity named, the convolution theorem, a convolution filter, a separable
+  kernel, the unsharp mask, the Laplacian pyramid, PSNR and SSIM, a regularized inverse problem); the course-library
+  code commented line by line; a few figures shrunk to fit. No slides added.
 -->
 
 ### The space of images
@@ -68,14 +73,19 @@
 
 ## An image is a point
 
-An m × n RGB image is a point of ℝ³ᵐⁿ: list its numbers in a fixed order and it is **one point**, or the vector from the origin to it.
+An m × n RGB (red, green, blue) image is a point of ℝ³ᵐⁿ: list its numbers in a fixed order and it is **one point**, or the vector from the origin to it.
+
+<div class="def"><span class="tag">Definition (an image as a vector)</span>
 
 ```text
    x = (r₁₁, g₁₁, b₁₁, r₁₂, …, b_mn)  ∈  [0, 1]^(3mn)
-   128 × 128 RGB  →  49,152 coordinates        512 × 512 RGB  →  786,432
 ```
 
-<img src="../../textbook/figures/img-as-vector.svg" class="media-shot" style="max-height: 230px;" alt="a 20 by 20 digit, a marked 5 by 5 patch with its pixel values, and the same 25 numbers listed as a vector">
+- r, g, b with a row and a column: that pixel's red, green and blue; 128 × 128 RGB gives 49,152 coordinates, 512 × 512 gives 786,432
+
+</div>
+
+<img src="../../textbook/figures/img-as-vector.svg" class="media-shot" style="max-height: 190px;" alt="a 20 by 20 digit, a marked 5 by 5 patch with its pixel values, and the same 25 numbers listed as a vector">
 
 - nothing is lost in the listing and nothing added: the picture and the vector are **the same object**
 
@@ -121,7 +131,7 @@ The question the rest of the lecture keeps asking: which of these points **look 
 
 ## Pitfall: average in linear light
 
-Stored pixel values are **sRGB codes**, not light. The code 0.5 is not half the light:
+Stored pixel values are **sRGB codes** (standard RGB, the web's color encoding), not light. The code 0.5 is not half the light:
 
 ```text
    decode(0.5) = 0.214          code 0.5 emits 21 % of white's light      (code 128: 0.216)
@@ -218,7 +228,8 @@ How much of the cube [−1, 1]ᵈ lies near its center?
 
 - each noise pixel is a random number from a bell curve around 0; the image's **distance from the all-zero image** adds up all the pixels' squares
 - like 400 coin flips landing near 200 heads every time, the total is predictable: every 400-pixel noise image is about **20** from the center, give or take 0.7
-- so noise fills a **thin shell**, a soap bubble's skin: none near the center, none far out (a 256 × 256 color image: 443, still 0.7 thick); diffusion starts every sample there
+- so noise fills a **thin shell**, a soap bubble's skin: none near the center, none far out (a 256 × 256 color image: 443, still 0.7 thick)
+- diffusion starts every sample there
 
 
 ---
@@ -249,7 +260,7 @@ Mid-gray against a black-to-white ramp, compared on finer and finer grids:
 ```
 
 - the comparison settles to one value, ¼ (a distance of ½), whatever the resolution: resolution changes **how many numbers** describe the image, not the image
-- per color channel, the way PSNR averages it, the same pair gives 1/12
+- per color channel, the way PSNR (peak signal-to-noise ratio) averages it, the same pair gives 1/12
 
 
 ---
@@ -300,7 +311,13 @@ A renderer writes, per pixel, an aligned stack of images on one pixel grid:
 
 ## Sampling connects the two views
 
-A raster is the function sampled at pixel centers, `x_i = f((i − ½)/m)`. Stripes with k periods, f(u) = ½ + ½cos(2πku), at 8 pixels:
+<div class="def"><span class="tag">Definition (sampling)</span>
+
+A raster is the function sampled at pixel centers: `x_i = f((i − ½)/m)`, i = 1 … m, for m pixels across
+
+</div>
+
+Stripes with k periods, f(u) = ½ + ½cos(2πku), at 8 pixels:
 
 ```text
    k = 2   0.854 0.146 0.146 0.854 0.854 0.146 0.146 0.854    two periods: survives
@@ -331,9 +348,9 @@ A raster is the function sampled at pixel centers, `x_i = f((i − ½)/m)`. Stri
 
 The raster is the list of coefficients in the **box-function basis**. Other bases hold the same image in other numbers.
 
-<img src="../../textbook/figures/img-dct-basis.png" class="media-shot" style="max-height: 240px;" alt="the 64 basis images of the 8 by 8 discrete cosine transform">
+<img src="../../textbook/figures/img-dct-basis.png" class="media-shot" style="max-height: 215px;" alt="the 64 basis images of the 8 by 8 discrete cosine transform">
 
-- the 64 basis images of the 8 × 8 **discrete cosine transform** (DCT), the basis JPEG uses; frequency rises across and down
+- the 64 basis images of the 8 × 8 **discrete cosine transform** (DCT), the basis JPEG (Joint Photographic Experts Group) uses; frequency rises across and down
 - any 8 × 8 patch is a weighted sum of these 64 pictures, exactly as it is a weighted sum of 64 single-pixel pictures
 - choosing a basis is choosing **which numbers come first**
 
@@ -364,7 +381,7 @@ Transform the 20 × 20 digit (400 coefficients) and rebuild it from only the K �
 
 | coefficients kept | 1 | 4 | 9 | 25 | 64 | 144 | 400 |
 | ----------------- | - | - | - | -- | -- | --- | --- |
-| RMS error per pixel | 0.43 | 0.41 | 0.36 | 0.31 | 0.15 | 0.09 | 0 |
+| RMS (root mean square) error per pixel | 0.43 | 0.41 | 0.36 | 0.31 | 0.15 | 0.09 | 0 |
 
 - one coefficient is the mean gray; nine give a blob; **64 of 400** give a 3 anyone can read
 - the pixel basis spends its numbers evenly; the cosine basis puts **what matters first**
@@ -400,12 +417,18 @@ Transform the 20 × 20 digit (400 coefficients) and rebuild it from only the K �
 
 ## The Fourier transform
 
-For an m × n image, the coefficient at horizontal frequency u and vertical frequency v:
+<div class="def"><span class="tag">Definition (the discrete Fourier transform)</span>
 
 ```text
    X_uv = Σᵢ Σⱼ x_ij · exp(−2πi (ui/m + vj/n))
    invertible, and Σ|x|² = (1/mn) Σ|X|²  (Parseval: the picture's energy is the spectrum's)
+```
 
+- x with i, j: the pixel in row i, column j of an m × n image; X with u, v: the coefficient at frequencies u (down) and v (across); the 2πi's i is √−1, not the row
+
+</div>
+
+```text
    4 × 4 stripes  x_ij = ½ + ½cos(2πi/4):   rows (1, ½, 0, ½)
    |X₀₀| = 8  (the sum of all 16 pixels)
    |X₁₀| = |X₃₀| = 4  (frequency 1, and its mirror at 4 − 1)
@@ -423,9 +446,15 @@ For an m × n image, the coefficient at horizontal frequency u and vertical freq
 
 Convolution in space is **multiplication** in frequency:
 
+<div class="thm"><span class="tag">Theorem (the convolution theorem)</span>
+
 ```text
    F{ k * x } = F{k} · F{x}           each frequency is scaled by the kernel's response there
 ```
+
+- x: the image; k: the kernel; *: convolution; F{·}: the Fourier transform
+
+</div>
 
 - a **Gaussian** blur's spectrum is a Gaussian: high frequencies fade smoothly, no ringing
 - a **box** blur's spectrum is a sinc with **negative lobes**: some frequencies are inverted, which shows as ringing and faint stripes
@@ -437,7 +466,7 @@ Convolution in space is **multiplication** in frequency:
 
 ## Two 3-tap blurs, frequency by frequency
 
-The response of a kernel at frequency ω (radians per pixel) is the factor that frequency is multiplied by:
+The response H(ω) of a kernel at frequency ω (omega, in radians per pixel) is the factor that frequency is multiplied by:
 
 ```text
    binomial [1 2 1]/4    H(ω) = ½ + ½ cos ω          box [1 1 1]/3    H(ω) = (1 + 2 cos ω)/3
@@ -456,7 +485,17 @@ The response of a kernel at frequency ω (radians per pixel) is the factor that 
 
 ## Filters: convolution
 
-Replace each pixel by a weighted sum of its neighborhood: `y_ij = Σ K_ab · x_(i+a, j+b)`. Linear and shift-invariant; **every** linear shift-invariant operation is one.
+<div class="def"><span class="tag">Definition (a convolution filter)</span>
+
+```text
+   y_ij = Σ K_ab · x_(i+a, j+b)        each pixel: a weighted sum of its neighborhood
+```
+
+- x: the image; y: the result; K: the kernel, with offsets a and b
+
+</div>
+
+Linear and shift-invariant; **every** linear shift-invariant operation is one.
 
 ```text
    Gaussian ≈ (1/16)[1 2 1; 2 4 2; 1 2 1]
@@ -468,14 +507,18 @@ Replace each pixel by a weighted sum of its neighborhood: `y_ij = Σ K_ab · x_(
    magnitude 3.96, direction 180°: the gradient points from paper toward ink
 ```
 
-<img src="../../textbook/figures/img-filters-render.png" class="media-shot" style="max-height: 150px;" alt="the Cornell render, blurred, and its Sobel edge magnitude">
+<img src="../../textbook/figures/img-filters-render.png" class="media-shot" style="max-height: 120px;" alt="the Cornell render, blurred, and its Sobel edge magnitude">
 
 
 ---
 
 ## Separable filters
 
-A 2D Gaussian is a 1D Gaussian along rows, then along columns: `G(u, v) = g(u)·g(v)`.
+<div class="def"><span class="tag">Definition (a separable kernel)</span>
+
+`G(u, v) = g(u)·g(v)`: the 2D kernel G is a 1D kernel g along rows, then along columns; a 2D Gaussian is one
+
+</div>
 
 ```text
    kernel size     full 2D (multiply-adds per pixel)     separable (rows, then columns)
@@ -509,7 +552,11 @@ A 3 × 3 box blur of an image that is **1 everywhere**, with the outside treated
 
 ## Sharpening: the unsharp mask
 
-Add back the detail a blur removes: `y = x + k·(x − blur(x))`.
+<div class="def"><span class="tag">Definition (the unsharp mask)</span>
+
+Add back the detail a blur removes: `y = x + k·(x − blur(x))`, x the image, k the strength
+
+</div>
 
 ```text
    a 1D edge            x    = (0,  0,     1,     1)
@@ -545,9 +592,15 @@ Replace each pixel by the **median** of its neighborhood instead of a weighted s
 
 ## Scale: image pyramids
 
-**Gaussian pyramid**: blur, drop every other row and column, repeat. **Laplacian pyramid**: at each level store what the next coarser level lost, `L_k = G_k − up(G_k+1)`; rebuild exactly by working back up.
+**Gaussian pyramid**: blur, drop every other row and column, repeat.
 
-<img src="../../textbook/figures/img-pyramid.png" class="media-shot" style="max-height: 190px;" alt="the render's Gaussian pyramid on top and Laplacian pyramid below">
+<div class="def"><span class="tag">Definition (the Laplacian pyramid)</span>
+
+`L_k = G_k − up(G_k+1)`: at each level k, store what the next coarser level lost; up: upsample to the finer grid; rebuild exactly by working back up
+
+</div>
+
+<img src="../../textbook/figures/img-pyramid.png" class="media-shot" style="max-height: 150px;" alt="the render's Gaussian pyramid on top and Laplacian pyramid below">
 
 ```text
    four levels of 128²:  128² + 64² + 32² + 16² = 21,760 pixels
@@ -718,9 +771,9 @@ Before the cosine transform, JPEG converts RGB to **Y** (brightness) and **Cb, C
 
 | format | method | after saving | use for |
 | ------ | ------ | ------------ | ------- |
-| PNG | prediction plus DEFLATE, exact | identical pixels | screenshots, figures, masks, normal maps |
+| PNG (Portable Network Graphics) | prediction plus DEFLATE, exact | identical pixels | screenshots, figures, masks, normal maps |
 | JPEG | color subsampling, DCT, quantization | an approximation | photographs for viewing |
-| EXR | floating point, lossless or lossy options | HDR values kept | renders, environment maps |
+| EXR (OpenEXR) | floating point, lossless or lossy options | HDR values kept | renders, environment maps |
 
 - a JPEG saved again is **quantized again**: errors accumulate across edits
 - a network trained on JPEGs learns JPEG's blocking; many training pipelines store images losslessly for that reason
@@ -730,11 +783,18 @@ Before the cosine transform, JPEG converts RGB to **Y** (brightness) and **Cb, C
 
 ## Comparing two images: PSNR and SSIM
 
+<div class="def"><span class="tag">Definition (PSNR and SSIM)</span>
+
 ```text
    PSNR = 10 log₁₀ (1 / MSE),   MSE = ‖x − y‖² / N        (values in [0, 1])
-          20 dB ⇔ RMS error 0.1 per pixel;   40 dB ⇔ 0.01
    SSIM = (2μₓμᵧ + C₁)(2σₓᵧ + C₂) / ((μₓ² + μᵧ² + C₁)(σₓ² + σᵧ² + C₂))     1 = identical
 ```
+
+- MSE: the mean squared error over the N numbers; SSIM: the structural similarity index; μ (mu): a mean; σ² (sigma squared): a variance; σₓᵧ: the covariance; C₁, C₂: small constants
+
+</div>
+
+20 dB means an RMS error of 0.1 per pixel; 40 dB, 0.01.
 
 | compared with the 3 | PSNR (dB) | SSIM |
 | ------------------- | --------- | ---- |
@@ -846,12 +906,14 @@ All 1,999,000 pairwise distances between the 2,000 digits (pixels in [−1, 1]):
 From `css551/`, with the 2,000 digits the demos load:
 
 ```js
-const nd = await import('./lib/core/diffusion-nd.js');
-const data = nd.makeDataset(bytes, labels, 400);        // pixels in [−1, 1]
-const a = data.x.subarray(0, 400), b = data.x.subarray(400, 800);
-let s = 0; for (let j = 0; j < 400; j++) s += (a[j] - b[j]) ** 2;
-const rest = { x: data.x.subarray(400), y: null, n: 1999, d: 400 };
-const near = nd.nearestIndex(a, rest);                   // brute force over 1,999
+const nd = await import('./lib/core/diffusion-nd.js');  // the course's n-D library
+const data = nd.makeDataset(bytes, labels, 400);        // 2,000 digits, pixels in [−1, 1]
+const a = data.x.subarray(0, 400);                      // digit 0: a view, no copy
+const b = data.x.subarray(400, 800);                    // digit 1
+let s = 0;                                              // the squared distance
+for (let j = 0; j < 400; j++) s += (a[j] - b[j]) ** 2;  // summed pixel by pixel
+const rest = { x: data.x.subarray(400), y: null, n: 1999, d: 400 };  // all but 0
+const near = nd.nearestIndex(a, rest);                  // brute force: an index
 ```
 
 ```text
@@ -909,10 +971,16 @@ Downsampling by 4 in each direction, by averaging 4 × 4 blocks:
 
 Every inverse problem becomes an optimization with two terms:
 
+<div class="def"><span class="tag">Definition (a regularized inverse problem)</span>
+
 ```text
    x̂ = argmin over x of   ‖A x − y‖²   +   λ · R(x)
                           fit the data     prefer likely images
 ```
+
+- y: the observation; A: the operator that made it (blur, downsample, mask); x̂: the chosen image; λ (lambda): how much the prior weighs; R: the prior's penalty
+
+</div>
 
 - R = **smoothness** (penalize gradients): stable, but every answer is soft
 - R = a **learned prior** (the thin sheet of real images): sharp, plausible answers; the diffusion lectures build one
@@ -943,6 +1011,7 @@ Every inverse problem becomes an optimization with two terms:
    a starting noise image            786,432       random numbers: enough for every open choice
 ```
 
+- CLIP (contrastive language-image pre-training): the networks lecture's model that maps a caption and a picture to the same 512 numbers
 - the same asymmetry in every inverse problem tonight: **deconvolution** cannot recover what a blur removed; **JPEG decoding** cannot recover rounded coefficients; **upsampling** cannot recover a Laplacian level
 - each is many-to-one, with the same honest answer: a **distribution** over the inputs, from which a prior over natural images picks the plausible ones
 

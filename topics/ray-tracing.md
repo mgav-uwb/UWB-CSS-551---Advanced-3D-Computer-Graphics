@@ -44,6 +44,10 @@
 
   reveal.js: FLAT; notes follow "Note:"; plain unicode math; never two "_" on one
   markdown line outside a code fence. Paths relative to the lecture page.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every line of the
+  Whitted pseudo-code commented; symbols defined on every formula slide (pixel and screen coordinates, the sphere, the
+  triangle's helpers, the slabs, Snell's angles); Greek letters named at first use; the refraction sign convention named;
+  formula cards (rule 7): the camera ray, a ray meets a sphere, Moller-Trumbore, reflection and refraction.
 -->
 
 ### Ray tracing
@@ -71,11 +75,17 @@ Appel cast rays for visibility and shadows in 1968; Whitted made the hit point a
 
 ## The ray through a pixel
 
-A ray: `r(t) = o + t·d`, `t ≥ 0`. From the viewing topic's camera (eye e, basis u right, v up, w backward, vertical field of view φ, S × S pixels):
+A ray: `r(t) = o + t·d`, `t ≥ 0`: origin o, direction d. The camera's ray through a pixel:
 
+<div class="def"><span class="tag">Definition (the camera ray)</span>
 <div class="tex" role="img" aria-label="sx = 2(px + ½)/S − 1,  sy = 1 − 2(py + ½)/S,  d = normalize(sx·tan(φ/2)·u + sy·tan(φ/2)·v − w),  o = e">
 \[ s_x = \frac{2(p_x + \frac12)}{S} - 1, \quad s_y = 1 - \frac{2(p_y + \frac12)}{S} \qquad \mathbf o = \mathbf e \]
 \[ \mathbf d = \operatorname{normalize}\big(s_x \tan\tfrac{\varphi}{2}\, \mathbf u + s_y \tan\tfrac{\varphi}{2}\, \mathbf v - \mathbf w\big) \]
+</div>
+
+- the viewing topic's camera: eye e; basis u right, v up, w backward; vertical field of view φ (phi); S × S pixels
+- (px, py): the pixel's column and row from the top left; (sx, sy): its center on the screen, from −1 to 1
+
 </div>
 
 HW6's camera: e = (3, 3, 6), φ = 28°, S = 150, tan 14° = 0.2493.
@@ -93,10 +103,14 @@ The projection matrix run **backward**: a pixel to the line of points that proje
 
 ## Ray against a sphere
 
-Substitute the ray into `|p − c|² = r²`. With `m = o − c` and unit d:
-
+<div class="thm"><span class="tag">Theorem (a ray meets a sphere)</span>
 <div class="tex" role="img" aria-label="t² + 2 b t + c' = 0,  b = m·d,  c' = m·m − r²,  t = −b ± √(b² − c')">
 \[ t^2 + 2bt + c' = 0, \quad b = \mathbf m \cdot \mathbf d, \quad c' = \mathbf m \cdot \mathbf m - r^2, \quad t = -b \pm \sqrt{b^2 - c'} \]
+</div>
+
+- the sphere: every point p at distance r (the radius) from the center c, `|p − c|² = r²`; substitute the ray `o + t d`, d of unit length
+- m = o − c: the ray's origin seen from the center; b² − c' < 0: no real root, a miss
+
 </div>
 
 ```text
@@ -132,11 +146,19 @@ Take the smallest **positive** root, and flip the normal when `d · n > 0`. Ever
 
 Solve `o + t d = A + u e1 + v e2` for t, u, v at once (Cramer's rule):
 
+<div class="def"><span class="tag">Definition (Möller–Trumbore)</span>
+
 ```text
-   e1 = B − A,  e2 = C − A,  s = o − A,  p = d × e2,  q = s × e1
+   helpers     s = o − A,   p = d × e2,   q = s × e1
    det = e1·p     u = s·p / det     v = d·q / det     t = e2·q / det
    hit when u ≥ 0, v ≥ 0, u + v ≤ 1, t > 0;   det = 0: the ray is parallel
+```
 
+- corners A, B, C; edges e1 = B − A and e2 = C − A; u and v: how far the hit lies along each edge
+
+</div>
+
+```text
    A = (0,0,0)  B = (2,0,0)  C = (0,2,0);   o = (0.5, 0.5, 1),  d = (0, 0, −1)
    p = (2, 0, 0)   det = 4   u = 0.25   q = (0, 2, −1)   v = 0.25   t = 1
    hit (0.5, 0.5, 0),  barycentric (1 − u − v, u, v) = (0.5, 0.25, 0.25)
@@ -149,7 +171,7 @@ From (1.5, 1.5, 1): u = v = 0.75, u + v = 1.5 > 1, **outside**. The weights are 
 
 ## Ray against a box: three slabs
 
-An axis-aligned box is three slabs. Per axis, the ray is inside for `t ∈ [(x0 − ox)/dx, (x1 − ox)/dx]` (sorted); the box is hit when the three intervals **overlap**.
+An axis-aligned box is three slabs. The x slab runs from x0 to x1; the ray's x components are ox and dx. The ray is inside the slab for `t ∈ [(x0 − ox)/dx, (x1 − ox)/dx]` (sorted), and the same for y and z; the box is hit when the three intervals **overlap**.
 
 ```text
    box [0,1]³,   o = (−1, 0.5, 0.5),   d = (0.981, 0.196, 0)
@@ -168,16 +190,21 @@ Enter at the **largest** lower bound, leave at the **smallest** upper bound. Thi
 
 A **shadow ray** runs from a hit point to a light: blocked by anything **between**, the point is in **shadow**; unblocked, it is **lit**.
 
-<img src="../../textbook/figures/rtl-whitted-shadow.svg" class="media-shot" style="max-height: 280px;" alt="A side view drawn to scale: a gray mirror circle and a blue glass circle resting on a floor, a light above, the eye at the upper left. Two black primary rays. The first hits the mirror where the light is behind the surface (an open dot: unlit, no shadow ray), reflects to the floor, and that floor point's dashed gray shadow ray toward the light is stopped by the mirror, marked with a red cross: in shadow. The second hits the glass from the front, and its dashed orange shadow ray reaches the light: lit. It reflects up and out, refracts through the glass and out to the floor, where its shadow ray reaches the light; the two hit points inside the glass have shadow rays blocked by the glass. Six hit points, twelve segments: 2 primary, 3 reflected, 2 refracted, 5 shadow rays (3 blocked, 2 lit).">
+<img src="../../textbook/figures/rtl-whitted-shadow.svg" class="media-shot" style="max-height: 185px;" alt="A side view drawn to scale: a gray mirror circle and a blue glass circle resting on a floor, a light above, the eye at the upper left. Two black primary rays. The first hits the mirror where the light is behind the surface (an open dot: unlit, no shadow ray), reflects to the floor, and that floor point's dashed gray shadow ray toward the light is stopped by the mirror, marked with a red cross: in shadow. The second hits the glass from the front, and its dashed orange shadow ray reaches the light: lit. It reflects up and out, refracts through the glass and out to the floor, where its shadow ray reaches the light; the two hit points inside the glass have shadow rays blocked by the glass. Six hit points, twelve segments: 2 primary, 3 reflected, 2 refracted, 5 shadow rays (3 blocked, 2 lit).">
 
 ```text
-   shade(ray, depth):
-      hit = nearest intersection;  if none: return background
-      color = ambient
-      for each light:  if N·L > 0 and its shadow ray hits nothing:  color += diffuse + specular
-      if mirror and depth < max:  color += kr · shade(reflected ray, depth + 1)
-      if glass  and depth < max:  color += F · shade(reflected) + (1 − F) · shade(refracted)
-      return color
+   shade(ray, depth):                          # the color seen along one ray
+      hit = nearest intersection               # the closest object the ray meets
+      if none: return background               # the ray escaped the scene
+      color = ambient                          # the constant stand-in for bounced light
+      for each light:                          # direct light, one shadow ray each
+         if N·L > 0 and shadow ray clear:      #   facing the light, nothing in between
+            color += diffuse + specular        #   the local model's two terms
+      if mirror and depth < max:               # a mirror: follow the reflection
+         color += kr · shade(reflected ray, depth + 1)          # kr: its reflectance
+      if glass and depth < max:                # glass: reflect and refract
+         color += F · shade(reflected) + (1 − F) · shade(refracted)   # F: Fresnel
+      return color                             # the sum, for this ray
 ```
 
 One recursion; the image is a **tree of rays** per pixel.
@@ -187,11 +214,20 @@ One recursion; the image is a **tree of rays** per pixel.
 
 ## Reflection, refraction, Fresnel
 
-```text
-   reflect:   r = d − 2 (d·n) n                          (the illumination topic's R, sign of L reversed)
-   refract:   n1 sin θ1 = n2 sin θ2                       (Snell)
-              t = η d + (η cos θ1 − √(1 − η²(1 − cos² θ1))) n,    η = n1/n2;   √ of a negative: total internal reflection
+<div class="def"><span class="tag">Definition (reflection and refraction)</span>
 
+```text
+   reflect:   r = d − 2 (d·n) n                 (the illumination topic's R, sign of L reversed)
+   refract:   n1 sin θ1 = n2 sin θ2             (Snell)
+              t = η d + (η cos θ1 − √(1 − η²(1 − cos² θ1))) n      √ of a negative: total internal reflection
+```
+
+- d: the unit direction **toward** the surface; n: the unit normal on the ray's side; n1, n2: the refractive indices before and after
+- θ1, θ2 (theta): the angles from the normal; η (eta) = n1/n2
+
+</div>
+
+```text
    air → glass (n = 1.5):   30° → 19.47°      60° → 35.26°
    glass → air:  critical angle arcsin(1/1.5) = 41.81°; beyond it the ray stays inside
 
@@ -199,7 +235,8 @@ One recursion; the image is a **tree of rays** per pixel.
       0°  0.04     45°  0.042     60°  0.07     80°  0.41     89°  0.92
 ```
 
-A window is nearly invisible face-on and a **mirror** at a grazing angle. Whitted weights the reflected ray by F and the refracted ray by 1 − F.
+- F: the fraction reflected; F0: its value head-on. A window is nearly invisible face-on and a **mirror** at a grazing angle
+- Whitted weights the reflected ray by F and the refracted ray by 1 − F
 
 
 ---
@@ -241,7 +278,8 @@ A floor point `p = (2, 0, 0)`, a point light at `(2, 4, 0)`. Shadow ray `o = p`,
    blocker r = 1 at (2, 5.5, 0):    hits at t = 1.125 and 1.625   beyond t = 1:    lit
 ```
 
-A shadow ray asks "**anything** in `(ε, 1)`?", not "what is nearest?": it stops at the first hit and never shades it. An object behind the light must not count.
+- a shadow ray asks "**anything** in `(ε, 1)`?", with ε (epsilon) a tiny offset, not "what is nearest?"
+- it stops at the first hit and never shades it; an object behind the light (t > 1) must not count
 
 
 ---
@@ -320,3 +358,4 @@ All are the rendering equation's integral over the **whole hemisphere**, which W
 | data structure | none needed (streams triangles) | a BVH, rebuilt when things move |
 
 Games in 2026 do **both**: rasterize what the camera sees, trace rays for shadows, reflections and indirect light.
+

@@ -16,6 +16,9 @@
            letters should get the pronounciation in parens when first introduced").
   ATTENTION WORKED 2026-11-19 (Marcel: "i think we should stay conceptual with attention", then "proceed"): "Attention,
            worked: three tokens" moved here from the core, after "Attention, in code".
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7): the PyTorch step and the attention code
+  commented line by line (attention as plain loops, 16 lines, the worked example moved to a bullet); formula cards: the
+  skip path, the time code, the variational autoencoder, cosine and distance. No slides added.
 -->
 
 ### Supplement: neural networks, further
@@ -181,13 +184,16 @@ a bug (the 2 dropped)  0.313237          off by a factor of two: the check catch
 ## The same step, in PyTorch
 
 ```python
-import torch
-net = torch.nn.Sequential(torch.nn.Linear(1, 2), torch.nn.Tanh(), torch.nn.Linear(2, 1))
-opt = torch.optim.SGD(net.parameters(), lr=0.1)
-
-x, y = torch.tensor([[0.4]]), torch.tensor([[0.3]])
+import torch                          # the PyTorch library
+net = torch.nn.Sequential(            # layers applied in order:
+    torch.nn.Linear(1, 2),            #   1 input to 2 hidden units: W1 x + b1
+    torch.nn.Tanh(),                  #   the squash
+    torch.nn.Linear(2, 1))            #   2 hidden units to 1 output
+opt = torch.optim.SGD(net.parameters(), lr=0.1)   # plain descent, eta = 0.1
+x = torch.tensor([[0.4]])             # the input, a 1 x 1 tensor
+y = torch.tensor([[0.3]])             # the target
 loss = ((net(x) - y) ** 2).mean()     # forward: records the computation graph
-opt.zero_grad()
+opt.zero_grad()                       # clear the previous step's gradients
 loss.backward()                       # backward: fills .grad of every parameter
 opt.step()                            # update: p -= lr * p.grad
 ```
@@ -284,8 +290,13 @@ n = 4096:   std 0.0221">
 
 A **residual (skip) connection** adds a layer's input to its output (He et al. 2015, arXiv:1512.03385):
 
+<div class="thm"><span class="tag">Theorem (the skip path)</span>
 <div class="tex" style="font-size:0.8em" role="img" aria-label="y = x + F(x)          ∂y/∂x = 1 + F′(x)          the gradient always has the &quot;1&quot; path">
 \[ y = x + F(x) \qquad \frac{\partial y}{\partial x} = 1 + F'(x) \qquad \text{the gradient always has the “1” path} \]
+</div>
+
+- x: the layer's input; F: the layer; y: its output with the skip added
+
 </div>
 
 - normalization keeps every layer's inputs in the range where its slopes are healthy
@@ -440,20 +451,25 @@ Each 3 × 3 layer lets an output see one more pixel in every direction:
 ## Attention, in code
 
 ```js
-// X: n tokens of dimension d (rows). Wq, Wk, Wv: d × d.
+// X: n tokens, one per row, of length d; Wq, Wk, Wv: d × d
 function attention(X, Wq, Wk, Wv) {
-  const Q = matmul(X, Wq), K = matmul(X, Wk), V = matmul(X, Wv);
-  const d = Q[0].length;
-  return Q.map((q) => {
-    const s = K.map((k) => dot(q, k) / Math.sqrt(d));        // n scores
-    const m = Math.max(...s);                                 // the softmax guard
-    const e = s.map((v) => Math.exp(v - m)), Z = e.reduce((a, b) => a + b, 0);
-    return V[0].map((_, j) => e.reduce((acc, w, i) => acc + (w / Z) * V[i][j], 0));
-  });
+  const Q = matmul(X, Wq), K = matmul(X, Wk), V = matmul(X, Wv); // rows q, k, v
+  const n = X.length, d = Q[0].length;  // token count, vector length
+  const Y = [];                         // the outputs, one row per token
+  for (let i = 0; i < n; i++) {         // token i asks:
+    const s = [];                       // its n scores
+    for (let j = 0; j < n; j++) s.push(dot(Q[i], K[j]) / Math.sqrt(d));
+    const w = softmax(s);               // weights α: largest score subtracted first
+    const y = new Array(d).fill(0);     // output i, a weighted sum of the values
+    for (let j = 0; j < n; j++)         // every token j contributes
+      for (let c = 0; c < d; c++) y[c] += w[j] * V[j][c];   // its value, weighted
+    Y.push(y);                          // keep output i
+  }
+  return Y;                             // n outputs of length d
 }
-// the worked example: X = [[1,0],[0,1],[1,1]], Wq = Wk = I, Wv = [[0.5,1],[1,0.5]]
-// → token 3: (1.128, 1.128);  token 1: (1.000, 1.102)
 ```
+
+- the scores line computes `q_i · k_j / √d` for every j; X = [[1,0],[0,1],[1,1]], Wq = Wk = I, Wv = [[0.5,1],[1,0.5]] gives token 3 (1.128, 1.128) and token 1 (1.000, 1.102)
 
 
 ---
@@ -476,6 +492,7 @@ The core's attention formula on three tokens in 2D, with weights `$\alpha_{ij}$`
 
 The diffusion denoiser must know **how much noise** it is looking at. It receives `$t$` as a 64-number code of sines and cosines at 32 frequencies:
 
+<div class="def"><span class="tag">Definition (the time code)</span>
 <div class="tex" style="font-size:0.8em" role="img" aria-label="angle_i = t · 1000 · 10000^(−i/32)
 code    = (sin angle_0 … sin angle_31, cos angle_0 … cos angle_31)">
 \[
@@ -484,6 +501,10 @@ code    = (sin angle_0 … sin angle_31, cos angle_0 … cos angle_31)">
 \text{code} &= (\sin \text{angle}_0 \ldots \sin \text{angle}_{31},\ \cos \text{angle}_0 \ldots \cos \text{angle}_{31})
 \end{aligned}
 \]
+</div>
+
+- t: the noise level in [0, 1]; i: the frequency's index, 0 (fast) to 31 (slow)
+
 </div>
 
 | (sin, cos) | `$i = 0$` (fast) | `$i = 16$` | `$i = 31$` (slow) |
@@ -499,7 +520,13 @@ code    = (sin angle_0 … sin angle_31, cos angle_0 … cos angle_31)">
 
 ## On unit vectors, cosine and distance agree
 
-For normalized `$u$`, `$v$`: `$\lVert u - v \rVert^2 = 2 - 2 \cos(u, v)$`, so ranking by distance and ranking by cosine give **the same** nearest neighbors.
+<div class="thm"><span class="tag">Theorem (cosine and distance)</span>
+
+For unit vectors `$u$`, `$v$`: `$\lVert u - v \rVert^2 = 2 - 2 \cos(u, v)$`
+
+</div>
+
+So ranking by distance and ranking by cosine give **the same** nearest neighbors.
 
 | `$\cos(u, v)$` | `$\lVert u - v \rVert^2$` | `$\lVert u - v \rVert$` |
 | --- | --- | --- |
@@ -548,8 +575,9 @@ e₃ − e₅ + e₈   nearest class other than the operands: 9 (cos 0.24);   am
 
 ## Variational autoencoders
 
-A plain autoencoder's codes land wherever training puts them, with gaps between; decoding a random code gives garbage. A **VAE** (variational autoencoder; Kingma & Welling 2013, arXiv:1312.6114) fixes the layout:
+A plain autoencoder's codes leave gaps, and a random code decodes to garbage. A **VAE** (variational autoencoder; Kingma & Welling 2013, arXiv:1312.6114) fixes the layout:
 
+<div class="def"><span class="tag">Definition (the variational autoencoder)</span>
 <div class="tex" style="font-size:0.72em" role="img" aria-label="encoder outputs a mean μ and a spread σ;  code z = μ + σ ⊙ ε,  ε ~ N(0, I)
 loss = reconstruction error + KL( N(μ, σ²) ‖ N(0, I) )     pulls codes toward N(0, I)">
 \[
@@ -560,7 +588,10 @@ loss = reconstruction error + KL( N(μ, σ²) ‖ N(0, I) )     pulls codes towa
 \]
 </div>
 
-- `$\mu$` (mu) is the mean, `$\sigma$` (sigma) the spread, `$\varepsilon$` (epsilon) the noise
+- `$\mu$` (mu) is the mean, `$\sigma$` (sigma) the spread, `$\varepsilon$` (epsilon) the noise; ⊙: multiply entry by entry; N(0, I): the standard Gaussian
+
+</div>
+
 - KL, the **Kullback–Leibler divergence**, measures how far the codes spread from `$\mathcal{N}(0, I)$`; with it the code space becomes **dense**: every point near the origin decodes to something plausible
 - Stable Diffusion's autoencoder is KL-regularized in this way (lightly), so its 64 × 64 × 4 latents are well behaved for diffusion
 - alone, VAE samples are **blurry**: squared error hedges toward the average
@@ -633,3 +664,4 @@ softmax at τ = 1:      (0.351, 0.328, 0.321)        nearly uniform">
 | 2015 | He et al., arXiv:1502.01852 | He initialization for rectifiers |
 | 2015 | Ronneberger, Fischer & Brox, MICCAI | the U-Net |
 | 2016 | Ba, Kiros & Hinton, arXiv:1607.06450 | layer normalization |
+

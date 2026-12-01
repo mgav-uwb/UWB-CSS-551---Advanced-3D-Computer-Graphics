@@ -15,6 +15,9 @@
   reveal.js: FLAT; notes follow "Note:" and stay plain text; display formulas are MathJax blocks
   (lib/deck-math.js; TeX inside, the ASCII form as aria-label); inline math is a code span `$...$`;
   never two "_" on one markdown line outside a code fence or code span.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): both code tabs and the skinning shader commented line
+  by line; the two-link angles defined; formula cards (rule 7): the cubic Hermite piece (its worked numbers split into
+  their own block), linear blend skinning. No slides added.
 -->
 
 ### Supplement: animation, further
@@ -72,17 +75,28 @@ m_0 = \tfrac12 (K_1 - p_{-1}) = (2.2,\ 1.4,\ {-0.6}) \qquad m_1 = \tfrac12 (K_2 
 
 ## Worked: the spline at t = 0.35
 
+<div class="def"><span class="tag">Definition (the cubic Hermite piece)</span>
+<div class="tex" style="font-size:0.66em" role="img" aria-label="Hermite weights:  h00 = 2s³ − 3s² + 1   h10 = s³ − 2s² + s   h01 = −2s³ + 3s²   h11 = s³ − s²
+c(s) = h00·K0 + h10·m0 + h01·K1 + h11·m1">
+\[
+\begin{gathered}
+h_{00} = 2s^3 - 3s^2 + 1 \quad h_{10} = s^3 - 2s^2 + s \quad h_{01} = -2s^3 + 3s^2 \quad h_{11} = s^3 - s^2 \\[2pt]
+c(s) = h_{00}\,K_0 + h_{10}\,m_0 + h_{01}\,K_1 + h_{11}\,m_1
+\end{gathered}
+\]
+</div>
+
+- s: the local parameter on the piece, 0 at K0 and 1 at K1; m0, m1: the tangents at its ends; h: the four Hermite weights
+
+</div>
+
 Local parameter `$s = 0.7$` on the first piece:
 
-<div class="tex" style="font-size:0.66em" role="img" aria-label="Hermite weights:  h00 = 2s³ − 3s² + 1   h10 = s³ − 2s² + s   h01 = −2s³ + 3s²   h11 = s³ − s²
-c(s) = h00·K0 + h10·m0 + h01·K1 + h11·m1
-h00 = 0.216    h10 = 0.063    h01 = 0.784    h11 = −0.147
+<div class="tex" style="font-size:0.66em" role="img" aria-label="h00 = 0.216    h10 = 0.063    h01 = 0.784    h11 = −0.147
 c = 0.216 K0 + 0.063 m0 + 0.784 K1 − 0.147 m1 = (−0.66, 1.671, −0.508)
 linear, same t:                                 (−0.66, 1.48,  −0.42)">
 \[
 \begin{gathered}
-h_{00} = 2s^3 - 3s^2 + 1 \quad h_{10} = s^3 - 2s^2 + s \quad h_{01} = -2s^3 + 3s^2 \quad h_{11} = s^3 - s^2 \\[2pt]
-c(s) = h_{00}\,K_0 + h_{10}\,m_0 + h_{01}\,K_1 + h_{11}\,m_1 \\[8pt]
 h_{00} = 0.216 \qquad h_{10} = 0.063 \qquad h_{01} = 0.784 \qquad h_{11} = -0.147 \\[8pt]
 \begin{aligned}
 c &= 0.216\,K_0 + 0.063\,m_0 + 0.784\,K_1 - 0.147\,m_1 = (-0.66,\ 1.671,\ {-0.508}) \\
@@ -206,17 +220,21 @@ s = 3 \cdot 0.1225 - 2 \cdot 0.042875 = 0.3675 - 0.08575 = 0.282 \\[8pt]
 <div class="code-tabs">
 
 ```csharp
-float s = Mathf.SmoothStep(0f, 1f, 0.35f);                         // 0.28175
-var curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);               // flat tangents
-float s2 = curve.Evaluate(0.35f);                                   // 0.28175
-transform.rotation = Quaternion.Slerp(qa, qb, s);                   // eased slerp
+// Unity: ease the time t = 0.35, then blend two rotations qa and qb
+float s = Mathf.SmoothStep(0f, 1f, 0.35f);             // eased progress: 0.28175
+var curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);  // a curve (0,0) to (1,1), flat tangents
+float s2 = curve.Evaluate(0.35f);                       // its value at 0.35: 0.28175 again
+transform.rotation = Quaternion.Slerp(qa, qb, s);       // the set turns the object at once
 ```
 
 ```javascript
-const s = THREE.MathUtils.smoothstep(0.35, 0, 1);                   // 0.28175
-const track = new THREE.VectorKeyframeTrack('.position', [0, 0.5, 1],
-  [-2.2, 0.5, 0,  0, 1.9, -0.6,  2.2, 0.7, 0]);                     // linear by default
-mesh.quaternion.slerpQuaternions(qa, qb, s);
+// WebGL (three.js): ease the time t = 0.35, then blend two rotations qa and qb
+const s = THREE.MathUtils.smoothstep(0.35, 0, 1);      // eased progress: 0.28175
+const track = new THREE.VectorKeyframeTrack(           // a keyed channel:
+  '.position',                                         //   the property it drives
+  [0, 0.5, 1],                                         //   the key times
+  [-2.2, 0.5, 0, 0, 1.9, -0.6, 2.2, 0.7, 0]);          //   x, y, z per key; linear
+mesh.quaternion.slerpQuaternions(qa, qb, s);           // sets mesh.quaternion, s of the way
 ```
 
 </div>
@@ -354,7 +372,7 @@ t = 0.5\text{:} \quad \operatorname{slerp} &= (0,\ 0.259,\ 0,\ 0.966), \quad 30^
 
 ## Worked: two-link inverse kinematics
 
-Links `$l_1 = 1$`, `$l_2 = 0.8$`; target `$(1.2, 0.9)$`, distance `$d = 1.5$`:
+Links `$l_1 = 1$`, `$l_2 = 0.8$`; target `$(1.2, 0.9)$`, distance `$d = 1.5$`; θ1 (theta-1): the shoulder's angle from the x axis, θ2: the elbow's turn from the first link:
 
 <div class="tex" style="font-size:0.74em" role="img" aria-label="law of cosines at the elbow:  cos θ2 = (d² − l1² − l2²) / (2 l1 l2) = (2.25 − 1 − 0.64) / 1.6 = 0.3812
                               θ2 = 67.6°
@@ -399,15 +417,18 @@ Solvers pick a branch (a pole vector for knees and elbows) and **clamp** unreach
 
 ## Linear blend skinning, the formula
 
+<div class="def"><span class="tag">Definition (linear blend skinning)</span>
 <div class="tex" role="img" aria-label="v' = Σ wᵢ · Wᵢ · Bᵢ⁻¹ · v, over bones i, with Σ wᵢ = 1">
 \[
 v' = \sum_i w_i\, W_i\, B_i^{-1}\, v, \qquad \sum_i w_i = 1
 \]
 </div>
 
-- `$B_i$`: bone `$i$`'s world matrix in the bind pose (when the mesh was attached)
-- `$W_i$`: bone `$i$`'s world matrix now
+- v: the vertex in the rest pose; v': posed; `$w_i$`: bone `$i$`'s weight; Σ (capital sigma): the sum over the bones
+- `$B_i$`: bone `$i$`'s world matrix in the bind pose (when the mesh was attached); `$W_i$`: its world matrix now
 - `$B_i^{-1}$` takes the vertex into bone `$i$`'s frame; `$W_i$` carries it back out, posed
+
+</div>
 
 Games cap influences at **4 bones per vertex** (glTF stores `JOINTS_0` and `WEIGHTS_0` as four each).
 
@@ -459,10 +480,11 @@ Linear blending of rotations is the matrix-lerp failure again. **Dual quaternion
 ## Real code: skinning in the vertex shader
 
 ```glsl
-// vertex shader: four bone indices and weights per vertex
-mat4 skin = w.x * bones[int(j.x)] + w.y * bones[int(j.y)]
-          + w.z * bones[int(j.z)] + w.w * bones[int(j.w)];   // bones[i] = W_i * inverse(B_i)
-gl_Position = proj * view * skin * vec4(position, 1.0);
+// vertex shader: j holds four bone indices, w their four weights;
+// bones[i] = W_i * inverse(B_i), bone i's posed matrix after its bind inverse
+mat4 skin = w.x * bones[int(j.x)] + w.y * bones[int(j.y)]  // the weighted sum
+          + w.z * bones[int(j.z)] + w.w * bones[int(j.w)]; //   of four matrices
+gl_Position = proj * view * skin * vec4(position, 1.0);     // skin, view, project
 ```
 
 | | Unity | three.js |
@@ -515,3 +537,4 @@ one knee: 20° in the walk, 60° in the run (same axis):
 
 - the clips share a **phase**, so the feet of the walk and the run land together
 - transitions cross-fade the same way, with a weight that ramps over a fraction of a second
+

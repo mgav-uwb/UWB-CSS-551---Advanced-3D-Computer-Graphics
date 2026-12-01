@@ -44,6 +44,8 @@
   block typeset by MathJax (lib/deck-math.js; TeX inside, the ASCII form as aria-label, no blank line
   inside); inline math is a code span written `$...$`. Code identifiers stay plain code spans. Never
   two "_" on one markdown line outside a code fence or code span; paths relative to the lecture page.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): compound bullets split
+  (the matrix blend, the Euler unwrap, skinning's weights and GPU). No formulas to card; no slides added.
 -->
 
 ### Animation: a survey of methods
@@ -132,7 +134,8 @@
 
 ## Blend the parts, never the matrix
 
-- average "no turn" and "a quarter turn" as matrices, entry by entry: the object **shrinks to 71&nbsp;%** in each direction; average across a half turn and it **vanishes**
+- average "no turn" and "a quarter turn" as matrices, entry by entry: the object **shrinks to 71&nbsp;%** in each direction
+- average across a half turn and it **vanishes**
 - an average of rotation matrices is not a rotation
 - so animation stores **translation, rotation and scale** separately and blends each by its own rule: positions and scales along straight lines, rotations along the sphere
 - the matrix is rebuilt from the blended parts every frame; a camera blends its position and its orientation, then rebuilds its view
@@ -144,7 +147,8 @@
 
 - **slerp** turns at a constant speed along the shortest arc: at blend parameter `$u$` it has turned `$u$` times the whole angle; a quarter of the way through a 120° turn, 30°
 - **Euler angle** keys are plain numbers: yaw keys at 350° and 10° are 20° apart, but a straight line between the numbers spins **340° the long way**
-- **quaternion** keys take the 20° arc after the sign check from the rotation topic; exporters also **unwrap** Euler channels (350 to 370)
+- **quaternion** keys take the 20° arc after the sign check from the rotation topic
+- exporters also **unwrap** Euler channels (350 to 370)
 - games often use a normalized straight-line blend between dense keys: the difference is invisible over a few degrees
 
 
@@ -270,7 +274,8 @@ The question: if each joint turned a little, which way would the end effector mo
 - a character is **one** mesh, modeled once in a rest pose with the skeleton inside it
 - each bone carries a vertex **rigidly**, as if glued to that bone alone: one candidate position per bone
 - **linear blend skinning**: the vertex goes to the **weighted average** of its candidates; near a joint the weights are shared, far from it one bone owns the vertex
-- artists **paint** the weights; games allow up to 4 bones per vertex; the GPU (graphics processing unit) does the averaging
+- artists **paint** the weights; games allow up to 4 bones per vertex
+- the GPU (graphics processing unit) does the averaging, in the vertex shader
 
 </div><div style="flex:1 1 48%;">
 <img src="../../textbook/figures/anim-skinning.svg" alt="a bent limb whose vertices near the joint follow a blend of the two bones' transforms; at 90 degrees the strip thins at the joint, at 180 degrees it collapses" style="width:100%; max-height:430px;">
@@ -307,3 +312,4 @@ The question: if each joint turned a little, which way would the end effector mo
 - **motion capture**: cameras track markers on a performer at 120 frames a second or more, solved into joint angles: realistic motion in minutes, then days of cleanup
 - **retargeting**: copy the performer's joint **rotations** onto a character of another size; the feet then slide, and IK pins them back down
 - **blend trees**: a game mixes a walk clip and a run clip by the character's speed, joint by joint with slerp, then IK puts the feet on the ground
+

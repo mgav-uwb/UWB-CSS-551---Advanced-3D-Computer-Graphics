@@ -20,8 +20,8 @@ Out **tonight**, due **Wednesday December 2, 11:59 PM**. Parts 1 and 2, the grad
 ```
 
 - `dct2`: tonight's orthonormal cosine transform, 20 points instead of 8, along every row, then every column
-- PSNR = 10 log₁₀(1 / MSE): the digit table's RMS errors at 25 and 64 coefficients, 0.31 and 0.15, on a log scale
-- no DCT or FFT routine in the submission (`np.fft`, `scipy`); one may **check** yours
+- PSNR (peak signal-to-noise ratio) = 10 log₁₀(1 / MSE), MSE the mean squared error: the digit table's RMS (root mean square) errors at 25 and 64 coefficients, 0.31 and 0.15, on a log scale
+- no DCT (discrete cosine transform) or FFT (fast Fourier transform) routine in the submission (`np.fft`, `scipy`); one may **check** yours
 
 The specification, skeletons and the run-and-compare rubric: [HW7](../../homework/hw07/index.html)
 
@@ -36,3 +36,4 @@ The specification, skeletons and the run-and-compare rubric: [HW7](../../homewor
 - **Read:** [The Space of Images](../../textbook/image-space.html), all sections
 - **Due:** HW6, tomorrow, Wednesday November 25, 11:59 PM. **Out:** HW7, due Wednesday December 2, 11:59 PM
 - No quiz this week. **Quiz 7**, on Canvas: Thursday December 3, 8 PM to Sunday December 6; Lectures 15 to 17, HW6 and HW7
+

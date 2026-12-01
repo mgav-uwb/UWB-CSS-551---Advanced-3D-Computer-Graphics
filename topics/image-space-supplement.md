@@ -8,6 +8,8 @@
            in node (¼, 30°, ¼ − 1/(4n²)).
   reveal.js: FLAT; notes follow "Note:" and stay plain text; never two "_" on one markdown line outside a code
   fence.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7): a formula card for the inner product of two
+  images, its worked distance split off below it. No slides added.
 -->
 
 ### Supplement: the space of images, further
@@ -21,8 +23,17 @@
 
 f = mid-gray (½, ½, ½); g = the ramp (u, u, u). With integrals in place of sums over pixels:
 
+<div class="def"><span class="tag">Definition (the inner product of two images)</span>
+
 ```text
    ⟨f, g⟩ = ∫∫ f(u,v)·g(u,v) du dv            the dot product, summed over the whole square
+```
+
+- f, g: two images as functions on the unit square, a color at each point (u, v); ‖f‖ = √⟨f, f⟩: the length
+
+</div>
+
+```text
    ‖f − g‖² = ∫₀¹∫₀¹ 3 (½ − u)² du dv = 3 ∫₀¹ (¼ − u + u²) du = 3 (¼ − ½ + ⅓) = 3 · 1/12 = ¼
    ‖f − g‖ = ½         ⟨f, g⟩ = ¾,  ‖f‖ = √3/2,  ‖g‖ = 1   ⇒   cos θ = √3/2,  θ = 30°
 
@@ -71,3 +82,4 @@ Turk and Pentland (1991) ran PCA on aligned face photographs:
 - recognition becomes **nearest neighbor** among those short coordinate vectors
 
 It worked on aligned, frontal, evenly lit faces and failed under changes of pose and light: a **linear** subspace cannot follow a **curved** sheet. Learned embeddings replaced it.
+

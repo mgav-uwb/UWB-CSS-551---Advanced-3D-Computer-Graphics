@@ -111,6 +111,9 @@
   backtick names with underscores. No <small> on math. Demo embeds live on
   demo-full slides (a short ## title + the embed div + its viz-fallback pre).
   Paths are relative to the lecture page (lectures/LNN-slug/index.html).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7): symbols defined inside formula cards
+  (gradient descent, backpropagation, momentum, Adam, softmax and cross-entropy, a convolutional layer, attention, the
+  contrastive loss); the batch-size bullet split; GPU spelled out. No slides added.
 -->
 
 ### Neural networks and embeddings
@@ -193,6 +196,7 @@ A composition of linear maps is linear, so without the squash a network of any d
 
 Given examples `$(x_i, y_i)$`, define a **loss** and move every weight a little **downhill**:
 
+<div class="def"><span class="tag">Definition (gradient descent)</span>
 <div class="tex" role="img" aria-label="L(θ) = (1/N) Σᵢ ( f_θ(xᵢ) − yᵢ )²              mean squared error
 θ  ←  θ − η ∇L(θ)                              η: the learning rate">
 \[
@@ -203,8 +207,11 @@ L(\theta) &= \tfrac{1}{N} \textstyle\sum_i \big( f_\theta(x_i) - y_i \big)^2 &&\
 \]
 </div>
 
-- `$\nabla L$` (nabla L, the gradient) is the direction in weight space that **increases** the loss fastest; step the other way
+- θ (theta): all the weights; N: the number of examples; `$\nabla L$` (nabla L, the gradient): the direction in weight space that **increases** the loss fastest; step the other way
 - `$\eta$` (eta) sets the step length; too large a step diverges (the pitfall, a few slides on)
+
+</div>
+
 - the gradient comes from the **chain rule**, organized as one backward sweep: **backpropagation** (Rumelhart, Hinton & Williams, *Nature* 323, 1986)
 
 
@@ -280,8 +287,9 @@ forward again:        f = 0.4814,  loss 0.0329   (was 0.0981)">
 
 ## Backpropagation through layers
 
-One rule, applied once per layer from the top down. With `$\delta^{(k)} = \partial L / \partial z^{(k)}$` at layer `$k$` and `$\sigma$` the layer's activation, the error from above is pulled back through `$W^T$` and multiplied by the slope:
+One rule, applied once per layer from the top down: the error from above is pulled back through `$W^T$` and multiplied by the slope.
 
+<div class="def"><span class="tag">Definition (backpropagation, one layer)</span>
 <div class="tex" style="font-size:0.76em" role="img" aria-label="δ⁽ᵏ⁾ = ( W⁽ᵏ⁺¹⁾ᵀ δ⁽ᵏ⁺¹⁾ ) ⊙ σ′(z⁽ᵏ⁾)     error from above, through Wᵀ, times the slope
 ∂L/∂W⁽ᵏ⁾ = δ⁽ᵏ⁾ a⁽ᵏ⁻¹⁾ᵀ        ∂L/∂b⁽ᵏ⁾ = δ⁽ᵏ⁾">
 \[
@@ -292,9 +300,13 @@ One rule, applied once per layer from the top down. With `$\delta^{(k)} = \parti
 \]
 </div>
 
+- δ⁽ᵏ⁾ (delta) = ∂L/∂z⁽ᵏ⁾: the error at layer k; z⁽ᵏ⁾, a⁽ᵏ⁾: its weighted sums and activations; W⁽ᵏ⁾, b⁽ᵏ⁾: its weights and biases; σ′: the activation's slope; ⊙: entry by entry
+
+</div>
+
 - the perceptron is two layers: `$\delta^{(2)} = 2(f - y)$`, then `$\delta^{(1)}_h = w2_h\, \delta^{(2)} (1 - a_h^2)$`, the chain rule slide's product
 - each weight's gradient is **the error arriving at its output** times **the activation at its input**; the backward pass is **one matrix multiply per layer**
-- automatic differentiation (PyTorch's `backward()`) records the forward pass as a graph and walks it in reverse: exactly this sweep, for any composition
+- automatic differentiation (PyTorch's `backward()`) runs exactly this sweep, for any composition
 
 
 ---
@@ -346,7 +358,8 @@ B = 1,\ 16,\ 256: \quad \text{noise } 1,\ 0.25,\ 0.0625 \text{ (relative to one 
 </div>
 
 - each step descends **its own batch's loss**, a different surface every step; on average, the full loss. Backpropagation computes the gradient of whichever loss it is given
-- small batches: noisy but cheap steps; the noise can carry the weights out of a poor minimum, with no guarantee. Large batches: smooth steps, better GPU use
+- small batches: noisy but cheap steps; the noise can carry the weights out of a poor minimum, with no guarantee
+- large batches: smooth steps, better GPU (graphics processing unit) use
 
 
 ---
@@ -370,11 +383,15 @@ B = 1,\ 16,\ 256: \quad \text{noise } 1,\ 0.25,\ 0.0625 \text{ (relative to one 
 
 Plain gradient descent crawls where the loss is flat and zig-zags across narrow valleys. **Momentum** keeps a running velocity `$v$`:
 
+<div class="def"><span class="tag">Definition (momentum)</span>
 <div class="tex" role="img" aria-label="momentum   v ← βv + g,            θ ← θ − ηv                        β ≈ 0.9">
 \[ v \leftarrow \beta v + g, \qquad \theta \leftarrow \theta - \eta\, v \qquad (\beta \approx 0.9) \]
 </div>
 
 - `$g$` is this step's gradient; `$v$` sums the recent ones, each step older weighted by one more factor `$\beta$` (beta)
+
+</div>
+
 - gradients that agree from step to step **add up**: a constant gradient grows `$v$` to `$g / (1 - \beta) = 10\, g$`
 - gradients that alternate **cancel**: the zig-zag across a valley damps out
 
@@ -385,6 +402,7 @@ Plain gradient descent crawls where the loss is flat and zig-zags across narrow 
 
 **Adam** (Kingma & Ba 2015, arXiv:1412.6980) keeps two running averages per weight, of the gradient and of its square:
 
+<div class="def"><span class="tag">Definition (Adam)</span>
 <div class="tex" style="font-size:0.82em" role="img" aria-label="Adam       m ← β₁m + (1−β₁)g,     v ← β₂v + (1−β₂)g²
            θ ← θ − η · m̂ / (√v̂ + ε)          β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸
            m̂ = m/(1−β₁ᵗ),  v̂ = v/(1−β₂ᵗ)       bias corrections for the zero start">
@@ -395,6 +413,10 @@ m &\leftarrow \beta_1 m + (1 - \beta_1)\, g, \qquad v \leftarrow \beta_2 v + (1 
 \hat m &= m / (1 - \beta_1^{\,t}), \quad \hat v = v / (1 - \beta_2^{\,t}) \qquad \text{(bias corrections for the zero start)}
 \end{aligned}
 \]
+</div>
+
+- g: this step's gradient; t: the step count; ε (epsilon): a tiny number against division by zero
+
 </div>
 
 - `$m$`, the **first moment**, a running mean of `$g$`: momentum's velocity as an average; it says **which way** to move, with the zig-zags averaged out
@@ -465,11 +487,15 @@ A network large enough to trace any curve traces the **noise** too. The wave at 
 - **regression** (predict numbers, such as a denoised image): mean squared error
 - **classification** (predict one of `$K$` classes): the network outputs `$K$` scores, the **logits** `$z$`; **softmax** turns them into probabilities (positive, summing to 1) and **cross-entropy** scores the right class
 
+<div class="def"><span class="tag">Definition (softmax and cross-entropy)</span>
 <div class="tex" role="img" aria-label="softmax(z)ₖ = exp(zₖ) / Σⱼ exp(zⱼ)          cross-entropy = −log p(right class)">
 \[ \operatorname{softmax}(z)_k = \frac{e^{z_k}}{\sum_j e^{z_j}} \qquad\qquad \text{cross-entropy} = -\log p_{\text{right class}} \]
 </div>
 
-- the target written as a vector is **one-hot**: 1 for the right class, 0 elsewhere (class 0 of 3 is (1, 0, 0))
+- z: the K logits; p = softmax(z): the probabilities; the target written as a vector is **one-hot**: 1 for the right class, 0 elsewhere (class 0 of 3 is (1, 0, 0))
+
+</div>
+
 - the gradient of cross-entropy with respect to the logits is simply `$p - \text{onehot}$`
 
 
@@ -500,10 +526,15 @@ gradient if the right class is 0:  p − onehot = (−0.341, 0.242, 0.099)">
 
 ## Convolution
 
-A **convolutional layer** slides one small kernel `$K$` over the image (`$\sigma$`: the activation, here ReLU):
+A **convolutional layer** slides one small kernel `$K$` over the image:
 
+<div class="def"><span class="tag">Definition (a convolutional layer)</span>
 <div class="tex" role="img" aria-label="y_ij = σ( b + Σ_(u,v) K_uv · x_(i+u, j+v) )">
 \[ y_{ij} = \sigma\Big( b + \sum_{u,v} K_{uv}\, x_{i+u,\, j+v} \Big) \]
+</div>
+
+- x: the input image; y: the output map, at pixel (i, j); K: the kernel, offsets (u, v); b: its bias; σ (sigma): the activation, here ReLU
+
 </div>
 
 - the nine weights of a 3×3 kernel are **shared by every position**: ten parameters instead of millions
@@ -530,11 +561,15 @@ A **convolutional layer** slides one small kernel `$K$` over the image (`$\sigma
 
 For a set of vectors `$x_1 \dots x_n$` (words, image patches), each gets a query `$q_i = W_q x_i$`, a key `$k_i = W_k x_i$` and a value `$v_i = W_v x_i$`, with **learned** matrices `$W_q, W_k, W_v$`:
 
+<div class="def"><span class="tag">Definition (attention)</span>
 <div class="tex" role="img" aria-label="yᵢ = Σⱼ αᵢⱼ vⱼ,      αᵢⱼ = softmaxⱼ( qᵢ·kⱼ / √d )">
 \[ y_i = \sum_j \alpha_{ij}\, v_j, \qquad \alpha_{ij} = \operatorname{softmax}_j\!\Big( \frac{q_i \cdot k_j}{\sqrt{d}} \Big) \]
 </div>
 
 - each output is an average of **all** the values, with weights `$\alpha_{ij}$` (alpha) set by how well its query matches each key; `$d$` is the length of the query and key vectors
+
+</div>
+
 - a token attends most to the tokens whose keys point along its query: those that share its features
 - the weights depend on the **data**, not only on position; every vector can look at every other in one layer
 
@@ -663,11 +698,14 @@ An **encoder** E maps a thing to its embedding; a **decoder** D maps an embeddin
 
 **CLIP** (Contrastive Language-Image Pre-training) trains an image encoder `$E_I$` and a text encoder `$E_T$` side by side on hundreds of millions of (image, caption) pairs so that a matching pair has a higher cosine than every mismatched one:
 
+<div class="def"><span class="tag">Definition (the contrastive loss)</span>
 <div class="tex" role="img" aria-label="L = − Σᵢ log  exp( cos(E_I(xᵢ), E_T(tᵢ)) / τ )  /  Σⱼ exp( cos(E_I(xᵢ), E_T(tⱼ)) / τ )">
 \[ L = -\sum_i \log \frac{\exp\!\big( \cos(E_I(x_i),\, E_T(t_i)) / \tau \big)}{\sum_j \exp\!\big( \cos(E_I(x_i),\, E_T(t_j)) / \tau \big)} \]
 </div>
 
-- **contrastive** training; `$\tau$` (tau) is a temperature (Radford et al. 2021, arXiv:2103.00020)
+- xᵢ, tᵢ: the i-th image and its caption; cos: cosine similarity; `$\tau$` (tau): a temperature (Radford et al. 2021, arXiv:2103.00020)
+
+</div>
 - afterwards a sentence and a photograph are vectors in **the same space**: "aim the picture at this caption" becomes geometry
 - a CLIP embedding of a caption is the condition every text-to-image model reads
 
@@ -704,3 +742,4 @@ S = \begin{bmatrix} 0.8 & 0.2 \\ 0.1 & 0.7 \end{bmatrix} \\[8pt]
 - the temperature turns a small cosine margin into a decisive one; CLIP **learns** `$\tau$` and ends near 0.01
 
 <img src="../../textbook/figures/nn-temperature.svg" style="height:340px; display:block; margin:0.3em auto 0;" alt="probability of the right caption and loss against temperature for the same cosines">
+

@@ -69,6 +69,9 @@
            out at its first use in this file, slides and notes alike; citation venues (ICML, NeurIPS, ECCV, ACM TOG)
            and product names stay as names. Each Greek letter is named in parentheses at its first use (Marcel: "greek
            letters should get the pronounciation in parens when first introduced").
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b, v1.7 rule 7): formula cards with their symbols inside (the
+  loss on one image, PSNR with its two worked values split off, Fourier features, positional encoding, SIREN, a sine
+  unit's derivative); compound bullets split. No slides added.
 -->
 
 ### Coordinate networks
@@ -123,11 +126,16 @@ The network the exhibit trains: two inputs, two hidden layers of 48 ReLU (rectif
 
 ## Training on one image
 
+<div class="def"><span class="tag">Definition (the loss on one image)</span>
 <div class="tex" role="img" aria-label="loss         L = (1/3B) Σ over B pixels, 3 channels: ( f_θ(xᵢ, yᵢ) − cᵢ )²">
 \[ L = \frac{1}{3B} \sum_{B \text{ pixels, 3 channels}} \big( f_\theta(x_i, y_i) - c_i \big)^2 \]
 </div>
 
-- `$\Sigma$` (capital sigma) sums over the batch; `$c_i$` is pixel `$i$`'s true colour; the optimizer is Adam (adaptive moment estimation), learning rate `$\eta = 0.005$` (eta), on mini-batches of `$B = 256$` random pixels
+- `$\Sigma$` (capital sigma) sums over the batch; `$c_i$` is pixel `$i$`'s true colour; `$f_\theta$`: the network with weights θ (theta)
+
+</div>
+
+- the optimizer is Adam (adaptive moment estimation), learning rate `$\eta = 0.005$` (eta), on mini-batches of `$B = 256$` random pixels
 - the **training set** is the 4,096 pixels of **one** image; there is no test image
 - one step: 256 pixels × 2,544 multiply-adds forward, about twice that backward
 
@@ -157,18 +165,19 @@ the network    2,643 weights               4.6 times fewer numbers">
 
 The **peak signal-to-noise ratio** (PSNR) of colours in [0, 1], from the **mean squared error** (MSE):
 
-<div class="tex" role="img" aria-label="PSNR = 10 log₁₀( 1 / MSE )     peak signal-to-noise ratio, colours in [0, 1]
-MSE 0.0658    →  11.82 dB
-MSE 0.00757   →  21.21 dB      +10 dB = 10 times less error">
-\[
-\begin{gathered}
-\text{PSNR} = 10 \log_{10} \big( 1 / \text{MSE} \big) \text{ dB} \\[6pt]
-\text{MSE } 0.0658 \to 11.82 \text{ dB}, \qquad \text{MSE } 0.00757 \to 21.21 \text{ dB}
-\end{gathered}
-\]
+<div class="def"><span class="tag">Definition (PSNR)</span>
+<div class="tex" role="img" aria-label="PSNR = 10 log₁₀( 1 / MSE )     peak signal-to-noise ratio, colours in [0, 1]">
+\[ \text{PSNR} = 10 \log_{10} \big( 1 / \text{MSE} \big) \text{ dB} \]
 </div>
 
-- PSNR is measured in decibels (dB); every **+10 dB** is **10 times** less squared error; higher is better
+- MSE: the mean of the squared colour differences; PSNR is measured in decibels (dB); every **+10 dB** is **10 times** less squared error; higher is better
+
+</div>
+
+<div class="tex" role="img" aria-label="MSE 0.0658 → 11.82 dB;  MSE 0.00757 → 21.21 dB">
+\[ \text{MSE } 0.0658 \to 11.82 \text{ dB}, \qquad \text{MSE } 0.00757 \to 21.21 \text{ dB} \]
+</div>
+
 - the two values are the plain network and the Fourier-feature network after 2000 steps, a few slides on
 
 
@@ -206,12 +215,16 @@ A network trained by gradient descent fits the **low frequencies** of its target
 
 Feed the network sines and cosines of the coordinates instead of the coordinates (Tancik et al., NeurIPS 2020, arXiv:2006.10739):
 
+<div class="def"><span class="tag">Definition (Fourier features)</span>
 <div class="tex" style="font-size:0.8em" role="img" aria-label="γ(v) = ( cos 2πBv, sin 2πBv ),    v ∈ [0, 1]² the pixel's position
 B: 16 × 2, entries ~ N(0, σ²), drawn once, fixed">
 \[ \begin{gathered} \gamma(\mathbf{v}) = \big( \cos 2\pi B \mathbf{v},\ \sin 2\pi B \mathbf{v} \big), \qquad \mathbf{v} \in [0, 1]^2 \text{ the pixel's position} \\ B: 16 \times 2,\ \text{entries} \sim \mathcal{N}(0, \sigma^2), \text{ drawn once, fixed} \end{gathered} \]
 </div>
 
 - `$\gamma$` (gamma) names the mapping, `$\pi$` (pi) is the circle constant, `$\sigma$` (sigma) is the spread of `$B$`'s entries
+
+</div>
+
 - each row `$\mathbf{b}$` of `$B$` is a plane wave across the image, with `$\lvert \mathbf{b} \rvert$` cycles per image width
 - `$B$` is drawn once and **never trained**; its 16 rows give the network 32 inputs
 - the network now combines waves that already oscillate at the needed rates
@@ -235,20 +248,25 @@ Pixel (10, 20): `$\mathbf{v} = (0.1641,\ 0.3203)$`, `$\sigma = 6$`; the first tw
 
 ## Positional encoding
 
-NeRF (neural radiance fields; Mildenhall et al., ECCV 2020, arXiv:2003.08934) uses fixed, axis-aligned octaves in place of random B:
+NeRF (neural radiance fields; Mildenhall et al., ECCV 2020) uses fixed octaves in place of random B:
 
+<div class="def"><span class="tag">Definition (positional encoding)</span>
 <div class="tex" style="font-size:0.82em" role="img" aria-label="γ(p) = ( sin 2ᵏπp, cos 2ᵏπp ),   k = 0 … L−1,   for each coordinate p">
 \[ \gamma(p) = \big( \sin 2^k \pi p,\ \cos 2^k \pi p \big), \qquad k = 0 \dots L - 1, \quad \text{for each coordinate } p \]
 </div>
 
+- k: the octave, each doubling the frequency; L: the number of octaves
+
+</div>
+
 <div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 35%; font-size:0.72em;">
 
-- worked: `$p = x = -0.6719$`, `$L = 6$`; each octave doubles the frequency
-- on 64 pixels across `$[-1, 1]$`, the `$32\pi$` pair has a period of **2 pixels**: the finest pattern the grid can hold
-- NeRF uses `$L = 10$` for position and `$L = 4$` for direction; the transformer's position code and the diffusion denoiser's time code are the same construction
+- worked: `$p = x = -0.6719$`, `$L = 6$`
+- on 64 pixels across `$[-1, 1]$`, the `$32\pi$` pair has a period of **2 pixels**, the grid's finest
+- NeRF uses `$L = 10$` for position and `$L = 4$` for direction; transformers code positions the same way
 
 </div><div style="flex:1 1 65%;">
-<img src="../../textbook/figures/nn-posenc-octaves.svg" style="width:100%; max-height:440px;" alt="p = x = −0.6719, L = 6
+<img src="../../textbook/figures/nn-posenc-octaves.svg" style="width:100%; max-height:330px;" alt="p = x = −0.6719, L = 6
 k        0         1         2         3         4         5
 freq     π         2π        4π        8π        16π       32π
 sin   −0.8577    0.8819   −0.8315    0.9239   −0.7071    1.0000
@@ -278,22 +296,31 @@ cos   −0.5141   −0.4714   −0.5556   −0.3827   −0.7071    0.0000">
 
 A sinusoidal representation network (SIREN; Sitzmann et al., NeurIPS 2020, arXiv:2006.09661) keeps the raw coordinates and replaces ReLU with a sine in every hidden layer:
 
+<div class="def"><span class="tag">Definition (SIREN)</span>
 <div class="tex" role="img" aria-label="h₁ = sin( ω₀ (W₁ p + b₁) )     h₂ = sin( ω₀ (W₂ h₁ + b₂) )
 f  = W₃ h₂ + b₃                ω₀ = 30">
 \[ \begin{gathered} h_1 = \sin\!\big( \omega_0 (W_1 p + b_1) \big), \qquad h_2 = \sin\!\big( \omega_0 (W_2 h_1 + b_2) \big) \\ f = W_3 h_2 + b_3, \qquad \omega_0 = 30 \end{gathered} \]
 </div>
 
+- p: the coordinates; h₁, h₂: the hidden layers; W, b: weights and biases; `$\omega_0$` (omega zero) scales every frequency, as `$\sigma$` does for Fourier features
+
+</div>
+
 - the input layer is itself a bank of plane waves, now **trained**
 - deeper layers build sums and products of waves (sin a · sin b is a sum of waves at a ± b), so depth multiplies the available frequencies
-- `$\omega_0$` (omega zero) scales every frequency, as `$\sigma$` does for Fourier features
 
 
 ---
 
 ## The derivative of a SIREN is a SIREN
 
+<div class="thm"><span class="tag">Theorem (a sine unit's derivative)</span>
 <div class="tex" role="img" aria-label="d/dx sin(ω₀(w x + b)) = ω₀ w cos(ω₀(w x + b)) = ω₀ w sin(ω₀(w x + b) + π/2)">
 \[ \frac{d}{dx} \sin\!\big( \omega_0 (w x + b) \big) = \omega_0 w \cos\!\big( \omega_0 (w x + b) \big) = \omega_0 w \sin\!\big( \omega_0 (w x + b) + \tfrac{\pi}{2} \big) \]
+</div>
+
+- one unit with input x, weight w, bias b and frequency scale ω₀
+
 </div>
 
 - the derivative of a sine unit is a shifted, scaled sine unit, so gradients and Laplacians of the fitted signal are smooth and meaningful
@@ -356,3 +383,4 @@ PSNR of the whole image, same picture, same Adam optimizer and batches (the SIRE
 
 - all four use the same parts: an encoding (Fourier, octaves, sines or hash grids), an MLP, a loss, Adam
 - a radiance field is a coordinate network whose loss compares **rendered** pixels with photographs; the learned-scenes lecture renders one
+

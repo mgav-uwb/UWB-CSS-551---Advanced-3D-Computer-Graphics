@@ -63,6 +63,9 @@
   block typeset by MathJax (lib/deck-math.js; TeX inside, the ASCII form as aria-label, no blank line
   inside); inline math is a code span written `$...$`. Code identifiers stay plain code spans. Never
   two "_" on one markdown line outside a code fence or code span; paths relative to the lecture page.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): the state-and-step
+  slide's update as a formula card (semi-implicit Euler, velocity first, named); the frame loop's code commented line by
+  line; k, m, a and the stretch defined where used; a Verlet card. No slides added.
 -->
 
 ### Physics: a survey of simulation methods
@@ -85,13 +88,19 @@
 
 ## A simulation is a state and a step
 
-<pre style="font-size:0.72em;"><code class="language-js">// every particle, every step of dt seconds
-v = v + dt * F / m;   // the forces change the velocity (Newton: a = F / m)
-x = x + dt * v;       // the velocity changes the position</code></pre>
+<div class="def"><span class="tag">Definition (one step, semi-implicit Euler)</span>
 
+```text
+   v ← v + Δt · F / m        the forces change the velocity (Newton: a = F / m)
+   x ← x + Δt · v            the new velocity changes the position
+```
+
+- x, v, m: a particle's position, velocity and mass; F: the total force on it
 - **Δt** (`dt` in code), the **time step**: the seconds one step covers, 1/60 s at 60 frames per second
 
-- **state**: each particle's position, velocity and mass
+</div>
+
+- **state**: every particle's x, v and m
 - **forces**: gravity, springs to its neighbors, wind, contact
 - a cloth, a splash, a pile of dice, a head of hair: **thousands of particles**, each with these two lines
 - the difficulty is never the two lines: it is **which forces**, **how you step**, and **what happens at contact**
@@ -142,12 +151,12 @@ x = x + dt * v;       // the velocity changes the position</code></pre>
 
 ```js
 // each displayed frame (16.7 ms at 60 Hz)
-const dt = (1 / 60) / substeps;
-for (let s = 0; s < substeps; s++) {
-  applyForces();
-  stepVelocities(dt);
-  stepPositions(dt);
-  resolveContacts();
+const dt = (1 / 60) / substeps;          // the step: one frame's time, split
+for (let s = 0; s < substeps; s++) {     // several short steps per frame
+  applyForces();                         // gravity, springs, wind: F on every particle
+  stepVelocities(dt);                    // v = v + dt * F / m
+  stepPositions(dt);                     // x = x + dt * v, with the new v
+  resolveContacts();                     // push particles out of obstacles
 }
 ```
 
@@ -160,7 +169,8 @@ for (let s = 0; s < substeps; s++) {
 ## Stiff springs need short steps
 
 - a stiff spring on a light particle **vibrates fast**; a step must be short against one vibration, or even semi-implicit Euler explodes
-- the yardstick is `$\Delta t\sqrt{k/m}$`, the step times the vibration rate: one spring holds below **2**, a cloth below about **0.7**, because neighbors pull against each other
+- the yardstick is `$\Delta t\sqrt{k/m}$`, the step times the vibration rate (k: the spring's stiffness in N/m; m: the particle's mass)
+- one spring holds below **2**, a cloth below about **0.7**, because neighbors pull against each other
 - keeping the yardstick fixed: **4 times stiffer needs half the step, twice the substeps**; 9 times stiffer, 3 times the substeps
 - the demo's stiff cloth needs **64 substeps** as springs, about 25&nbsp;ms a frame on a laptop: over the 16.7&nbsp;ms budget
 
@@ -169,6 +179,7 @@ for (let s = 0; s < substeps; s++) {
 
 ## Verlet: positions only
 
+<div class="def"><span class="tag">Definition (Verlet)</span>
 <div class="tex" role="img" aria-label="x(next) = x(now) + (x(now) − x(previous)) + a·Δt² = 2·x(now) − x(previous) + a·Δt²
 the velocity is implied: (x(now) − x(previous)) / Δt">
 \[
@@ -177,6 +188,10 @@ x_{\text{next}} = x_{\text{now}} + (x_{\text{now}} - x_{\text{previous}}) + a\,\
 \text{the velocity is implied: } \frac{x_{\text{now}} - x_{\text{previous}}}{\Delta t}
 \end{gathered}
 \]
+</div>
+
+- a = F/m: the acceleration from the forces; Δt: the time step
+
 </div>
 
 - each particle keeps **where it is** and **where it was**, and no velocity: the move since the last step *is* the velocity
@@ -248,7 +263,7 @@ x_{\text{next}} = x_{\text{now}} + (x_{\text{now}} - x_{\text{previous}}) + a\,\
 
 | | **springs** (force-based) | **constraints** (position-based) |
 | --- | --- | --- |
-| each step | measure each link's stretch, turn it into a force (`$F = -k\,\Delta x$`), let the integrator move the particles | move the particles, then put each link's two ends straight back at the rest length; velocities follow from the moves |
+| each step | measure each link's stretch Δx, turn it into a force (`$F = -k\,\Delta x$`, k the stiffness), let the integrator move the particles | move the particles, then put each link's two ends straight back at the rest length; velocities follow from the moves |
 | stiff cloth (cotton barely stretches) | needs a huge `$k$`: explodes with explicit steps, or costs a linear solve every step with implicit ones | stays stable with cheap steps; more passes make it stiffer |
 | what "stiffness" means | a physical number, N/m, the same at any frame rate | depends on the passes and the step; **XPBD**'s compliance gives it back a physical meaning |
 | cost for stiff cloth | high | low |
@@ -380,3 +395,4 @@ x_{\text{next}} = x_{\text{now}} + (x_{\text{now}} - x_{\text{previous}}) + a\,\
 | liquids | particles, or a height field for a surface | grids and hybrids, with a level-set surface |
 | snow, sand | rare | material point method (Disney, Frozen, 2013) |
 | hair | strands of links, a few per character | every strand: about 111,700 for Merida (Brave, 2012) |
+

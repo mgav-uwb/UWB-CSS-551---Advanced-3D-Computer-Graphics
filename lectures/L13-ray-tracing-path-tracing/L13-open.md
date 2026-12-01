@@ -6,7 +6,7 @@
   ../../topics/ray-tracing.md (the core, ~28 min, 16 slides), ../../topics/path-tracing.md (the core, ~20 min,
   12 slides), L13-discuss.md (the HW6 walk-through and the wrap), then, after the wrap, time permitting:
   ../../topics/ray-tracing-supplement.md (~14 min, 8 slides), ../../topics/path-tracing-supplement.md
-  (~16 min, 10 slides), ../../topics/pbr-rendering-equation-supplement.md (~46 min, 28 slides).
+  (~18 min, 11 slides), ../../topics/pbr-rendering-equation-supplement.md (~46 min, 28 slides).
   Re-sequenced 2026-10-25: merges Lecture 12 (Tuesday November 10, light transport, PBR and ray tracing)
   and Lecture 13 (Thursday November 12, path tracing after a 75-minute exam); the old files are in
   ../archive/L13-path-tracing-pre-merge-2026-10-25/. The light-transport topic was split into a core and
@@ -30,6 +30,10 @@
   Demos: none in the core topics (brdf-lobe is in the light-transport supplement). Numbers: numbers.json,
   numbers-motion.json rt.*, numbers-pipeline.json view.*; figures from tools/gen-lecture-figures-pbr.mjs
   and tools/gen-lecture-figures-c.mjs (l13_*).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): pseudo-code commented
+  line by line, symbols and acronyms defined on every formula slide, conventions named (both omegas point away from p; the
+  refraction d points toward the surface). Core slide counts unchanged; the definitions add about 3 minutes, absorbed by
+  the buffer. The path-tracing supplement's code is now two slides (11 content slides, ~18 min).
 -->
 
 ## CSS 551
@@ -55,3 +59,4 @@
 - the **HW6** walk-through
 
 Reading: [Light Transport and PBR](../../textbook/light-transport-pbr.html), Sections 1 to 3 and 11, and [Ray Tracing](../../textbook/ray-tracing.html).
+

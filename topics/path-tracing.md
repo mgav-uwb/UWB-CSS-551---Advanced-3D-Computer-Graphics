@@ -45,6 +45,10 @@
 
   reveal.js: FLAT; notes follow "Note:"; plain unicode math; never two "_" on one
   markdown line outside a code fence. Paths relative to the lecture page.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every line of the
+  path-tracing pseudo-code commented; symbols defined on every formula slide (the integrand f is not the BRDF; E is an
+  expected value on the roulette slide, an emission on the depth slide); MIS spelled out at first use; compound bullets split;
+  formula cards (rule 7): the Monte Carlo estimator, the 1/sqrt(N) error, roulette, Beer-Lambert.
 -->
 
 ### Path tracing and the Cornell box
@@ -58,10 +62,14 @@
 
 The rendering equation's integral over the hemisphere has no closed form for any real scene. **Sample it**:
 
-Draw N directions ωi from a density p(ω), and average:
-
+<div class="def"><span class="tag">Definition (the Monte Carlo estimator)</span>
 <div class="tex" role="img" aria-label="I = ∫ f(ω) dω;  Î = (1/N) · Σ f(ωi) / p(ωi), with ωi drawn from p">
 \[ I = \int f(\omega)\, d\omega \qquad\qquad \hat I = \frac{1}{N} \sum_{i=1}^{N} \frac{f(\omega_i)}{p(\omega_i)} \]
+</div>
+
+- N directions ωi drawn with density p(ω), the probability density of drawing ω; f: any integrand (here, not the BRDF)
+- Î (I-hat): the estimate; Σ (capital sigma): the sum over the N draws
+
 </div>
 
 - **unbiased**: the expected value of Î is exactly I, for any p that is positive wherever f is
@@ -73,10 +81,14 @@ Draw N directions ωi from a density p(ω), and average:
 
 ## The error falls as 1/√N
 
-Î is an average of N independent copies of one random variable Y = f(ω)/p(ω), so:
-
+<div class="thm"><span class="tag">Theorem (the error falls as 1/√N)</span>
 <div class="tex" role="img" aria-label="Var[Î] = Var[Y] / N, so the standard deviation is σY / √N">
 \[ \operatorname{Var}[\hat I] = \frac{\operatorname{Var}[Y]}{N} \qquad \sigma_{\hat I} = \frac{\sigma_Y}{\sqrt N} \]
+</div>
+
+- Î: an average of N independent copies of one random variable Y = f(ω)/p(ω)
+- Var: the variance, the mean squared spread; σ (sigma): the standard deviation, its square root
+
 </div>
 
 ```text
@@ -95,7 +107,7 @@ Draw N directions ωi from a density p(ω), and average:
 
 ## Four samples, by hand
 
-The irradiance from a uniform sky of radiance 1: `∫ cos θ dω = π` over the hemisphere.
+The irradiance from a uniform sky of radiance 1: `∫ cos θ dω = π` over the hemisphere; θ (theta) is a direction's angle from the normal, θi that of draw i.
 
 ```text
    uniform directions,  p = 1/(2π):
@@ -130,15 +142,17 @@ Four times the samples **halves** the error. A clean frame is not a few more sam
 Kajiya, 1986: apply the estimator **recursively**. At each hit:
 
 ```text
-   radiance(ray):
-      hit = nearest intersection;  if none: return sky
-      L  = emitted(hit)
-      L += direct light: one sample point on a light, one shadow ray         (next-event estimation)
-      ωi = one random bounce direction (cosine-weighted for diffuse)
-      L += f · cos θ / p(ωi) · radiance(ray from hit along ωi)               (indirect)
-      return L
+   radiance(ray):                         # the light arriving back along one ray
+      hit = nearest intersection          # the closest surface the ray meets
+      if none: return sky                 # escaped: the sky's radiance
+      L  = emitted(hit)                   # light the surface gives off itself
+      L += direct light                   # one point on a light, one shadow ray (next-event estimation)
+      ωi = one random bounce direction    # drawn with density p (cosine-weighted for diffuse)
+      L += f · cos θ / p(ωi) · radiance(ray from hit along ωi)   # indirect: recurse, weighted
+      return L                            # this path's estimate
 ```
 
+- f: the BRDF (bidirectional reflectance distribution function); θ (theta): the angle between ωi (omega-i) and the normal
 - **one** bounce direction per hit: the path does not branch, it **walks**
 - each pixel averages **many** paths
 - the walk ends when it escapes, or when **Russian roulette** stops it
@@ -150,18 +164,24 @@ Kajiya, 1986: apply the estimator **recursively**. At each hit:
 
 Stop a path at random, and **boost** the survivors:
 
-- continue with probability q, and **divide** the rest of the path's contribution X by q
+- continue with probability q, and **divide** X, the rest of the path's contribution, by q
 - stop with probability 1 − q, contributing 0
 
+<div class="thm"><span class="tag">Theorem (roulette keeps the expectation)</span>
 <div class="tex" role="img" aria-label="E = q · E[X]/q + (1 − q) · 0 = E[X]: the expectation is unchanged">
 \[ E = q \cdot \frac{E[X]}{q} + (1 - q) \cdot 0 = E[X] \]
+</div>
+
+- E[·]: the expected value, the average over many runs (not irradiance)
+
 </div>
 
 With q = 0.7 after two bounces:
 
 - 0.7⁴ = **24 %** of paths reach the sixth bounce
 - expected extra bounces: q/(1 − q) = **2.33**
-- the cost is variance, about 1/q on the terminated part; choosing q from the path's **throughput** (dark paths die young) keeps it small
+- the cost is variance, about 1/q on the terminated part
+- choosing q from the path's **throughput**, the product of its weights so far (dark paths die young), keeps it small
 
 
 ---
@@ -171,7 +191,8 @@ With q = 0.7 after two bounces:
 Truncating the walk at depth d **drops** every longer path: the image is too dark, and more samples do not fix it.
 
 ```text
-   a closed box, every wall albedo a = 0.75, emission E:  radiance = E(1 + a + a² + …) = E/(1 − a) = 4E
+   a closed box, every wall albedo a = 0.75 (the fraction reflected), emitted radiance E
+   radiance = E(1 + a + a² + …) = E/(1 − a) = 4E
 
    depth kept     1        2        3        6
    sum           1.75     2.31     2.73     3.47         of 4
@@ -206,18 +227,19 @@ A path that reaches a **small, bright** light by a BRDF-sampled bounce scores en
 
 - one sample in about 6,300 is a **firefly**: an isolated white pixel that averaging removes only slowly
 - **clamping** each sample's value removes fireflies and **adds bias** (energy is thrown away)
-- the unbiased fixes: next-event estimation for small lights, MIS for glossy surfaces, and more samples
+- the unbiased fixes: next-event estimation for small lights, MIS (multiple importance sampling, next slide) for glossy surfaces, and more samples
 
 
 ---
 
 ## Where to sample: light, BRDF, or both
 
-<img src="../../textbook/figures/rt-mis.svg" class="media-shot" style="max-height: 190px;" alt="the error of light sampling, BRDF sampling and their balance-heuristic combination on three integrands; each single strategy fails badly on one, the combination is close to the best on all">
+<img src="../../textbook/figures/rt-mis.svg" class="media-shot" style="max-height: 170px;" alt="the error of light sampling, BRDF sampling and their balance-heuristic combination on three integrands; each single strategy fails badly on one, the combination is close to the best on all">
 
 - **light sampling**: every sample aims at the light; fails when the BRDF is a **narrow** lobe
 - **BRDF sampling**: every sample follows the lobe; fails when the light is **small**
-- **multiple importance sampling** (Veach and Guibas, 1995) draws from both and weights each sample by `w = pa / (pa + pb)`; never much worse than the better one
+- **multiple importance sampling** (Veach and Guibas, 1995) draws from both and weights each sample by `w = pa / (pa + pb)`, pa and pb the densities of the two strategies for that direction
+- never much worse than the better one
 
 ```text
    one sample, small-light case:  p_light = 2.70,  p_BRDF = 1.448,  f = 3.91
@@ -229,13 +251,20 @@ A path that reaches a **small, bright** light by a BRDF-sampled bounce scores en
 
 ## Light through fog: participating media
 
-<img src="../../textbook/figures/rt-media.svg" class="media-shot" style="max-height: 180px;" alt="Transmittance against distance for three extinction coefficients: exponential decays">
+<img src="../../textbook/figures/rt-media.svg" class="media-shot" style="max-height: 130px;" alt="Transmittance against distance for three extinction coefficients: exponential decays">
+
+<div class="def"><span class="tag">Definition (Beer–Lambert transmittance)</span>
 
 ```text
-   transmittance  T(d) = exp(−σ_t d)            Beer–Lambert
+   T(d) = exp(−σ_t d)        σ_t (sigma-t): light removed per unit length;  d: the distance
+```
+
+</div>
+
+```text
    σ_t = 0.5:  d = 0.5: 0.779   1: 0.607   2: 0.368   4: 0.135      half at d = ln 2 / σ_t = 1.386
    fog σ_t = 0.05:  visibility (T = 2 %) at 78.2 units
-   single scattering, σ_s = 0.3 along 2 units in 4 steps:  in-scattered light 0.378
+   single scattering, σ_s = 0.3 (the part scattered) along 2 units in 4 steps:  in-scattered light 0.378
 ```
 
 - a volume is a medium that absorbs and scatters **everywhere along the ray**, not only at surfaces
@@ -256,3 +285,4 @@ A path that reaches a **small, bright** light by a BRDF-sampled bounce scores en
 | Russian roulette | path length | variance, no bias |
 | next-event estimation | small lights | one shadow ray per bounce |
 | denoising | residual noise | a filter pass, some bias |
+

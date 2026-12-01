@@ -30,6 +30,9 @@
   KaTeX plugin). Never two "_" on one markdown line outside a code fence; backtick names
   with underscores. No <small> on math. Paths are relative to the page that mounts
   this topic (lectures/LNN-slug/index.html).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): symbols and acronyms defined on every formula slide
+  (rho, theta, alpha as GGX width, s, F0, Rs and Rp, mix, pdf, HWHM, MERL, BSSRDF); the sphere grid's caption sits in
+  the figure's paragraph, so it stays centred; formula cards (rule 7): the BRDF, the Cook-Torrance BRDF.
 -->
 
 ### Supplement: light transport, further
@@ -72,14 +75,16 @@ A camera pixel collects light from a small **solid angle**: it measures radiance
 | irradiance | E | W/m² | how much arrives per area | a meter lying flat on the table |
 | radiance | L | W/(m²·sr) | how much travels along one ray | a camera pixel |
 
-A point light's I is constant; the E it puts on a table falls as I cos θ / d²; the L a camera sees from the table does not fall with the camera's distance.
+- Φ (capital phi): flux; θ (theta): the light's angle from the table's normal; d: the distance
+- a point light's I is constant; the E it puts on a table falls as I cos θ / d²
+- the L a camera sees from the table does not fall with the camera's distance
 
 
 ---
 
 ## Worked: from a point light to a pixel
 
-A bulb of intensity `I = 10 W/sr`, `d = 2 m` from a matte table (ρ = 0.6), light arriving 60° from the normal:
+A bulb of intensity `I = 10 W/sr`, `d = 2 m` from a matte table of albedo ρ (rho) = 0.6, the fraction it reflects; the light arrives at θ (theta) = 60° from the normal:
 
 ```text
    irradiance on the table:   E  = I cos θ / d²  = 10 × 0.5 / 4      = 1.25 W/m²
@@ -113,11 +118,19 @@ A physical BRDF is **reciprocal**: f(ωi, ωo) = f(ωo, ωi) (Helmholtz). Conseq
 
 ## The BRDF's unit: per steradian
 
+<div class="def"><span class="tag">Definition (the BRDF)</span>
+
 ```text
    f(ωi, ωo) = dLo(ωo) / ( Li(ωi) · cos θi · dωi )
              = outgoing radiance / arriving irradiance
    unit:       (W/(m²·sr)) / (W/m²) = 1/sr
 ```
+
+- ωi, ωo (omega): the incoming and outgoing directions; θi: ωi's angle from the normal
+
+</div>
+
+α (alpha): the specular lobe's roughness width.
 
 | surface | f at the mirror direction (light and eye at 30°) |
 | --- | --- |
@@ -133,7 +146,7 @@ The energy law limits the **integral** of f · cos, not the value of f.
 
 ## Phong breaks the energy budget
 
-Light straight down the normal, Phong's specular lobe with ks = 1: how much leaves, in total?
+Light straight down the normal, Phong's specular lobe `cos^s θ` (s: the shininess exponent) with weight ks = 1: how much leaves, in total?
 
 ```text
    ∫ cos^s θ · cos θ dω  =  2π / (s + 2)
@@ -180,8 +193,15 @@ The physical specular BRDF models a rough surface as a field of microscopic **pe
 - **smooth**: facets aligned, so a tight, bright highlight
 - **rough**: facets scattered, so a broad, dim highlight
 
-- **Cook-Torrance** multiplies three factors: **D** (how many facets face the half vector; **roughness** lives here), **G** (facets shadowing each other at grazing angles), **F** (**Fresnel**: every surface is mirror-like edge-on)
-- `f = D · G · F / (4 (n·ωi)(n·ωo))`
+<div class="def"><span class="tag">Definition (the Cook–Torrance BRDF)</span>
+
+`f = D · G · F / (4 (n·ωi)(n·ωo))`
+
+- **D**: how many facets face the half vector (**roughness** lives here); **G**: facets shadowing each other at grazing angles; **F**: **Fresnel**, every surface is mirror-like edge-on
+- n: the surface normal; ωi, ωo: the directions to the light and to the eye
+
+</div>
+
 - engines expose two sliders on top: **metallic** and **smoothness** (Unity's name for 1 − roughness)
 
 
@@ -200,7 +220,7 @@ A mirror sends `ωi` into `ωo` only if its normal **bisects** them: `h = normal
 
 <img src="../../textbook/figures/pbr-d-and-fresnel.svg" class="media-shot" style="max-height: 200px;" alt="the GGX distribution D against the angle of the half vector from the normal for several roughness values, and the Fresnel reflectance against angle for glass and gold">
 
-GGX (Walter et al., 2007) is the distribution engines use. Its peak, at the normal, is **1/(πα²)**:
+GGX (Walter et al., 2007) is the distribution engines use; α (alpha) is its width, the engine's roughness squared. Its peak, at the normal, is **1/(πα²)**:
 
 ```text
    α = 0.1    31.83         α = 0.3     3.537
@@ -217,7 +237,7 @@ D integrates to one over the projected hemisphere: a smooth surface has **all** 
 
 <img src="../../textbook/figures/pbr-geometry.svg" class="media-shot" style="max-height: 200px;" alt="the Smith masking term G1 against the angle from the normal for several roughness values, falling toward zero at grazing angles">
 
-At grazing angles a facet's light is blocked by its neighbors (**shadowing**) or its reflection hidden from the eye (**masking**). Smith's G1 per direction, multiplied for the two:
+At grazing angles a facet's light is blocked by its neighbors (**shadowing**) or its reflection hidden from the eye (**masking**). Smith's G1 per direction x (the light's, then the eye's), multiplied for the two:
 
 ```text
    G1 = 2(n·x) / ((n·x) + √(α² + (1 − α²)(n·x)²))
@@ -231,7 +251,7 @@ Without G, a rough surface would glow at its **silhouette**: the 1/(n·ωo) of t
 
 ## One evaluation, by hand
 
-Normal up, light at 30° on one side, eye at 30° on the other, plastic (`F0 = 0.04`), roughness α = 0.3:
+Normal up, light at 30° on one side, eye at 30° on the other, plastic (`F0 = 0.04`, its reflectance head-on), roughness α = 0.3; h is the half vector:
 
 ```text
    n·ωi = n·ωo = 0.866          h = normalize(ωi + ωo) = n   →  n·h = 1,  ωo·h = 0.866
@@ -269,14 +289,14 @@ D, off its peak, does almost all the work: 1.257 against 3.537 at the mirror, an
 
 <img src="../../textbook/figures/pbrr-snell.svg" alt="Light in air arriving at glass of index 1.5 at 60 degrees from the normal: a dashed reflected ray leaving at 60 degrees, labeled reflected 0.089, and a refracted ray bending to 35.3 degrees inside the glass, labeled enters 0.911. Beside it: Snell's law, sin theta t equals sin 60 over 1.5 equals 0.577, theta t 35.26 degrees, cos theta t 0.8165; then Rs 0.1766, Rp 0.0018, F 0.0892" style="height:310px">
 
-The exact reflectance needs the **refracted** angle first: `sin θi = n · sin θt`.
+The exact reflectance needs the **refracted** angle first: `sin θi = n · sin θt`, with θi and θt the incoming and refracted angles from the normal, n the glass's refractive index (air's is 1).
 
 
 ---
 
 ## Fresnel, exactly
 
-Schlick's `F0 + (1 − F0)(1 − cos θ)⁵` is an approximation. The exact reflectance splits by polarization, using the refracted cosine from Snell's law:
+Schlick's `F0 + (1 − F0)(1 − cos θ)⁵` is an approximation. The exact reflectance splits by polarization, Rs and Rp for light polarized across and along the plane of the rays, using the refracted cosine from Snell's law:
 
 ```text
    glass (n = 1.5) at 60°:   cos θt = 0.8165
@@ -328,6 +348,7 @@ The same base color means two different things:
    dielectric (metallic 0):   diffuse = base color          specular F0 = 0.04, white
    metal      (metallic 1):   diffuse = 0 (no body)         specular F0 = base color
    in between:                F0 = mix(0.04, base, metallic),  diffuse = base × (1 − metallic)
+   mix(a, b, m) = a·(1 − m) + b·m:  m of the way from a to b
 ```
 
 Gold's F0 is (0.967, 0.803, 0.324) head-on, rising toward white at grazing: the reflection is **gold** because the metal's reflectance is.
@@ -367,7 +388,7 @@ A white plastic (ρ = 0.8, F0 = 0.04) seen at 80° from the normal. Schlick: `F 
    diffuse scaled by (1 − F), as energy requires:     0.80 × 0.59 + 0.41    = 0.88
 ```
 
-The light that reflects at the surface is not there to enter the body. Scale the diffuse term by `1 − F` (or by `1 − E_spec`), not add it whole.
+The light that reflects at the surface is not there to enter the body. Scale the diffuse term by `1 − F` (or by `1 − E_spec`, the specular lobe's total reflectance), not add it whole.
 
 
 ---
@@ -375,7 +396,6 @@ The light that reflects at the surface is not there to enter the body. Scale the
 ## The two sliders, rendered
 
 <img src="../../textbook/figures/pbr-sphere-grid.svg" class="media-shot" style="max-height: 400px;" alt="a five by five grid of shaded spheres: roughness increasing left to right, metallic increasing top to bottom; the plastic row keeps its color in shadow, the metal row goes dark except for tinted reflections">
-
 <small>Computed by the course-text figure generator: one directional light plus a two-tone sky/ground, Lambert + GGX D + Smith G + Schlick F. Across: roughness 0.1 to 0.9. Down: metallic 0 to 1.</small>
 
 
@@ -394,7 +414,7 @@ An environment map is light from **every** direction: the rendering equation's i
 
 ```text
    ∫ f · Li · cos  ≈  (prefiltered environment at roughness α)  ×  (F0 · A + B)
-   A, B: a 2D table over (n·v, α)           at n·v = 0.5, α = 0.5:   A = 0.679,  B = 0.0097
+   A, B: a 2D table over (n·v, α), v the view direction      at n·v = 0.5, α = 0.5:   A = 0.679,  B = 0.0097
    plastic, F0 = 0.04:    0.04 × 0.679 + 0.0097 = 0.037
    gold:                  (0.689, 0.492, 0.207)
 ```
@@ -407,7 +427,7 @@ An environment map is light from **every** direction: the rendering equation's i
 
 ## Importance sampling the lobe
 
-To estimate the integral with random directions, draw them **where the BRDF is large**. For GGX, two uniform numbers give a half vector:
+To estimate the integral with random directions, draw them **where the BRDF is large**. For GGX, two uniform numbers u1, u2 give a half vector at angle θh from the normal and bearing φh (phi) around it:
 
 ```text
    α = 0.3,  u = (0.3, 0.25):   cos θh = √((1 − u1) / (1 + (α² − 1) u1)) = 0.981   → θh = 11.1°
@@ -417,7 +437,7 @@ To estimate the integral with random directions, draw them **where the BRDF is l
 
 <img src="../../textbook/figures/pbr-ggx-sampling.svg" class="media-shot" style="max-height: 150px;" alt="sample directions drawn by GGX importance sampling clustering around the mirror direction, against uniform samples spread over the hemisphere">
 
-Samples cluster in the lobe; the weight f·cos/pdf stays near constant, so the noise is small.
+Samples cluster in the lobe; the weight f·cos/pdf, pdf the probability density function of the draw, stays near constant, so the noise is small.
 
 
 ---
@@ -427,6 +447,7 @@ Samples cluster in the lobe; the weight f·cos/pdf stays near constant, so the n
 The specular BRDF, drawn as a **polar lobe** around the mirror direction. **Roughness** sets its width; two models, two mappings:
 
 ```text
+   φ: the angle from the mirror direction;  HWHM: half width at half maximum
    Phong:  radius ∝ max(0, cos φ)^s      s = 2/roughness² − 2   (classic Blinn mapping)
    GGX:    the GGX distribution shape      α = roughness²
 
@@ -473,7 +494,7 @@ The two conventions agree only at 0 and 1. A material exported from one and rend
 
 ## Measured materials, and the principled BRDF
 
-- **MERL** (Matusik, Pfister, Brand and McMillan, 2003): **100 real materials** measured on a gonioreflectometer, each a dense table of BRDF values; the ground truth analytic models are fitted against
+- **MERL** (Mitsubishi Electric Research Laboratories; Matusik, Pfister, Brand and McMillan, 2003): **100 real materials** measured on a gonioreflectometer, each a dense table of BRDF values; the ground truth analytic models are fitted against
 - **Disney's principled BRDF** (Burley, 2012): a small set of artist-friendly parameters (base color, metallic, roughness, specular, sheen, clearcoat, anisotropy, subsurface) chosen by fitting the MERL materials
 - nearly every engine and film renderer since uses a descendant of it
 
@@ -488,10 +509,10 @@ The two sliders of this topic are its core; the rest handle cloth (sheen), car p
 Skin, marble, milk, wax: light **enters**, scatters, and exits elsewhere. Inside, it fades by Beer–Lambert:
 
 ```text
-   transmittance T = e^(−σ d)
+   transmittance T = e^(−σ d)        σ (sigma): the loss per cm;  d: the depth
    σ = 0.5 per cm:   1 cm → 0.607     3 cm → 0.223
    σ = 4 per cm:     1 cm → 0.018     3 cm → 0.000006
 ```
 
-A BRDF cannot express it (light leaves from a **different point**); the full model is the BSSRDF. Jensen et al. (2001) made it practical with a diffusion approximation: the soft, glowing look of skin in film since.
+A BRDF cannot express it (light leaves from a **different point**); the full model is the BSSRDF (bidirectional scattering-surface reflectance distribution function). Jensen et al. (2001) made it practical with a diffusion approximation: the soft, glowing look of skin in film since.
 
