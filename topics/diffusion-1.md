@@ -118,6 +118,10 @@
   a curve in 3 steps, Euler misses by 0.46, Heun by 0.07, Euler with the same 6 calls by 0.22), Heun and DPM-Solver, and
   distillation (progressive, consistency models). Not on the slide, in its note: on the course's spiral the exact denoiser's
   jagged field makes Heun's gain mixed (0.038 against 0.103 at 5 calls, 0.043 against 0.020 at 20).
+  EDIT 2026-12-01 SHELLS SPLIT (Marcel: "bring back the noise only illustrations, and the explanation of why they live on a
+  thin shell ... a separate slide from the one with the digits. for the digits slide, add a selector ... all classes, or one
+  class"): new slide "Noise lives on a thin shell" (diff-shell-rings.svg, the coin-flip reason); the digits slide is now the
+  live diffusion-path view:shell (class buttons: all or one class), moved from the supplement. 51 content slides.
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -383,14 +387,27 @@ function noisify(x0, t, rng) {
 
 ---
 
-## Where noisy images live: thin shells
+## Noise lives on a thin shell
 
-<img src="../../textbook/figures/diff-shell-digits.svg" class="media-shot" style="max-height: 370px;" alt="500 digits in their class colours and 400 pure-noise images in gray, each at its true distance from the all-zero image, the angle from the digits' two main directions of variation; at t = 0 the digits sit at 18.5, just inside the gray ring at 20, with the 1s, 0s and 6s in their own arcs; at t = 0.5 and 0.8 the arcs blur; at t = 1 the digits sit at 20.0 and the colours are mixed through the gray ring">
+<img src="../../textbook/figures/diff-shell-rings.svg" class="media-shot" style="max-height: 300px;" alt="400 noise images at their distance from the all-zero image: 2 pixels, a blob near the center; 20 pixels, a ring at about 4.4; 400 pixels, a thin ring at about 20">
 
-- noise (gray): about **20** from the center, a **thin shell**; digits: about 18
-- noising keeps the **distance** and scrambles the **direction**
-- one digit's noisy copies: a thin shell **around that digit**
-- sampling starts where every training digit **ends up**
+- each noise pixel is a bell-curve number; an image's distance from the all-zero image adds up the squares of **all** its pixels
+- each pixel adds about **1** on average, so 400 pixels add about 400: distance about √400 = **20**
+- like 400 coin flips landing near 200 heads, the total is predictable: every draw lands at 20, give or take **0.7**
+- none lands near the center: that needs all 400 pixels small **at once**
+
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## Where noisy images live: the digits on the shell
+
+<div class="cockpit" data-demo="diffusion-path" data-controls="view:shell,lock"><pre class="viz-fallback">  500 digits (class colours) and 400 pure-noise images (gray), each at its true distance from the all-zero image;
+  angle: the digits' two main directions of variation; class buttons: all, or one class (0 to 9)
+  t = 0: digits at 18.5 (noise at 20.0), each class leaning its own way; t = 1: digits at 20.0, classes mixed
+  a digit's nearest digit by angle has its class 0.29 of the time when clean, 0.09 at t = 1 (chance 0.10)
+  dots side by side on the page are about 26 apart in 400 numbers</pre></div>
 
 
 ---

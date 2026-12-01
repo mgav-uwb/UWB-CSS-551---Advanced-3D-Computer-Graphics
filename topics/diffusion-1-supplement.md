@@ -191,18 +191,6 @@ A standard Gaussian vector in d dimensions has length close to **√d**:
 
 <!-- .slide: class="demo-full" -->
 
-## Digits on the shell, live
-
-<div class="cockpit" data-demo="diffusion-path" data-controls="view:shell,lock"><pre class="viz-fallback">  every digit noised to time t, at its true distance from the all-zero image; angle: the digits' two main directions of variation
-  t = 0: digits at 18.54 (noise at 20.0); a digit's nearest digit by angle has its class 0.29 of the time (chance 0.10)
-  t = 1: digits at 19.98, same class 0.09
-  a digit and the noise dot beside it on the page: 26.3 apart in 400 numbers on average (closest 24.3)</pre></div>
-
-
----
-
-<!-- .slide: class="demo-full" -->
-
 ## The walk, measured, live
 
 <div class="cockpit" data-demo="diffusion-path" data-controls="view:highdim"><pre class="viz-fallback">  digits, 400 numbers each, pixel values from -1 to 1
