@@ -37,7 +37,7 @@
       </blockquote>
 
       <p class="lead">
-        A diffusion model learns to undo a fixed process that turns pictures into noise one small step at a time; run backwards from fresh noise, the learned steps make a new picture.
+        A diffusion model learns to undo a fixed process that turns pictures into noise one small step at a time; run backwards from fresh noise, guided by a condition such as a class or a caption, the learned steps make a new picture. The condition says what to draw; the noise picks which one.
       </p>
 
       <div class="toc">
@@ -375,8 +375,11 @@
 <!-- ============================================================ -->
       <h2 id="denoiser">2 &middot; The exact denoiser, in four parameterizations</h2>
       <p>
-        The learned part answers a local question: given \(\mathbf{x}_t\) and
-        \(t\), where was \(\mathbf{x}_0\)? For a <em>finite</em> dataset
+        The learned part answers a local question: given \(\mathbf{x}_t\),
+        \(t\) and, for a conditional model, the condition \(c\) (a class or a
+        caption, <a href="#training">Section 3.2</a>), where was \(\mathbf{x}_0\)?
+        Noise is never the only input: \(\mathbf{x}_t\) says what is there so
+        far, \(t\) how much of it is noise, \(c\) what to draw. For a <em>finite</em> dataset
         \(\{\mathbf{x}^{(i)}\}\) the best possible answer is computable in closed
         form. Since \(\mathbf{x}_t\) given \(\mathbf{x}_0=\mathbf{x}^{(i)}\) is
         Gaussian with mean \(\sqrt{\bar\alpha}\,\mathbf{x}^{(i)}\) and variance

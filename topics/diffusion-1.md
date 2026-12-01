@@ -91,6 +91,10 @@
   digits measured, 0.78 to 1.00; a Definition card for the signal-to-noise ratio), after Marcel's pasted breakdown of the
   forward equation. Figures and numbers from tools/gen-lecture-figures-noise.mjs (analysis/numbers-noise.json). 49 content
   slides.
+  EDIT 2026-12-01 NOT ONLY NOISE (Marcel: "should we emphasize that noise is not the only input?"): the recipe's sample line
+  and two bullets on "Noise is the missing choice" (the condition says what to draw, the noise picks which one); "three
+  inputs, three jobs" on "The course's network"; the summary card writes net(x_t, t, c) and defines c (it had net(x_t, t),
+  though the course's network is class-conditional), its columns realigned. No slides added.
 -->
 
 ### Diffusion models I: destroy, learn to undo, sample
@@ -107,10 +111,11 @@ A concept fixes a few hundred numbers of a picture; the rest (which cat, which p
 ```text
    destroy:   walk real images into noise on a schedule            (nothing is learned)
    learn:     a network that undoes one small step                 (a regression)
-   sample:    start from fresh noise, undo step by step            (one image per noise)
+   sample:    from fresh noise and a condition, step by step       (one image per noise)
 ```
 
-- different starting noise, different image: the condition steers, **the noise decides**
+- noise is **not** the only input: the condition (a class, a caption) says **what** to draw
+- the noise picks **which one**: different starting noise, different image
 - a one-to-many problem becomes a sequence of **one-to-one steps**, each of which a network can learn
 - the idea: Sohl-Dickstein et al. 2015; made practical: Ho, Jain & Abbeel 2020, DDPM (denoising diffusion probabilistic models)
 
@@ -478,6 +483,7 @@ Trained on MNIST, the Modified National Institute of Standards and Technology se
    the run        about fifteen minutes on a laptop processor: 21 million training examples
 ```
 
+- three inputs, three jobs: the noisy digit, what is there so far; t, how much of it is noise; the class, what to draw
 - every training example was **new**: a fresh t and fresh noise on a known digit, so the data never runs out
 - **15 %** of the time the class is replaced by a "no class" code, so the same network also draws without a class; the next lecture's guidance needs both
 
@@ -818,14 +824,15 @@ A million weights cannot store 60,000 digits. Trained to approximate the weighte
 <div class="def"><span class="tag">Definition (diffusion, in three lines)</span>
 
 ```text
-   destroy   x_t = √ᾱ x₀ + √(1 − ᾱ) ε           nothing is learned
-   learn     net(x_t, t) ≈ x₀                     a plain regression
-   sample    x̂₀ = net(x_t, t)                    the guess
-             ε̂ from x̂₀                            the noise it implies
-             x ← √ᾱ′ x̂₀ + √(1 − ᾱ′) ε̂            re-noise, a little less
+   destroy   x_t = √ᾱ x₀ + √(1 − ᾱ) ε    nothing is learned
+   learn     net(x_t, t, c) ≈ x₀         a plain regression
+   sample    x̂₀ = net(x_t, t, c)         the guess
+             ε̂ from x̂₀                   the noise it implies
+             x ← √ᾱ′ x̂₀ + √(1 − ᾱ′) ε̂    re-noise, a little less
 ```
 
-- x₀: a clean image; x_t: it at noise level t; ε: Gaussian noise; ᾱ, ᾱ′: the picture's share now and at the next level; hats: guesses
+- x₀: a clean image; x_t: it at noise level t; ε: Gaussian noise; c: the condition (a class, a caption), or none
+- ᾱ, ᾱ′: the picture's share now and at the next level; hats: guesses
 
 </div>
 
