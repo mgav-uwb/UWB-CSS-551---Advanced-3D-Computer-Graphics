@@ -41,6 +41,9 @@
   supplement (33 slides to 28); the atlas arithmetic now leaves room for its gutters; notes
   pointing at slides that no longer exist removed.
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): symbols defined on
+  the formula slides, formula cards (UV interpolation, spherical coordinates, the 3×3 placement matrix, its
+  assembly, Kajiya-Kay), empty table headers named, the v-up convention stated, the wrap-mode caption centred.
   reveal.js: FLAT; notes follow "Note:" and stay plain text. Display math is a raw <div class="tex">
   block typeset by MathJax (lib/deck-math.js; TeX inside, the ASCII form as aria-label, no blank line
   inside); inline math is a code span written `$...$`. Code identifiers stay plain code spans. Never
@@ -79,9 +82,11 @@ The image lives in its own 2D system, axes **u** and **v** (some write s and t),
      │               │
    0 └───────────────┘
      0               1  u
-An 8 by 8 and a 32 by 32 checker share the square: (0.25, 0.75) is texel (2, 6) of one and texel (8, 24) of the other." style="height:300px">
+An 8 by 8 and a 32 by 32 checker share the square: (0.25, 0.75) is texel (2, 6) of one and texel (8, 24) of the other." style="height:230px">
 
-The same `$(u, v)$` addresses **any** image, whatever its size: a texel index is `$\lfloor u \cdot \text{width} \rfloor$`.
+The same `$(u, v)$` addresses **any** image, whatever its size: a texel index is `$\lfloor u \cdot \text{width} \rfloor$` (rounded down).
+
+The drawings put `$v = 0$` at the **bottom** (OpenGL); many image files count rows from the **top**.
 
 
 ---
@@ -112,7 +117,7 @@ One coordinate through it: interpolated (0, 0.25); the tile 2 matrix gives (−0
 
 A texture coordinate is stored **exactly like a position or a normal**, in a parallel array:
 
-| vertex `$i$` | | |
+| vertex `$i$` | value | meaning |
 | ------ | --- | --- |
 | position | `$p_i = (x, y, z)$` | where it is |
 | normal | `$n_i = (n_x, n_y, n_z)$` | which way it faces |
@@ -120,10 +125,15 @@ A texture coordinate is stored **exactly like a position or a normal**, in a par
 
 Inside a triangle, the UV is **interpolated** with the barycentric weights of the rasterization topic, like any other attribute:
 
+<div class="def"><span class="tag">Definition (UV interpolation)</span>
 <div class="tex" role="img" aria-label="uv = w0 uv0 + w1 uv1 + w2 uv2,    w0 + w1 + w2 = 1">
 \[
 uv = w_0\, uv_0 + w_1\, uv_1 + w_2\, uv_2, \qquad w_0 + w_1 + w_2 = 1
 \]
+</div>
+
+- `$uv_0, uv_1, uv_2$`: the corners' UVs; `$w_0, w_1, w_2$`: the pixel's barycentric weights
+
 </div>
 
 So three authored corners give **every pixel** its own `$(u, v)$`, and thus its own texel.
@@ -168,12 +178,11 @@ weights (0.2, 0.5, 0.3):      0.2·(0, 0) + 0.5·(0, 0.5) + 0.3·(0.5, 0) = (0.1
 
 A UV need not stay in `$[0, 1]$`; tiling makes such values on purpose. The texture's **wrap mode** picks what comes back:
 
-<img src="../../textbook/figures/tex-wrap-modes.png" style="height:150px; image-rendering:pixelated" alt="Three strips of the same 4 by 4 checker with one red texel, sampled for u from −1 to 3: repeat shows four identical copies, clamp smears the edge columns into bands, mirror alternates flipped copies." style="height:140px">
+<img src="../../textbook/figures/tex-wrap-modes.png" style="height:150px; image-rendering:pixelated" alt="Three strips of the same 4 by 4 checker with one red texel, sampled for u from −1 to 3: repeat shows four identical copies, clamp smears the edge columns into bands, mirror alternates flipped copies." style="height:140px"><br>
+<small>top to bottom: repeat, clamp, mirror; <i>u</i> from −1 to 3</small>
 
-<small>top to bottom: repeat, clamp, mirror; `$u$` from −1 to 3</small>
-
-| mode | rule | `$u = 1.3$` | `$u = -0.2$` | |
-| ---- | ---- | ----------- | ------------ | --- |
+| mode | rule | `$u = 1.3$` | `$u = -0.2$` | effect |
+| ---- | ---- | ----------- | ------------ | ------ |
 | **repeat** | `$u - \lfloor u \rfloor$` | 0.3 | 0.8 | the image tiles |
 | **clamp** | `$\min(\max(u, 0), 1)$` | 1.0 | 0 | the border texel smears |
 | **mirror** | every other copy flips | 0.7 | 0.2 | tiles meet with no seam |
@@ -194,14 +203,19 @@ Under repeat, `$1.3$` is 30 % into the **second** copy. The demo uses repeat.
 
 Each is a formula on the vertex position `$p = (x, y, z)$`, applied per vertex, with
 
+<div class="def"><span class="tag">Definition (spherical coordinates of p)</span>
 <div class="tex" style="font-size:0.74em" role="img" aria-label="r = |p|,   θ = atan2(z, x)  (longitude),   φ = asin(y / r)  (latitude)">
 \[
 r = |p|, \qquad \theta = \operatorname{atan2}(z, x) \ \text{ (longitude)}, \qquad \phi = \arcsin(y / r) \ \text{ (latitude)}
 \]
 </div>
 
-| projection | `$(u, v)$` | at `$p = (0.5, 0.7, 0.3)$` | |
-| ---------- | ---------- | -------------------------- | --- |
+- r: the distance from the origin; θ (theta): the angle around y; φ (phi): the angle above the ground plane
+
+</div>
+
+| projection | `$(u, v)$` | at `$p = (0.5, 0.7, 0.3)$` | note |
+| ---------- | ---------- | -------------------------- | ---- |
 | planar, onto the ground | `$(x, z) + (0.5,\ 0.5)$` | `$(1.0,\ 0.8)$` | on the square's right edge |
 | cylindrical | `$(\theta / 2\pi,\ y) + (0,\ 0.5)$` | `$(0.086,\ 1.2)$` | above the square: scale `$y$` to the model first |
 | spherical | `$(\theta / 2\pi,\ \phi / \pi + \tfrac12)$` | `$(0.086,\ 0.779)$` | |
@@ -265,8 +279,7 @@ Least Squares Conformal Maps (Lévy and others, 2002) is the common flattening: 
 
 To **slide**, **spin** or **tile** the image, leave the geometry alone and transform the UVs before the lookup:
 
-<img src="../../textbook/figures/tex-placement.png" alt="Three renderings of the 8 by 8 checker on a quad: the identity placement; tile 2, with twice the checks per side; offset 0.25, rotate 45°, tile 2, with the checks turned into diamonds." style="height:188px">
-
+<img src="../../textbook/figures/tex-placement.png" alt="Three renderings of the 8 by 8 checker on a quad: the identity placement; tile 2, with twice the checks per side; offset 0.25, rotate 45°, tile 2, with the checks turned into diamonds." style="height:188px"><br>
 <small>identity · tile 2 · offset 0.25, rotate 45°, tile 2</small>
 
 - **offset** `$(\text{off}_u, \text{off}_v)$` slides the image; **rotation** spins it about a point
@@ -280,6 +293,7 @@ To **slide**, **spin** or **tile** the image, leave the geometry alone and trans
 
 Write `$(u, v)$` as `$(u, v, 1)$`, the homogeneous trick one dimension down:
 
+<div class="def"><span class="tag">Definition (UV placement matrix)</span>
 <div class="tex" role="img" aria-label="     ┌ a  b  tx ┐   ┌ u ┐
 M =  │ c  d  ty │ · │ v │
      └ 0  0  1  ┘   └ 1 ┘">
@@ -293,6 +307,9 @@ M \begin{pmatrix} u \\ v \\ 1 \end{pmatrix} =
 - `$a, b, c, d$`: rotate and scale (the 2×2 block)
 - `$t_x, t_y$`: translation (the offset)
 - bottom row `$0\ \ 0\ \ 1$`: homogeneous
+
+</div>
+
 - 3D placement used a **4×4** on `$(x, y, z, 1)$`; UV placement uses a **3×3** on `$(u, v, 1)$`
 
 
@@ -320,10 +337,15 @@ T(c)\, R\, T(-c): \quad \text{center to the origin, rotate (and scale), center b
 
 Offset, plus rotate-and-scale about the center, read right to left:
 
+<div class="def"><span class="tag">Definition (placement, the three.js order)</span>
 <div class="tex" role="img" aria-label="M = T(off) · T(c) · S · R · T(−c)          c = (0.5, 0.5)">
 \[
 M = T(\text{off})\, T(c)\, S\, R\, T(-c), \qquad c = (0.5,\ 0.5)
 \]
+</div>
+
+- T(·): a translation; c: the UV center; R: the rotation; S: the tile scale; off: the offset
+
 </div>
 
 <img src="../../textbook/figures/texd-placement-steps.svg" alt="     T(−c)  recenter: move (0.5,0.5) to origin
@@ -331,9 +353,8 @@ M = T(\text{off})\, T(c)\, S\, R\, T(-c), \qquad c = (0.5,\ 0.5)
      S      scale by the tile factor
      T(c)   move the center back
      T(off) finally slide by the offset
-The corner (1, 1) goes to (0.5, 0.5), (0.71, 0), (1.41, 0), (1.91, 0.5), (2.16, 0.5). The center (0.5, 0.5) goes to (0, 0), (0, 0), (0, 0), (0.5, 0.5), (0.75, 0.5)." style="height:232px">
-
-<small>offset 0.25, rotate 45°, tile 2. Red: the corner `$(1, 1)$`. Orange: the center. Dashed: the unit square.</small>
+The corner (1, 1) goes to (0.5, 0.5), (0.71, 0), (1.41, 0), (1.91, 0.5), (2.16, 0.5). The center (0.5, 0.5) goes to (0, 0), (0, 0), (0, 0), (0.5, 0.5), (0.75, 0.5)." style="height:190px"><br>
+<small>offset 0.25, rotate 45°, tile 2. Red: the corner (1, 1). Orange: the center. Dashed: the unit square.</small>
 
 The offset goes **last**, outside the sandwich. This is the composition three.js pins for a texture matrix, so our `uvMat3` matches the engine element for element.
 
@@ -451,21 +472,28 @@ Lengyel, Praun, Finkelstein and Hoppe (I3D 2001): the real-time version.
 
 A hair is a thin **cylinder**; it has no single normal. Kajiya and Kay light it by its **tangent** `$T$`, the direction the hair runs:
 
+<div class="def"><span class="tag">Definition (Kajiya-Kay hair lighting)</span>
 <div class="tex" role="img" aria-label="diffuse   =  sin(T, L)  =  √(1 − (T·L)²)
-specular  =  (sin(T, L) sin(T, V) − (T·L)(T·V))^p
-light 60° off the hair (T·L = 0.5):   diffuse √0.75 = 0.866
-light along the hair   (T·L = 1):     diffuse 0">
+specular  =  (sin(T, L) sin(T, V) − (T·L)(T·V))^p">
 \[
-\begin{gathered}
 \begin{aligned}
 \text{diffuse} &= \sin(T, L) = \sqrt{1 - (T \cdot L)^2} \\
 \text{specular} &= \bigl(\sin(T, L)\, \sin(T, V) - (T \cdot L)(T \cdot V)\bigr)^p
-\end{aligned} \\[8pt]
+\end{aligned}
+\]
+</div>
+
+- T, L, V: unit vectors along the hair, toward the light, toward the eye; p: the highlight's sharpness
+
+</div>
+
+<div class="tex" style="font-size:0.74em" role="img" aria-label="light 60° off the hair (T·L = 0.5):   diffuse √0.75 = 0.866
+light along the hair   (T·L = 1):     diffuse 0">
+\[
 \begin{aligned}
 \text{light } 60^\circ \text{ off the hair } (T \cdot L = 0.5): &\quad \text{diffuse } \sqrt{0.75} = 0.866 \\
 \text{light along the hair } (T \cdot L = 1): &\quad \text{diffuse } 0
 \end{aligned}
-\end{gathered}
 \]
 </div>
 

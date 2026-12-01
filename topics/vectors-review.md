@@ -376,6 +376,8 @@ Vector3 v1xv2 = Vector3.Cross(v1, v2);   // a new Vector3, perpendicular to both
 Vector3 v2xv1 = Vector3.Cross(v2, v1);   // equals -v1xv2
 ```
 
+- the figure uses the course's right-handed frame; Unity computes the same numbers in a left-handed world, where the **left** hand picks the side
+
 
 ---
 

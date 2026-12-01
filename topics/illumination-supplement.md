@@ -13,6 +13,9 @@
   FIGURES: ../../textbook/figures/ill-ao.svg, ill-area-light.svg.
   NUMBERS: textbook/figures/numbers-surfaces.json (ill.*).
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): formula cards for
+  the inverse transpose (a theorem), the normalized lobe and ambient occlusion, each with its symbols; alpha, omega
+  and theta named; the cost table's last column named.
   reveal.js: FLAT; notes follow "Note:". Display math is a raw <div class="tex"> block typeset by
   MathJax (lib/deck-math.js); inline math is a code span written `$...$`.
 -->
@@ -146,8 +149,13 @@ At the point that was at 45°, the pushed normal (red) is **36.9°** off the tru
 
 A **tangent** lies in the surface, so it moves like the positions: `$t' = M\,t$`. The new normal must stay perpendicular to every new tangent, and `$(M^{-1})^{\mathsf T} n$` does:
 
+<div class="thm"><span class="tag">Theorem (normals transform by the inverse transpose)</span>
 <div class="tex" role="img" aria-label="n' = (M⁻¹)ᵀ n:   n'ᵀ t' = nᵀ M⁻¹ M t = nᵀ t = 0   for every tangent t">
 \[ n' = (M^{-1})^{\mathsf T} n: \qquad n'^{\mathsf T}\, t' = n^{\mathsf T} M^{-1} M\, t = n^{\mathsf T}\, t = 0 \]
+</div>
+
+- M: the model matrix; n, t: a normal and a tangent at the same point; ᵀ: the transpose
+
 </div>
 
 - a **rotation** has `$(M^{-1})^{\mathsf T} = M$`; a **uniform** scale changes only the length: both are fixed by renormalizing
@@ -161,9 +169,16 @@ A **tangent** lies in the surface, so it moves like the positions: `$t' = M\,t$`
 
 Raising s narrows the lobe, and a narrow lobe also **reflects less total light**. The normalized Phong lobe fixes it:
 
-<div class="tex" style="font-size:0.74em" role="img" aria-label="normalized specular = (s + 2) / (2π) · (R·V)^s;  s = 30: factor 5.093;  s = 128: factor 20.69">
-\[ \text{normalized specular} = \frac{s + 2}{2\pi}\,(R \cdot V)^s \qquad s = 30:\ 5.093 \qquad s = 128:\ 20.69 \]
+<div class="def"><span class="tag">Definition (normalized Phong lobe)</span>
+<div class="tex" style="font-size:0.74em" role="img" aria-label="normalized specular = (s + 2) / (2π) · (R·V)^s">
+\[ \text{normalized specular} = \frac{s + 2}{2\pi}\,(R \cdot V)^s \]
 </div>
+
+- s: the shininess; R: the mirror direction; V: toward the eye
+
+</div>
+
+The factor at s = 30 is 5.093; at s = 128, 20.69.
 
 With the factor, a sharper highlight is **brighter and smaller** with the same total, the way a polished surface looks.
 
@@ -186,13 +201,18 @@ Per pixel costs **7 times** more here and is universal now. Per-vertex lighting 
 
 The ambient constant lights every point the same, so an object on a floor looks **pasted on**. Fill light comes from all around; a point in a crease or under an object gets **less**:
 
-<img src="../../textbook/figures/illd-ao-rays.svg" class="media-shot" style="max-height: 200px;" alt="Side view of a unit sphere resting on a floor. From three floor points, at 0.5, 1.5 and 3 radii from the contact, a fan of rays over the upper hemisphere: green where the direction escapes, red where the sphere blocks it. The point at 0.5 is mostly blocked toward the sphere (AO 0.28), the point at 1.5 partly (AO 0.83), the point at 3 only near the horizon (AO 0.97).">
+<img src="../../textbook/figures/illd-ao-rays.svg" class="media-shot" style="max-height: 150px;" alt="Side view of a unit sphere resting on a floor. From three floor points, at 0.5, 1.5 and 3 radii from the contact, a fan of rays over the upper hemisphere: green where the direction escapes, red where the sphere blocks it. The point at 0.5 is mostly blocked toward the sphere (AO 0.28), the point at 1.5 partly (AO 0.83), the point at 3 only near the horizon (AO 0.97).">
 
+<div class="def"><span class="tag">Definition (ambient occlusion)</span>
 <div class="tex" role="img" aria-label="AO(p) = (1/π) ∫ over the hemisphere of visible(ω) cos θ dω,  between 0 (buried) and 1 (open sky);   ambient = k_a · k_d · AO(p)">
 \[ \text{AO}(p) = \frac{1}{\pi} \int_{\text{hemisphere}} \text{visible}(\omega)\, \cos\theta \; d\omega \qquad \text{ambient} = k_a\, k_d\, \text{AO}(p) \]
 </div>
 
-AO: the cosine-weighted fraction of rays over the hemisphere that **escape**; 1 in the open, 0 buried.
+- ω (omega): a direction above the point p; visible(ω): 1 if a ray that way escapes, else 0; θ (theta): its angle to the normal
+
+</div>
+
+AO (ambient occlusion) is the cosine-weighted fraction of rays that **escape**: 1 in the open, 0 buried.
 
 
 ---
@@ -232,6 +252,8 @@ The physical law drops **100 times** from 1 to 10; the tuned polynomial drops 4.
 
 Inner angle 15° (full strength), outer 25° (zero), the shader's soft edge between:
 
+Below, α (alpha) is the angle to the spot's aim and S the strength.
+
 <div class="tex" style="font-size:0.74em" role="img" aria-label="α = 20°:  n = 15 − 20 = −5,  range = 25 − 15 = 10,  x = n² / range² = 25 / 100 = 0.25
 smoothstep(1, 0, x):  t = (x − 1) / (0 − 1) = 0.75,  S = 3t² − 2t³ = 1.688 − 0.844 = 0.844">
 \[ \begin{aligned} \alpha = 20^\circ:\quad n &= 15 - 20 = -5,\quad \text{range} = 25 - 15 = 10 \\ x &= \frac{n^2}{\text{range}^2} = \frac{25}{100} = 0.25 \\ \text{smoothstep}(1, 0, x):\quad t &= \frac{x - 1}{0 - 1} = 0.75 \\ S &= 3t^2 - 2t^3 = 1.688 - 0.844 = 0.844 \end{aligned} \]
@@ -248,8 +270,8 @@ smoothstep(1, 0, x):  t = (x − 1) / (0 − 1) = 0.75,  S = 3t² − 2t³ = 1.6
 
 A 1080p frame, overdraw 3, 32 lights:
 
-| method | light evaluations | |
-| ------ | ----------------- | - |
+| method | light evaluations | note |
+| ------ | ----------------- | ---- |
 | forward: every light at every fragment | 199,065,600 | |
 | deferred: every light at every pixel, once | 66,355,200 | G-buffer 41.5 MB |
 | tiled deferred, 16×16 tiles, about 6 lights reach each tile | 12,441,600 | 16 times fewer than forward |
@@ -268,3 +290,4 @@ A disc light of radius 0.5 and radiance 1, straight above a point at height h, a
 | disc (exact) | 2.513 | 1.571 | 0.628 | 0.185 | 0.048 |
 | point | 12.566 | 3.142 | 0.785 | 0.196 | 0.049 |
 | point / disc | **5.0** | 2.0 | 1.25 | 1.06 | 1.02 |
+

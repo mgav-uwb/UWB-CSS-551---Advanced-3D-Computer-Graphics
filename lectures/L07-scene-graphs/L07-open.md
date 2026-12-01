@@ -28,7 +28,7 @@
 
 **Lecture 7: Scene Graphs and Hierarchical Modeling**
 
-> VRML 1.0 (1994), the first 3D format for the web, was based on the file format of SGI's Open Inventor scene-graph library.
+> VRML 1.0 (Virtual Reality Modeling Language, 1994), the first 3D format for the web, was based on the file format of SGI's (Silicon Graphics') Open Inventor scene-graph library.
 
 <small>VRML 1.0 specification (Bell, Parisi and Pesce), 1995</small>
 

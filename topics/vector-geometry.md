@@ -36,6 +36,12 @@
   FIGURES: ../../textbook/figures/vec-*.svg (tools/gen-textbook-figures-foundations.mjs).
   READING: ../../textbook/vectors.html, Sections 4 to 8.
   SOURCE:  Real C# excerpts are from Kelvin Sung's CSS 451 ClassExamples (Chap-5).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every line of
+  slide code commented (both tracks; the angle function split into a sine part and a cosine part); symbols defined
+  on the formula slides (normalize, theta, the frame); one statement per line in the blocked-frame, ray-plane and
+  barycentric formulas; the ray-plane substitution as a display block; ties named (an end of the segment and an
+  edge of the triangle count as inside). Formula cards (section 3b.7): the parametric line, the plane, the skew-line
+  distance, reflection, barycentric coordinates; worked numbers stay outside the cards.
 
   reveal.js: FLAT (every slide a top-level "---" section, never "--"). Notes
   follow "Note:". Math is plain unicode text or fenced ```text blocks (no
@@ -55,7 +61,7 @@
 
 <img src="../../textbook/figures/vec-frame.svg" alt="an orthonormal frame built from a and b" style="height:290px">
 
-A **frame**: three axes to measure along; **orthonormal**: each of unit length, mutually perpendicular. From `a = (2, 1, 0)`, `b = (1, 2, 1)`:
+A **frame**: three axes to measure along; **orthonormal**: each of unit length, mutually perpendicular. `normalize(v) = v / |v|`, length 1. From `a = (2, 1, 0)`, `b = (1, 2, 1)`:
 
 ```text
 w = normalize(a)             = (0.894, 0.447, 0)        along a
@@ -71,7 +77,9 @@ t = normalize(a × (a × b))   = (0.359, -0.717, -0.598)  a × (1, -2, 3) = (3, 
 Same recipe, `a = (0, 0, 1)`, `b = (1, 0, 1)`:
 
 ```text
-   w = a = (0, 0, 1)      u = a × b = (0, 1, 0)      t = a × u = (−1, 0, 0)      three right angles
+   w = a     = (0, 0, 1)
+   u = a × b = (0, 1, 0)
+   t = a × u = (−1, 0, 0)          three right angles
 ```
 
 Now `b = (0, 0, 2)`, parallel to a:
@@ -97,7 +105,8 @@ b in the frame:  (b·w, b·u, b·t) = (1.789, 0, -1.673)
 rebuild:         1.789 w - 1.673 t = (1, 2, 1)             1.789² + 1.673² = 6 = |b|²
 ```
 
-- `1.789 = a·b / |a| = 4/√5`: the **shadow** of b on a; `1.673`: the **height** of the parallelogram on a and b, negative because `t ∝ a × (a × b) = 4a − 5b` points away from b
+- `1.789 = a·b / |a| = 4/√5`: the **shadow** of b on a
+- `1.673`: the **height** of the parallelogram on a and b, negative because `t ∝ a × (a × b) = 4a − 5b` points away from b (∝: proportional to)
 - each axis is unit and square to the other two, so `b·w` picks out exactly b's amount along w: the dots **are** the coordinates
 
 
@@ -108,7 +117,7 @@ rebuild:         1.789 w - 1.673 t = (1, 2, 1)             1.789² + 1.673² = 6
 Make three vectors an orthonormal frame, one at a time: from each, subtract its shadow on the axes already built, then normalize.
 
 <div style="display:flex; gap:24px; align-items:center; justify-content:center;">
-<img src="../../textbook/figures/vec-gram-schmidt.svg" alt="b split into its shadow along e1 and a perpendicular remainder, which normalizes to e2" style="height:330px; margin:0;">
+<img src="../../textbook/figures/vec-gram-schmidt.svg" alt="b split into its shadow along e1 and a perpendicular remainder, which normalizes to e2" style="height:290px; margin:0;">
 <pre style="width:auto; margin:0;"><code class="text">a = (2, 1, 0)  b = (1, 2, 1)  c = (0, 0, 1)&#10;
 e1 = a / |a|   = (0.894, 0.447, 0)&#10;
 r2 = b - (b·e1) e1
@@ -126,15 +135,20 @@ e3 = r3 / |r3| = (0.267, -0.535, 0.802)</code></pre>
 
 ## A line is a point and a direction
 
-<img src="../../textbook/figures/vec-param-line.svg" alt="a line P(t) = P0 + t d with ticks at t = -1, 0, 0.5, 1, 2; the segment from 0 to 1 and the ray t at least 0 highlighted" style="height:200px">
+<img src="../../textbook/figures/vec-param-line.svg" alt="a line P(t) = P0 + t d with ticks at t = -1, 0, 0.5, 1, 2; the segment from 0 to 1 and the ray t at least 0 highlighted" style="height:160px">
 
 Every point on the line is the base point plus some amount of the direction:
+
+<div class="def"><span class="tag">Definition (parametric line)</span>
 
 ```text
 P(t) = P0 + t * d
 ```
 
-- `t = 0` sits at `P0`; `t = 1` sits at `P0 + d`; negative `t` runs backward (this `t` is a number, not the frame axis)
+- `P0`: the base point; `d`: the direction; `t`: a number (not the frame axis): `P0` at 0, `P0 + d` at 1, backward when negative
+
+</div>
+
 - a **segment** keeps `t` in a range (`0` to `1` if `d = P1 − P0`); a **ray**: `t ≥ 0`
 - with a **unit** direction `d̂ = d / |d|`, `t` is a **distance** along the line
 
@@ -143,9 +157,16 @@ P(t) = P0 + t * d
 
 ## Worked: nearest point on a segment
 
-<img src="../../textbook/figures/vec-line-foot.svg" alt="three points projected onto a segment, two clamped to its ends" style="height:200px">
+<img src="../../textbook/figures/vec-line-foot.svg" alt="three points projected onto a segment, two clamped to its ends" style="height:160px">
 
-Segment `P0 = (0, 0)` to `P1 = (4, 2)`: `d = P1 − P0 = (4, 2)`, `|d| = 4.472`, `d̂ = (0.894, 0.447)`. For a query point `Pt` (a fixed point, not P(t)): `t = (Pt − P0) · d̂`, foot `P0 + t d̂`, nearest point `P0 + clamp(t, 0, |d|) d̂`.
+Segment `P0 = (0, 0)` to `P1 = (4, 2)`; a query point `Pt` (a fixed point, not P(t)):
+
+```text
+d = P1 − P0 = (4, 2),   |d| = 4.472,   d̂ = d / |d| = (0.894, 0.447)
+t       = (Pt − P0) · d̂            the distance along the line
+foot    = P0 + t d̂                 on the line
+nearest = P0 + clamp(t, 0, |d|) d̂  on the segment; an end counts as inside
+```
 
 | Pt | t | foot | inside? | nearest point of the segment |
 | --- | --- | --- | --- | --- |
@@ -161,27 +182,33 @@ Segment `P0 = (0, 0)` to `P1 = (4, 2)`: `d = P1 − P0 = (4, 2)`, `|d| = 4.472`,
 <div class="code-tabs">
 
 ```csharp
-// GameObjects: P0, P1 segment ends; Pt query point; Pon marks the foot
+// GameObjects: P0, P1 segment ends; Pt query point; Pon marks the foot;
+// transform.localPosition: a GameObject's position in its parent's frame
 Vector3 d    = P1.transform.localPosition - P0.transform.localPosition;  // direction
 Vector3 p    = Pt.transform.localPosition - P0.transform.localPosition;  // Pt - P0
 Vector3 dHat = d.normalized;                       // unit direction
 float t = Vector3.Dot(p, dHat);                    // distance along the line
-Pon.transform.localPosition = P0.transform.localPosition + t * dHat;  // foot
-bool inside = (t >= 0) && (t <= d.magnitude);      // the segment range test
+Pon.transform.localPosition = P0.transform.localPosition + t * dHat;  // set: Pon moves
+bool inside = (t >= 0) && (t <= d.magnitude);      // the range test; an end is inside
 float tc = Mathf.Clamp(t, 0f, d.magnitude);        // clamp to the segment
 Vector3 nearest = P0.transform.localPosition + tc * dHat;  // nearest point of the segment
 ```
 
 ```javascript
-// points are [x, y, z] arrays; sub, dot, normalize from lib/core/xform.js
+// points are [x, y, z] arrays; sub, dot, normalize (lib/core/xform.js) return new ones
 const d    = sub(P1, P0);                          // direction
 const p    = sub(Pt, P0);                          // Pt - P0
 const dHat = normalize(d);                         // unit direction
 const t    = dot(p, dHat);                         // distance along the line
-const foot = [P0[0] + t * dHat[0], P0[1] + t * dHat[1], P0[2] + t * dHat[2]];
-const inside = t >= 0 && t <= Math.hypot(...d);    // the segment range test
-const tc = Math.min(Math.max(t, 0), Math.hypot(...d));   // clamp to the segment
-const nearest = [P0[0] + tc * dHat[0], P0[1] + tc * dHat[1], P0[2] + tc * dHat[2]];
+const len  = Math.hypot(d[0], d[1], d[2]);         // |d|, the segment's length
+const foot = [0, 0, 0];                            // P0 + t dHat, filled below
+const inside = t >= 0 && t <= len;                 // the range test; an end is inside
+const tc = Math.min(Math.max(t, 0), len);          // clamp t to the segment
+const nearest = [0, 0, 0];                         // P0 + tc dHat, filled below
+for (let i = 0; i < 3; i++) {                      // x, y, z
+  foot[i] = P0[i] + t * dHat[i];                   // the foot on the line
+  nearest[i] = P0[i] + tc * dHat[i];               // the nearest point of the segment
+}
 // P0 = (0,0,0), P1 = (4,2,0), Pt = (6,4,0): t = 7.155, inside false, nearest (4, 2, 0)
 ```
 
@@ -204,20 +231,28 @@ across:  |a × b̂|     = √14 / √6      = 1.528       |a × b̂| = |a| |b̂|
 check:   1.633² + 1.528² = 2.667 + 2.333 = 5 = |a|²
 ```
 
-The across distance is the length of a's across part from the projection split, **without building that vector**. For a line through `P0`, use `Pt − P0` in place of `a`.
+θ (theta): the angle between `a` and the line. The across distance is the length of a's across part from the projection split, **without building that vector**. For a line through `P0`, use `Pt − P0` in place of `a`.
 
 
 ---
 
 ## Two skew lines: one cross, one dot
 
-<img src="../../textbook/figures/vec-skew-lines.svg" alt="two skew lines joined by their shortest segment, perpendicular to both, of length 0.707" style="height:270px">
+<img src="../../textbook/figures/vec-skew-lines.svg" alt="two skew lines joined by their shortest segment, perpendicular to both, of length 0.707" style="height:210px">
 
 **Skew lines** neither meet nor run parallel (only in 3D). Line 1 is `p1 + s d1`, line 2 is `p2 + t d2`. The shortest segment between them is perpendicular to both: along **d1 × d2**.
 
-```text
-   distance = | (p2 − p1) · (d1 × d2) | / | d1 × d2 |       the part of p2 − p1 along d1 × d2
+<div class="thm"><span class="tag">Theorem (distance between skew lines)</span>
 
+```text
+distance = | (p2 − p1) · (d1 × d2) | / | d1 × d2 |       the part of p2 − p1 along d1 × d2
+```
+
+- `p1`, `p2`: a point on each line; `d1`, `d2`: their directions
+
+</div>
+
+```text
    p1 = (0, 0, 0), d1 = (1, 0, 0);   p2 = (0, 1, 2), d2 = (0, 1, 1)
    d1 × d2 = (0, −1, 1),  (p2 − p1)·(0, −1, 1) = −1 + 2 = 1
    distance = 1 / √2 = 0.707
@@ -228,13 +263,20 @@ The across distance is the length of a's across part from the projection split, 
 
 ## A plane is a point and a normal
 
-<img src="../../textbook/figures/vec-plane-distance.svg" alt="a plane with its normal and a point's signed distance" style="height:310px">
+<img src="../../textbook/figures/vec-plane-distance.svg" alt="a plane with its normal and a point's signed distance" style="height:250px">
 
 The **normal** `n` is a vector perpendicular to the plane. Every point of the plane has the same dot with it (for P, Q in the plane, P − Q lies in the plane, so n · (P − Q) = 0):
 
+<div class="def"><span class="tag">Definition (plane)</span>
+
 ```text
-n · P = D        D = n · Q for any point Q on the plane;   with unit n, D is the plane's signed distance from the origin
+n · P = D
 ```
+
+- `n`: the normal; `P`: any point of the plane; `D = n · Q` for any one point `Q` on it
+- with unit `n`, `D` is the plane's signed distance from the origin
+
+</div>
 
 
 ---
@@ -289,13 +331,21 @@ A shadow direction on the ground, a camera sliding along a wall, a velocity afte
 
 ## Reflection: flip the along part
 
-<img src="../../textbook/figures/vec-project-reflect.svg" alt="left: projecting v drops its part along n; right: reflecting d off a 45 degree mirror flips the along part, turning (1, 0, 0) into (0, -1, 0)" style="height:270px">
+<img src="../../textbook/figures/vec-project-reflect.svg" alt="left: projecting v drops its part along n; right: reflecting d off a 45 degree mirror flips the along part, turning (1, 0, 0) into (0, -1, 0)" style="height:190px">
 
 Reflection keeps the part across the unit normal **n** and **negates** the part along it:
 
-```text
-   r = d − 2 (d·n) n
+<div class="def"><span class="tag">Definition (reflection)</span>
 
+```text
+r = d − 2 (d·n) n
+```
+
+- `d`: the incoming direction; `n`: the mirror's unit normal; `r`: the reflected direction
+
+</div>
+
+```text
    d = (1, 0, 0), a mirror tilted 45°: n = (1, 1, 0)/√2 = (0.707, 0.707, 0)
    d·n = 0.707   →   r = (1, 0, 0) − 2 (0.707) (0.707, 0.707, 0) = (0, −1, 0)
 ```
@@ -307,9 +357,15 @@ The sign of n does not matter (it appears twice): `−n` gives the same `r`. The
 
 ## Ray against plane: four cases
 
-Ray `o + t d` (start `o`, direction `d`, `t ≥ 0`), plane `n · P = D`. Substitute: `n · (o + t d) = D`, so `n · o + t (n · d) = D` and `t = (D − n · o) / (n · d)`: the gap still to close over the rate the ray closes it.
+Ray `o + t d` (start `o`, direction `d`, `t ≥ 0`), plane `n · P = D` (unit normal `n`, offset `D`). Substitute the ray into the plane:
 
-<img src="../../textbook/figures/vec-ray-plane.svg" alt="side view of the plane with four rays: a hit at t = 1.667, a hit at Q at t = 1, a parallel ray that never meets, and a plane behind the ray's start at t = -1.667" style="height:330px">
+```text
+   n · (o + t d) = D            the ray's point lies on the plane
+   n · o + t (n · d) = D        the dot distributes
+   t = (D − n · o) / (n · d)    the gap still to close, over the rate the ray closes it
+```
+
+<img src="../../textbook/figures/vec-ray-plane.svg" alt="side view of the plane with four rays: a hit at t = 1.667, a hit at Q at t = 1, a parallel ray that never meets, and a plane behind the ray's start at t = -1.667" style="height:270px">
 
 
 ---
@@ -332,14 +388,19 @@ With `o` above the ground (`n · o > D`), `n · d ≥ 0` means the ray climbs or
 
 ## Barycentric coordinates: weights in a triangle
 
-<img src="../../textbook/figures/vec-barycentric.svg" alt="a triangle with a point and its three sub-triangles" style="height:240px">
+<img src="../../textbook/figures/vec-barycentric.svg" alt="a triangle with a point and its three sub-triangles" style="height:180px">
+
+<div class="def"><span class="tag">Definition (barycentric coordinates)</span>
 
 ```text
 X = w0 P0 + w1 P1 + w2 P2,   w0 + w1 + w2 = 1         X is a weighted mix of the corners
 n  = (P1 - P0) × (P2 - P0)                            the triangle's normal; |n| = twice its area
 w0 = ((P1 - X) × (P2 - X)) · n / (n · n)              opposite P0
-w1 = ((P2 - X) × (P0 - X)) · n / (n · n)              opposite P1;   w2 = 1 - w0 - w1
+w1 = ((P2 - X) × (P0 - X)) · n / (n · n)              opposite P1
+w2 = 1 - w0 - w1                                      opposite P2: the weights sum to 1
 ```
+
+</div>
 
 Each weight is the **signed area** of the sub-triangle opposite its corner, over the whole. (Barycentric, from barycenter, the center of mass: X is the balance point of masses w0, w1, w2 at the corners.)
 
@@ -368,22 +429,23 @@ First row by hand: `(P1 - X) × (P2 - X) = (1.5, 0, 0.5) × (-0.5, 0, -1.5) = (0
 
 ```csharp
 // Vector3 corners P0, P1, P2 and the point X
-Vector3 n  = Vector3.Cross(P1 - P0, P2 - P0);
-float   nn = Vector3.Dot(n, n);
-float   w0 = Vector3.Dot(Vector3.Cross(P1 - X, P2 - X), n) / nn;
-float   w1 = Vector3.Dot(Vector3.Cross(P2 - X, P0 - X), n) / nn;
+Vector3 n  = Vector3.Cross(P1 - P0, P2 - P0);    // the normal: twice the area
+float   nn = Vector3.Dot(n, n);                  // |n|², the area factor
+float   w0 = Vector3.Dot(Vector3.Cross(P1 - X, P2 - X), n) / nn;   // opposite P0
+float   w1 = Vector3.Dot(Vector3.Cross(P2 - X, P0 - X), n) / nn;   // opposite P1
 float   w2 = 1f - w0 - w1;                       // the weights sum to 1
-bool inside = w0 >= 0f && w1 >= 0f && w2 >= 0f;
+bool inside = w0 >= 0f && w1 >= 0f && w2 >= 0f; // all weights ≥ 0; an edge is inside
 ```
 
 ```javascript
 // corners P0, P1, P2 and the point X as [x, y, z]; sub, dot, cross from xform.js
-const n  = cross(sub(P1, P0), sub(P2, P0));
-const nn = dot(n, n);
-const w0 = dot(cross(sub(P1, X), sub(P2, X)), n) / nn;
-const w1 = dot(cross(sub(P2, X), sub(P0, X)), n) / nn;
+const n  = cross(sub(P1, P0), sub(P2, P0));      // the normal: twice the area
+const nn = dot(n, n);                            // |n|², the area factor
+const w0 = dot(cross(sub(P1, X), sub(P2, X)), n) / nn;   // opposite P0
+const w1 = dot(cross(sub(P2, X), sub(P0, X)), n) / nn;   // opposite P1
 const w2 = 1 - w0 - w1;                          // the weights sum to 1
-const inside = w0 >= 0 && w1 >= 0 && w2 >= 0;    // X = (0.5, 0, -0.5): [0.5, 0.25, 0.25], true
+const inside = w0 >= 0 && w1 >= 0 && w2 >= 0;    // all weights ≥ 0; an edge is inside
+// X = (0.5, 0, -0.5): w = [0.5, 0.25, 0.25], inside true
 ```
 
 </div>
@@ -414,7 +476,8 @@ Angle between `a = (1, 0, 0)` and `b = (cos θ, sin θ, 0)`, every operation in 
 | 0.001 | 0.99999952 | 0.023 | 4.2e-8 |
 | 0.0001 | 1.00000000 | 1 (returns 0) | 2.9e-8 |
 
-- **ε** (machine epsilon) = 1.19e-7, the gap between 1 and the next float32 (just below 1 the gap is ε/2); the dot is about 1 − θ²/2, so below θ = √(ε/2) ≈ 2.4e-4 rad (0.014°) it rounds to exactly 1 and acos returns **0**
+- **ε** (epsilon, machine epsilon) = 1.19e-7, the gap between 1 and the next float32 (just below 1 the gap is ε/2)
+- the dot is about 1 − θ²/2, so below θ = √(ε/2) ≈ 2.4e-4 rad (0.014°) it rounds to exactly 1 and acos returns **0**
 - normalize (1, 0, 4) in float32 and dot it with itself: **1.0000001**, and acos of that is **NaN**
 
 
@@ -427,16 +490,21 @@ Angle between `a = (1, 0, 0)` and `b = (cos θ, sin θ, 0)`, every operation in 
 ```csharp
 // Unity: degrees between two directions; no normalize, no clamp needed
 float AngleDeg(Vector3 a, Vector3 b) {
-    return Mathf.Atan2(Vector3.Cross(a, b).magnitude, Vector3.Dot(a, b)) * Mathf.Rad2Deg;
+    float sinPart = Vector3.Cross(a, b).magnitude;  // |a| |b| sin θ
+    float cosPart = Vector3.Dot(a, b);              // |a| |b| cos θ
+    return Mathf.Atan2(sinPart, cosPart) * Mathf.Rad2Deg;   // θ, radians to degrees
 }
 ```
 
 ```javascript
 // WebGL: degrees between two directions; cross and dot from lib/core/xform.js
 function angleDeg(a, b) {
-    return Math.atan2(Math.hypot(...cross(a, b)), dot(a, b)) * 180 / Math.PI;
+    const c = cross(a, b);                          // a new array, a × b
+    const sinPart = Math.hypot(c[0], c[1], c[2]);   // its length: |a| |b| sin θ
+    const cosPart = dot(a, b);                      // |a| |b| cos θ
+    return Math.atan2(sinPart, cosPart) * 180 / Math.PI;    // θ, radians to degrees
 }
-angleDeg([2, 1, 0], [1, 2, 1]);   // 43.0887
+angleDeg([2, 1, 0], [1, 2, 1]);   // returns 43.0887
 ```
 
 </div>

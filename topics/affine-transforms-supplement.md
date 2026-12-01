@@ -34,6 +34,12 @@
   after figures for two mirrors, the winding flip, T·S against S·T, the corner scale (in place of the rotation
   pivot figure) and the vanishing point. Numbers unchanged; the figures' numbers are asserted by the generator.
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every line of the four
+  code slides commented (the mirror-and-shear test rewritten as plain loops); symbols named on the formula slides
+  (alpha, beta, kappa, epsilon, pi as a plane, the football chain's angles); a problem card with the block product on
+  the worked T·R slide; the pipeline slide no longer names a person's shader. Formula cards (3b.7): affine
+  combinations, the model matrix, the normal matrix, planes, conjugation.
+
   reveal.js: FLAT (every slide a top-level "---" section, never "--"). Notes
   follow "Note:" and stay plain text. Display math is a raw <div class="tex"> block
   typeset by MathJax (lib/deck-math.js; TeX inside, ASCII as aria-label, no blank
@@ -68,10 +74,11 @@
 
 ## A light at infinity
 
-<img src="../../textbook/figures/aff-lights.svg" alt="left: a point light at (1, 4, 1) with rays spreading to the ground; right: a directional light (−1, 2, 0) with parallel rays; the same box casts a shadow ending at x = 4.333 and x = 4" style="height:330px">
+<img src="../../textbook/figures/aff-lights.svg" alt="left: a point light at (1, 4, 1) with rays spreading to the ground; right: a directional light (−1, 2, 0) with parallel rays; the same box casts a shadow ending at x = 4.333 and x = 4" style="height:285px">
 
 - a light at `$(x, y, z, 1)$` is a **point light**; at `$(x, y, z, 0)$` it is a **directional light**, the sun: parallel rays
 - one formula for both: the direction toward the light from a surface point `$p$` is `$L_{xyz} - L_w \, p$`
+- `$L = (L_{xyz}, L_w)$`: the light's homogeneous coordinates, its first three numbers and its `$w$`
 
 
 ---
@@ -111,12 +118,16 @@ Each step up the ladder gives up one invariant. Placement transforms are the thi
 
 ## Affine combinations: weights that sum to one
 
-Points cannot be added, but they can be **averaged**: `$\alpha p + \beta q$` is a point when `$\alpha + \beta = 1$`.
+Points cannot be added, but they can be **averaged**: `$\alpha p + \beta q$` is a point when the weights `$\alpha$` (alpha) and `$\beta$` (beta) sum to 1.
 
-<div class="tex" style="font-size:0.72em" role="img" aria-label="f(α p + β q) = α f(p) + β f(q)        whenever α + β = 1       (the t's add up to exactly one t)
-f(x) = A x + (1, 1),  A = [[1, 0.5], [0, 1]]
-p = (0, 0) → (1, 1)        q = (2, 0) → (3, 1)        midpoint (1, 0) → (2, 1) = ½ (1,1) + ½ (3,1)">
+<div class="thm"><span class="tag">Theorem (affine combinations)</span>
+<div class="tex" style="font-size:0.72em" role="img" aria-label="f(α p + β q) = α f(p) + β f(q)        whenever α + β = 1       (the t's add up to exactly one t)">
 \[ f(\alpha p + \beta q) = \alpha f(p) + \beta f(q) \quad \text{whenever } \alpha + \beta = 1 \quad (\text{the } t\text{'s add up to exactly one } t) \]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="f(x) = A x + (1, 1),  A = [[1, 0.5], [0, 1]]
+p = (0, 0) → (1, 1)        q = (2, 0) → (3, 1)        midpoint (1, 0) → (2, 1) = ½ (1,1) + ½ (3,1)">
 \[ f(x) = A\,x + (1, 1), \quad A = \begin{bmatrix} 1 & 0.5 \\ 0 & 1 \end{bmatrix}\!: \qquad p = (0, 0) \to (1, 1), \quad q = (2, 0) \to (3, 1) \]
 \[ \text{midpoint } (1, 0) \to (2, 1) = \tfrac{1}{2}\,(1, 1) + \tfrac{1}{2}\,(3, 1) \]
 </div>
@@ -187,6 +198,8 @@ T·R = [ 0.5    0  0.866  1.5 ]      R·T = [ 0.5    0  0.866   0.75 ]
 \[ \begin{aligned} T \cdot R\text{: } & B = I,\ s = t;\ A = R,\ t' = 0 \;\to\; \text{linear part } R\text{, translation } I \cdot 0 + t = (1.5, 0, 0) \\ R \cdot T\text{: } & B = R,\ s = 0;\ A = I,\ t' = t \;\to\; \text{linear part } R\text{, translation } R\,t + 0 \\ & \phantom{B = R,\ s = 0;\ A = I,\ t' = t \;\to\;} = (1.5 \cos 60^\circ, 0, {-1.5} \sin 60^\circ) = (0.75, 0, {-1.30}) \end{aligned} \]
 \[ T \cdot R = \begin{bmatrix} 0.5 & 0 & 0.866 & 1.5 \\ 0 & 1 & 0 & 0 \\ {-0.866} & 0 & 0.5 & 0 \end{bmatrix} \qquad R \cdot T = \begin{bmatrix} 0.5 & 0 & 0.866 & 0.75 \\ 0 & 1 & 0 & 0 \\ {-0.866} & 0 & 0.5 & {-1.30} \end{bmatrix} \]
 </div>
+
+<div class="problem-card"><b>The block product</b><p>[B s; 0 1] · [A t′; 0 1]</p><p>= [BA  B t′ + s; 0 1]: A first</p></div>
 
 Same linear part, different translation column: **rotate then translate** drops the move in as is; **translate then rotate** swings the move by `$60^\circ$`. The object lands at `$(1.5, 0, 0)$` in one case and on an arc of radius 1.5 in the other.
 
@@ -259,7 +272,7 @@ A TRS inverse divides by column lengths and transposes; that is only right when 
 
 ## The condition number: largest stretch over smallest
 
-`$\kappa(A)$` = the largest factor `$A$` stretches any direction by, over the smallest. A round trip through `$A$` and `$A^{-1}$` keeps about `$\kappa \cdot \varepsilon$` relative accuracy:
+`$\kappa(A)$` (kappa) = the largest factor `$A$` stretches any direction by, over the smallest. A round trip through `$A$` and `$A^{-1}$` loses about `$\kappa \cdot \varepsilon$` of relative accuracy, `$\varepsilon$` (epsilon) being the float format's precision:
 
 | `$A$` | stretches | `$\kappa$` |
 | --- | --- | --- |
@@ -300,9 +313,11 @@ Keep scales near 1: model in sensible units, and never "hide" an object with sca
 
 Every object has its **own** frame; the model matrix `$M$` is the bridge:
 
+<div class="def"><span class="tag">Definition (model matrix)</span>
 <div class="tex" style="font-size:0.68em" role="img" aria-label="p_world  = M · p_object          place the mesh: its vertices never change
 p_object = M⁻¹ · p_world         bring a world point (a mouse ray hit) into the object's frame">
 \[ \begin{aligned} p_{\text{world}} &= M \cdot p_{\text{object}} && \text{place the mesh: its vertices never change} \\ p_{\text{object}} &= M^{-1} \cdot p_{\text{world}} && \text{bring a world point (a mouse ray hit) into the object's frame} \end{aligned} \]
+</div>
 </div>
 
 - **object (local) space**: the frame the mesh was authored in; a cube's corners at `$\pm 0.5$` forever
@@ -317,17 +332,22 @@ p_object = M⁻¹ · p_world         bring a world point (a mouse ray hit) into 
 <div class="code-tabs">
 
 ```csharp
-Matrix4x4 m = Matrix4x4.TRS(new Vector3(1, 2, 3),
-                            Quaternion.Euler(0, 60, 0),
-                            new Vector3(2, 1, 0.5f));
+// Matrix4x4.TRS returns the 4x4 T · R · S (scale acts first)
+Matrix4x4 m = Matrix4x4.TRS(new Vector3(1, 2, 3),       // T: the position
+                            Quaternion.Euler(0, 60, 0), // R: 60 degrees about y
+                            new Vector3(2, 1, 0.5f));   // S: the scale factors
+// MultiplyPoint3x4 treats its argument as a point (w = 1)
 Vector3 q = m.MultiplyPoint3x4(new Vector3(1, 1, 1));   // (2.433, 3, 1.518)
 ```
 
 ```javascript
-const m = new THREE.Matrix4().compose(new THREE.Vector3(1, 2, 3),
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 3, 0)),
-  new THREE.Vector3(2, 1, 0.5));
-const q = new THREE.Vector3(1, 1, 1).applyMatrix4(m);   // (2.433, 3, 1.518)
+const pos = new THREE.Vector3(1, 2, 3);                  // T: the position
+const turn = new THREE.Euler(0, Math.PI / 3, 0);         // 60 degrees about y
+const rot = new THREE.Quaternion().setFromEuler(turn);   // R, as a quaternion
+const scale = new THREE.Vector3(2, 1, 0.5);              // S: the scale factors
+const m = new THREE.Matrix4().compose(pos, rot, scale);  // sets m to T · R · S
+// applyMatrix4 treats the vector as a point (w = 1) and changes it in place
+const q = new THREE.Vector3(1, 1, 1).applyMatrix4(m);    // (2.433, 3, 1.518)
 ```
 
 </div>
@@ -405,19 +425,33 @@ TRS read-back of A: column lengths 1 and 1.118, columns 63.4° apart (not 90°):
 <div class="code-tabs">
 
 ```csharp
-float det = m.determinant;                           // equals the 3x3 part's for an affine m
-Vector3 u0 = ((Vector3)m.GetColumn(0)).normalized, u1 = ((Vector3)m.GetColumn(1)).normalized;
-bool sheared = Mathf.Abs(Vector3.Dot(u0, u1)) > 1e-4f;   // and the other two pairs
+float det = m.determinant;       // equals the 3x3 part's for an affine m
+// GetColumn returns a Vector4; the cast keeps x, y, z; normalized: length 1
+Vector3 u0 = ((Vector3)m.GetColumn(0)).normalized;   // the x-axis' direction
+Vector3 u1 = ((Vector3)m.GetColumn(1)).normalized;   // the y-axis' direction
+Vector3 u2 = ((Vector3)m.GetColumn(2)).normalized;   // the z-axis' direction
+float shear = Mathf.Abs(Vector3.Dot(u0, u1));        // 0 when perpendicular
+shear = Mathf.Max(shear, Mathf.Abs(Vector3.Dot(u0, u2)));   // the largest of
+shear = Mathf.Max(shear, Mathf.Abs(Vector3.Dot(u1, u2)));   // the three pairs
+bool mirrored = det < 0;                             // flip the culling
+bool sheared = shear > 1e-4f;                        // TRS read-back is wrong
 ```
 
 ```javascript
-import { normalize, dot, cross } from '../core/xform.js';
-const col = (m, j) => [m[4 * j], m[4 * j + 1], m[4 * j + 2]];
-const [c0, c1, c2] = [0, 1, 2].map((j) => col(M, j));
-const det = dot(c0, cross(c1, c2));                  // < 0: mirrored, flip the culling
-const [u0, u1, u2] = [c0, c1, c2].map(normalize);
-const shear = Math.max(Math.abs(dot(u0, u1)), Math.abs(dot(u0, u2)), Math.abs(dot(u1, u2)));
-// TRS(1,2,3, 0,60,0, 2,1,0.5): det 1, shear 0      oblique scale: det 2, shear 0.6
+import { normalize, dot, cross } from '../core/xform.js';  // 3-vector helpers
+// column j of the column-major 4x4 array M: elements 4j, 4j + 1, 4j + 2
+function column(M, j) {
+  return [M[4 * j], M[4 * j + 1], M[4 * j + 2]];   // a new 3-element array
+}
+const c0 = column(M, 0), c1 = column(M, 1), c2 = column(M, 2);  // the axes
+const det = dot(c0, cross(c1, c2));      // the triple product; < 0: a mirror
+const u0 = normalize(c0);                // normalize returns a unit-length copy
+const u1 = normalize(c1);
+const u2 = normalize(c2);
+let shear = Math.abs(dot(u0, u1));       // 0 when the two are perpendicular
+shear = Math.max(shear, Math.abs(dot(u0, u2)));  // keep the largest
+shear = Math.max(shear, Math.abs(dot(u1, u2)));  // of the three pairs
+// TRS(1,2,3, 0,60,0, 2,1,0.5): det 1, shear 0    oblique scale: det 2, shear 0.6
 ```
 
 </div>
@@ -433,9 +467,19 @@ const shear = Math.max(Math.abs(dot(u0, u1)), Math.abs(dot(u0, u2)), Math.abs(do
 
 ## Normals need the inverse transpose
 
-<img src="../../textbook/figures/aff-normals-ellipse.svg" alt="the unit circle with a normal and tangent at 45 degrees, and the ellipse after diag(2, 1): the normal pushed through A leans away from the true normal, the inverse-transpose normal is perpendicular to the tangent" style="height:350px">
+<img src="../../textbook/figures/aff-normals-ellipse.svg" alt="the unit circle with a normal and tangent at 45 degrees, and the ellipse after diag(2, 1): the normal pushed through A leans away from the true normal, the inverse-transpose normal is perpendicular to the tangent" style="height:230px">
 
-- a tangent moves by `$A$`; the normal must stay perpendicular to it, and `$A\,n$` does not: use `$A^{-T} n$`, the **inverse transpose**, then renormalize
+<div class="thm"><span class="tag">Theorem (normal matrix)</span>
+<div class="tex" role="img" aria-label="n' = normalize(A^-T n),   A^-T = (A^-1)^T">
+\[ n' = \operatorname{normalize}\big(A^{-T} n\big), \qquad A^{-T} = (A^{-1})^T \]
+</div>
+
+- `$n$`: the surface normal; `$d$`: a tangent direction; `$A$`: the linear part
+
+</div>
+
+- a tangent moves by `$A$`; the normal must stay perpendicular to it, and `$A\,n$` does not
+- use `$A^{-T} n$`, the **inverse transpose**, then renormalize
 - why: `$(A^{-T} n) \cdot (A\,d) = n^T A^{-1} A\,d = n \cdot d = 0$`; for a rotation `$A^{-T} = A$`, so the bug hides until the first non-uniform scale
 
 
@@ -451,6 +495,7 @@ choose Nᵀ A = I,  i.e.  N = (A⁻¹)ᵀ = A⁻ᵀ:      nᵀ Nᵀ A d  =  nᵀ
 \[ \text{choose } N^T A = I\text{, i.e. } N = (A^{-1})^T = A^{-T}\text{:} \qquad n^T N^T A\,d = n^T d = n \cdot d = 0 \]
 </div>
 
+- `$I$`: the identity; `$^T$`: the transpose
 - any `$N$` that keeps every such dot at zero is a multiple of `$A^{-T}$`, so renormalizing afterward is all that is left
 - a rotation is orthogonal, `$R^{-T} = R$`; a uniform scale `$s I$` gives `$(1/s)\, I$`, the same direction: **only non-uniform scale and shear** need it
 
@@ -461,18 +506,19 @@ choose Nᵀ A = I,  i.e.  N = (A⁻¹)ᵀ = A⁻ᵀ:      nᵀ Nᵀ A d  =  nᵀ
 
 <div class="code-tabs">
 
-<pre data-track="unity" data-label="Unity · HLSL"><code class="language-cpp">// Unity built-in pipeline (UnityCG.cginc)
-float3 n = UnityObjectToWorldNormal(v.normal);
-// = normalize(mul(v.normal, (float3x3)unity_WorldToObject)): normal times the INVERSE,
-//   which as a row vector is the inverse transpose</code></pre>
+<pre data-track="unity" data-label="Unity · HLSL"><code class="language-cpp">// Unity built-in pipeline (UnityCG.cginc); v.normal: the mesh's object-space normal
+float3 n = UnityObjectToWorldNormal(v.normal);   // returns a unit world-space normal
+// it computes normalize(mul(v.normal, (float3x3)unity_WorldToObject)):
+// the normal as a ROW times the inverse model matrix = the inverse transpose</code></pre>
 
 ```glsl
-// three.js ShaderMaterial: normalMatrix is supplied per object
-uniform mat3 normalMatrix;       // inverse transpose of modelViewMatrix's 3x3
-attribute vec3 normal;
-varying vec3 vN;
-void main() {
-  vN = normalize(normalMatrix * normal);     // a view-space normal
+// three.js ShaderMaterial: three.js fills these built-in uniforms per object
+uniform mat3 normalMatrix;  // inverse transpose of modelViewMatrix's 3x3
+attribute vec3 normal;      // this vertex's object-space normal
+varying vec3 vN;            // passed on to the fragment shader
+void main() {               // runs once per vertex
+  vN = normalize(normalMatrix * normal);   // a unit view-space normal
+  // the position as a point (w = 1), to view space, then to clip space
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 ```
@@ -484,7 +530,14 @@ void main() {
 
 ## Planes transform by the inverse transpose too
 
-A plane is a row `$\pi = (n, d)$` with `$\pi \cdot (x, 1) = 0$`. Keep the equation true under `$M$`: `$\pi' = \pi \cdot M^{-1}$`, i.e. `$\pi'^T = M^{-T} \pi^T$`.
+<div class="thm"><span class="tag">Theorem (planes)</span>
+<div class="tex" role="img" aria-label="pi' = pi · M^-1,  i.e.  pi'^T = M^-T pi^T">
+\[ \pi' = \pi \cdot M^{-1}, \qquad \text{i.e. } \pi'^T = M^{-T} \pi^T \]
+</div>
+
+- `$\pi = (n, d)$` (pi, here naming a plane): a row with `$\pi \cdot (x, 1) = 0$` for each point `$x$` on it; `$n$` its normal, `$d$` its offset
+
+</div>
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="π = (1/3, 2/3, 2/3, −1/3)            the unit-normal plane of the vector-geometry topic
 π' = π · M⁻¹ = (1.238, 0.667, 0.522, −4.472)
@@ -519,18 +572,22 @@ The scale did nothing to a plane through the origin except be undone; the transl
 <div class="code-tabs">
 
 ```csharp
-Matrix4x4 m   = Matrix4x4.TRS(transform.localPosition, transform.localRotation, transform.localScale);
+// M = T · R · S from this object's own Transform (its parent's frame)
+Matrix4x4 m   = Matrix4x4.TRS(transform.localPosition,
+                              transform.localRotation,
+                              transform.localScale);
 Matrix4x4 ipm = Matrix4x4.Translate(-PivotPosition);   // T(-p)
 Matrix4x4 pm  = Matrix4x4.Translate( PivotPosition);   // T(p)
-m = pm * m * ipm;                                      // T(p) · M · T(-p), right to left
+m = pm * m * ipm;          // T(p) · M · T(-p): acts right to left
 ```
 
 ```javascript
-const p = new THREE.Vector3(2, 0, 0);
-const M = new THREE.Matrix4()
-  .makeTranslation(p.x, p.y, p.z)                                   // T(p)
-  .multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))         // · R
-  .multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)); // · T(−p)
+const p = new THREE.Vector3(2, 0, 0);                    // the pivot
+const R = new THREE.Matrix4().makeRotationY(Math.PI / 2);   // 90 deg about y
+const back = new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z);  // T(−p)
+const M = new THREE.Matrix4().makeTranslation(p.x, p.y, p.z);  // M = T(p)
+M.multiply(R);       // multiply appends on the right: M = T(p) · R
+M.multiply(back);    // M = T(p) · R · T(−p)
 // M.elements[12], [13], [14] = 2, 0, 2       (the column (I − R) p)
 ```
 
@@ -572,7 +629,14 @@ Double a unit square about its corner `$p = (1, 1, 0)$`: `$M = T(p) \cdot S(2) \
 
 ## Conjugation: do it in the frame where it is simple
 
-The sandwich is `$M = F \cdot X \cdot F^{-1}$` with any frame `$F$`, not only a translation:
+<div class="def"><span class="tag">Definition (conjugation)</span>
+<div class="tex" role="img" aria-label="M = F · X · F^-1">
+\[ M = F \cdot X \cdot F^{-1} \]
+</div>
+
+- `$F$`: any frame, not only a translation; `$X$`: an operation that is simple in that frame
+
+</div>
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="F = T(p),         X = R              rotate about the point p
 F = R_z(45°),     X = diag(2, 1, 1)  scale by 2 along the diagonal (1, 1, 0)/√2
@@ -633,12 +697,12 @@ Every vertical line approaches `$(0, 2)$`: the **vanishing point**, the image of
 
 ## The pipeline, stage by stage
 
-Sung's `451Shader` applies the chain explicitly, one coordinate space at a time:
+A Unity shader from the course's examples applies the chain explicitly, one coordinate space at a time:
 
 ```glsl [1-3]
-float4x4 MyXformMat;                        // our model matrix, uploaded from C# (affine)
-o.vertex = mul(MyXformMat, v.vertex);       // object → world      (affine)
-o.vertex = mul(UNITY_MATRIX_VP, o.vertex);  // world → view → clip (view: affine; projection: not)
+float4x4 MyXformMat;                        // our model matrix, set from C# (affine)
+o.vertex = mul(MyXformMat, v.vertex);       // matrix times point: object → world
+o.vertex = mul(UNITY_MATRIX_VP, o.vertex);  // world → view → clip (P is not affine)
 ```
 
 `UnityObjectToClipPos(v)` folds all of it into one `MVP` multiply. Split, it is a chain of frame changes: **model → world → view → projection**, every arrow a `$4 \times 4$`, all affine but the last.
@@ -670,7 +734,7 @@ o.vertex = mul(UNITY_MATRIX_VP, o.vertex);  // world → view → clip (view: af
 | `$V$` view | `$(F \cdot C)^{-1}$`, `$C$` the camera's placement | world → camera |
 | `$P$` projection | `perspective(fov, aspect, near, far)` | camera → clip |
 
-`$S$`, `$W$`, `$A$`, `$T$` change every frame; `$H$`, `$F$` once per throw; `$M = F \cdot H \cdot T \cdot A \cdot W \cdot S$` is the model matrix.
+`$\varphi$` (phi): spin; `$\psi$` (psi): wobble direction; `$\beta$`: cone angle; `$\theta$` (theta): climb; `$\gamma$` (gamma): field turn; `$h$`: heading. `$S, W, A, T$` change every frame, `$H, F$` once per throw; `$M = F H T A W S$` is the model matrix.
 
 
 ---

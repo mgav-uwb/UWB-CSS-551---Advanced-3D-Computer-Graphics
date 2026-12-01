@@ -16,6 +16,10 @@
   vertex-cache slide corrected: 0.605 is the row-major order with a cache of 32, not an optimized order with
   a cache of 16 (the chapter, Section 11, has it right).
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): Newell's formula and
+  Laplacian smoothing in definition cards with their symbols, the editing code commented line by line (property sets
+  included), ACMR spelled out, the student-facing "Sung's" reference removed, glTF's accessors read in bullets (JSON
+  allows no comments).
   reveal.js: FLAT; notes follow "Note:" and stay plain text. Display math is a raw <div class="tex">
   block typeset by MathJax (lib/deck-math.js; TeX inside, the ASCII form as aria-label, no blank line
   inside); inline math is a code span written `$...$`. Code identifiers stay plain code spans. Never
@@ -33,11 +37,19 @@
 
 A four-sided face whose corner is lifted, (0, 0, 0), (1, 0, 0), (1, 1, **0.2**), (0, 1, 0), is not flat. Crosses at different corners **disagree**:
 
+<div class="def"><span class="tag">Definition (Newell's normal)</span>
+<div class="tex" style="font-size:0.72em" role="img" aria-label="sum over edges (p → q) of
+   Nx += (p_y − q_y)(p_z + q_z),  Ny += (p_z − q_z)(p_x + q_x),  Nz += (p_x − q_x)(p_y + q_y)">
+\[ N_x = \sum_{p \to q} (p_y - q_y)(p_z + q_z) \quad N_y = \sum_{p \to q} (p_z - q_z)(p_x + q_x) \quad N_z = \sum_{p \to q} (p_x - q_x)(p_y + q_y) \]
+</div>
+
+- p → q: each edge of the polygon, from a corner p to the next corner q; N: the face's normal, not normalized
+
+</div>
+
 <div class="tex" style="font-size:0.72em" role="img" aria-label="cross at vertex 0:  (0, 0, 1)          cross at vertex 2:  (−0.192, −0.192, 0.962)
-Newell: sum over edges (p → q) of
-   Nx += (p_y − q_y)(p_z + q_z),  Ny += (p_z − q_z)(p_x + q_x),  Nz += (p_x − q_x)(p_y + q_y)
-= (−0.2, −0.2, 2)  →  normalized (−0.099, −0.099, 0.990)">
-\[ \begin{gathered} \text{cross at vertex 0: } (0,\ 0,\ 1) \qquad \text{cross at vertex 2: } ({-0.192},\ {-0.192},\ 0.962) \\[8pt] N_x = \sum_{p \to q} (p_y - q_y)(p_z + q_z) \quad N_y = \sum_{p \to q} (p_z - q_z)(p_x + q_x) \quad N_z = \sum_{p \to q} (p_x - q_x)(p_y + q_y) \\[8pt] N = ({-0.2},\ {-0.2},\ 2) \;\to\; ({-0.099},\ {-0.099},\ 0.990) \end{gathered} \]
+Newell: (−0.2, −0.2, 2)  →  normalized (−0.099, −0.099, 0.990)">
+\[ \begin{gathered} \text{cross at vertex 0: } (0,\ 0,\ 1) \qquad \text{cross at vertex 2: } ({-0.192},\ {-0.192},\ 0.962) \\[4pt] N = ({-0.2},\ {-0.2},\ 2) \;\to\; ({-0.099},\ {-0.099},\ 0.990) \end{gathered} \]
 </div>
 
 One normal from every edge at once: the average orientation, robust to a bent face (Tampieri, Graphics Gems III, 1992).
@@ -47,17 +59,18 @@ One normal from every edge at once: the average orientation, robust to a bent fa
 
 ## Editing a mesh = moving vertices
 
-A polygon editor is the demo's `lift` generalized: let the user grab any vertex and move it, then recompute the affected normals. Kelvin Sung's `7.5` project keeps a draggable sphere per vertex and re-reads them every frame:
+A polygon editor is the demo's `lift` generalized: let the user grab any vertex and move it, then recompute the affected normals. A classroom Unity project keeps a draggable sphere per vertex and re-reads them every frame:
 
-```csharp [1-9]
+```csharp [1-10]
 void InitControllers(Vector3[] v) {           // one sphere handle per vertex
-    for (int i = 0; i < v.Length; i++) { … place a sphere at v[i] … }
+    for (int i = 0; i < v.Length; i++) { … }  // place a sphere at v[i]
 }
-void Update() {                               // every frame:
-    for (int i = 0; i < mControllers.Length; i++)
+void Update() {                               // Unity calls this once per frame
+    for (int i = 0; i < mControllers.Length; i++)         // each handle:
         v[i] = mControllers[i].transform.localPosition;   // read handles → vertices
-    ComputeNormals(v, n);                     // positions changed → normals stale → rebuild
-    theMesh.vertices = v;   theMesh.normals = n;
+    ComputeNormals(v, n);                     // positions changed → rebuild normals
+    theMesh.vertices = v;                     // set: Unity copies the array into the mesh
+    theMesh.normals = n;                      // set: the same for the normals
 }
 ```
 
@@ -72,7 +85,7 @@ Move one vertex and only one position changes, but the normals of **every face t
 
 A 720-row screen with a 45° field of view: one pixel spans `$2\tan(22.5^\circ)/720 = 0.00115$` units at distance 1. A level is safe beyond the distance where its worst error is under a pixel:
 
-| level | triangles | max error | safe beyond | error at distance 2 |
+| level | triangles | max error | safe beyond distance | error at distance 2 |
 | ----- | --------- | --------- | ----------- | ------------------- |
 | 0 | 868 | 0.0154 | 13.4 | 6.7 px |
 | 1 | 3,472 | 0.00635 | 5.5 | 2.8 px |
@@ -94,10 +107,10 @@ A 720-row screen with a 45° field of view: one pixel spans `$2\tan(22.5^\circ)/
 
 ## Order matters: the vertex cache
 
-A GPU keeps the last few transformed vertices; a triangle whose vertices are still there costs no vertex-shader work. The measure is **ACMR**, vertices transformed per triangle. A 10×10 grid, 200 triangles:
+A GPU keeps the last few transformed vertices; a triangle whose vertices are still there costs no vertex-shader work. The measure is **ACMR** (average cache miss ratio), vertices transformed per triangle. A 10×10 grid, 200 triangles:
 
-| index order | cache size | ACMR |
-| ----------- | ---------- | ---- |
+| index order | cache size, vertices | ACMR |
+| ----------- | -------------------- | ---- |
 | triangles shuffled | 16 | 2.695 |
 | row-major, as built | 16 | 1.100 |
 | row-major, as built | 32 | 0.605 |
@@ -109,15 +122,21 @@ Same triangles, **2.45 times** less vertex work by reordering at the same cache 
 
 ## Smoothing, and why it shrinks
 
-<img src="../../textbook/figures/mesh-smoothing.svg" class="media-shot" style="height:200px" alt="Mean radius of a 162-vertex icosphere against the number of smoothing steps: with the umbrella operator at lambda 0.5 it falls in a straight line from 1 to 0.64 over twenty steps; with Taubin's alternating lambda and mu it stays at 1.0.">
+<img src="../../textbook/figures/mesh-smoothing.svg" class="media-shot" style="height:155px" alt="Mean radius of a 162-vertex icosphere against the number of smoothing steps: with the umbrella operator at lambda 0.5 it falls in a straight line from 1 to 0.64 over twenty steps; with Taubin's alternating lambda and mu it stays at 1.0.">
 
-**Laplacian smoothing**: move each vertex a fraction `$\lambda$` toward the average of its neighbors. It removes noise, and it **shrinks**. An icosphere of radius 1 (162 vertices), `$\lambda = 0.5$`:
+<div class="def"><span class="tag">Definition (Laplacian smoothing)</span>
+
+Move each vertex `$v$` a fraction `$\lambda$` (lambda) toward the average `$\bar{v}$` of its neighbors: `$v \leftarrow v + \lambda\,(\bar{v} - v)$`.
+
+</div>
+
+It removes noise, and it **shrinks**. An icosphere of radius 1 (162 vertices), `$\lambda = 0.5$`:
 
 | steps | 1 | 5 | 20 |
 | ----- | - | - | -- |
 | radius | 0.978 | 0.893 | 0.637 |
 
-Taubin (1995) alternates `$\lambda = 0.5$` with `$\mu = -0.53$`, a step back out: after 20 steps, radius **1.016**: smooth, and the same size.
+Taubin (1995) alternates `$\lambda = 0.5$` with `$\mu = -0.53$` (mu), a step back out: after 20 steps, radius **1.016**: smooth, and the same size.
 
 
 ---
@@ -146,6 +165,7 @@ A CT scan, a fluid or a signed distance field gives **values on a grid**. Marchi
   { "componentType": 5123, "count": 24, "type": "SCALAR" } ]
 ```
 
+- the three accessors, in order: positions, normals, indices (JSON allows no comments)
 - 5126 is float32, 5123 is uint16; mode 4 is a triangle list
 - the grid: positions `$9 \times 3 \times 4 = 108$` bytes, normals 108, indices `$24 \times 2 = 48$`: **264** bytes in one buffer
 - the position accessor's `min` and `max` are the bounding box a loader frames the model with

@@ -30,6 +30,8 @@
   about the concepts"): the lookup, the level and the bump slides state the rule, not a worked instance;
   the bilinear sample stays worked (Quiz 5's tex-bilinear uses its 0.411).
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): formula cards (the
+  texel coordinate, the mip level, the bumped normal) with their symbols; which filter the placement demo uses stated.
   reveal.js: FLAT; notes follow "Note:" and stay plain text. Display math is a raw <div class="tex">
   block typeset by MathJax (lib/deck-math.js; TeX inside, the ASCII form as aria-label, no blank line
   inside); inline math is a code span written `$...$`. Code identifiers stay plain code spans. Never
@@ -48,12 +50,16 @@
 
 Every pixel of a textured triangle arrives with its own `(u, v)`: interpolated from the vertices' UVs, then placed by the 3×3 placement matrix. The **sampler** turns it into a color.
 
+<div class="def"><span class="tag">Definition (continuous texel coordinate)</span>
 <div class="tex" style="font-size:0.74em" role="img" aria-label="a W × H image: texel i covers u from i/W to (i+1)/W; its center is at (i + 0.5)/W
 continuous texel coordinate:   x = u·W − 0.5,   y = v·H − 0.5">
 \[ \text{texel } i \text{ covers } u \in \left[\tfrac{i}{W},\ \tfrac{i+1}{W}\right), \text{ center } \tfrac{i + 0.5}{W} \qquad\Rightarrow\qquad x = uW - 0.5, \quad y = vH - 0.5 \]
 </div>
 
-- **texel**: one pixel of the texture image; its value belongs to its **center**, hence the − 0.5
+- W, H: the image's width and height in texels; **texel**: one pixel of the texture image, its value at its **center**, hence the − 0.5
+
+</div>
+
 - the **wrap mode** maps `(u, v)` into the unit square first (under repeat, `$u = 1.3$` reads the same texel as `$0.3$`)
 - then the **filter** decides which texels to read and how to weight them
 
@@ -87,7 +93,7 @@ When one texel covers many pixels, how do we color the pixels **between** texel 
 └──┴──┘               └──┴──┘
 The next slide's 4×4 texture magnified 40 times: nearest (left) gives flat blocks, bilinear (right) smooth gradients between the texel centers (red crosses); the blue square is the sample (0.3, 0.6).">
 
-The next slide's 4×4 texture, magnified 40 times: red crosses are texel centers, the blue square is the sample.
+The next slide's 4×4 texture, magnified 40 times: red crosses are texel centers, the blue square is the sample. The placement demo uses nearest, so its checker stays crisp.
 
 
 ---
@@ -144,14 +150,19 @@ The 8×8 checker and its levels 4×4, 2×2, 1×1, each uniform gray. The sampler
 
 How many texels does one pixel cover? The screen-space derivatives of `(u, v)` (the antialiasing topic's 2×2 quad) give the footprint in texels; its log picks the level:
 
+<div class="def"><span class="tag">Definition (mip level from the footprint)</span>
 <div class="tex" style="font-size:0.8em" role="img" aria-label="ρ = size · max( |(∂u/∂x, ∂v/∂x)|, |(∂u/∂y, ∂v/∂y)| )   the longer side of the footprint, in texels
 λ = log₂ ρ      ρ = 1 → level 0,  ρ = 2 → level 1,  ρ = 4 → level 2">
 \[ \rho = \text{size} \cdot \max\!\Big( \big\lVert (\tfrac{\partial u}{\partial x}, \tfrac{\partial v}{\partial x}) \big\rVert,\ \big\lVert (\tfrac{\partial u}{\partial y}, \tfrac{\partial v}{\partial y}) \big\rVert \Big) \qquad \lambda = \log_2 \rho \]
 </div>
 
+- size: texels per side; ∂u/∂x: the change in u from one pixel to the next along x; ρ (rho): texels per pixel; λ (lambda): the level
+
+</div>
+
 - each level halves the texels, so doubling the footprint moves **one level** up
 - `$\lambda$` is rarely whole: **trilinear** reads the two nearest levels and blends them (a footprint of 3.2 texels gives `$\lambda = 1.7$`, 70 % of the way from level 1 to level 2)
-- a footprint much longer in one direction is **anisotropic**: taking the longer side blurs the shorter one; anisotropic filtering takes several samples along the long side at a finer level
+- a footprint much longer one way is **anisotropic**: anisotropic filtering takes several samples along its long side, at a finer level
 
 
 ---
@@ -160,8 +171,13 @@ How many texels does one pixel cover? The screen-space derivatives of `(u, v)` (
 
 A texture can store not a color but a **height** `$h(u, v)$`. Its **slope tilts the normal**, and the lighting does the rest; the geometry stays flat:
 
+<div class="def"><span class="tag">Definition (bumped normal)</span>
 <div class="tex" style="font-size:0.8em" role="img" aria-label="n = normalize( −k·∂h/∂u,  −k·∂h/∂v,  1 )     k: the bump strength">
 \[ n = \operatorname{normalize}\!\left(-k\,\tfrac{\partial h}{\partial u},\ -k\,\tfrac{\partial h}{\partial v},\ 1\right) \qquad k \text{: the bump strength} \]
+</div>
+
+- h(u, v): the stored height; ∂h/∂u, ∂h/∂v: its slopes along u and v; n: the normal in the surface's own frame (z out of it)
+
 </div>
 
 <img src="../../textbook/figures/tex-bump.png" class="media-shot" style="max-height: 170px;" alt="a flat quad lit with a brick height map: without bump mapping it is uniformly lit; with it the mortar grooves shade as if recessed">
@@ -198,3 +214,4 @@ a lit floor point:             stored 8.333,        its own 8.333          equal
 
 - the comparison is the **visibility test** the local model leaves out, for one light: a factor of **0 or 1** on that light's diffuse and specular
 - the floor's depth changes `$0.0131$` per texel (it slopes 48° to the light); a bias of a texel and a half, `$0.0197$`, stops it shadowing itself
+

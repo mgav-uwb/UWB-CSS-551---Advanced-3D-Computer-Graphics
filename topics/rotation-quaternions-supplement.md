@@ -28,6 +28,9 @@
   KaTeX plugin). Never two "_" on one markdown line outside a code fence;
   backtick names with underscores. No <small> on math. Paths are relative to the
   lecture page that mounts this topic (lectures/LNN-slug/index.html).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): QMultiplication
+  commented line by line in both tracks; theta, n and q's components defined where the formulas use them; the
+  half-turn pitfall's two ideas as two bullets. Formula cards (section 3b.7): quaternion to matrix, the shortest arc.
 -->
 
 ### Supplement: rotation, further
@@ -66,7 +69,7 @@ M_y = diag(1, -1, 1):  M_y M_x = diag(-1, -1, 1) = R_z(180°), det = +1      two
 
 ## Worked: build R_y(30) column by column
 
-`n = (0, 1, 0)`, `θ = 30°`: apply Rodrigues to each unit axis; the results are the columns:
+`n = (0, 1, 0)` (the unit axis), `θ = 30°` (θ, theta: the angle): apply Rodrigues to each unit axis; the results are the columns:
 
 ```text
 x̂ = (1,0,0): x̂·n = 0, n × x̂ = (0,0,-1) -> 0.866(1,0,0) + 0.5(0,0,-1) = (0.866, 0, -0.5)
@@ -136,7 +139,9 @@ For `R_y(θ)`, the vector of differences read from `R − Rᵀ` has length `2 si
 | 179.9° | 0.0035 |
 | 180° | 2e-16 (round-off) |
 
-At 180° you divide noise by noise: the "axis" points anywhere. The diagonal still works: at 180°, `R = 2 n nᵀ − I` (`n nᵀ`: the matrix of products `nᵢ nⱼ`), so `Rii = 2 nᵢ² − 1` and `|nᵢ| = √((Rii + 1)/2)`: here `(0, 1, 0)`; the signs come from `Rij = 2 nᵢ nⱼ`.
+- at 180° you divide noise by noise: the "axis" points anywhere
+- the diagonal still works: at 180°, `R = 2 n nᵀ − I` (`n nᵀ`: the matrix of products `nᵢ nⱼ`; I: the identity), so `Rii = 2 nᵢ² − 1` and `|nᵢ| = √((Rii + 1)/2)`: here `(0, 1, 0)`
+- the signs come from `Rij = 2 nᵢ nⱼ`
 
 
 ---
@@ -215,30 +220,30 @@ The product formula of the lecture, component by component; `q2 q1` is "`q1`, th
 ```csharp
 // returns the product q1 q2; a quaternion is stored as (x, y, z, w) in a Vector4
 Vector4 QMultiplication(Vector4 q1, Vector4 q2) {
-    Vector4 r;
-    r.x =  q1.x*q2.w + q1.y*q2.z - q1.z*q2.y + q1.w*q2.x;
-    r.y = -q1.x*q2.z + q1.y*q2.w + q1.z*q2.x + q1.w*q2.y;
-    r.z =  q1.x*q2.y - q1.y*q2.x + q1.z*q2.w + q1.w*q2.z;
-    r.w = -q1.x*q2.x - q1.y*q2.y - q1.z*q2.z + q1.w*q2.w;
-    return r;
+    Vector4 r;                                              // the product, filled below
+    r.x =  q1.x*q2.w + q1.y*q2.z - q1.z*q2.y + q1.w*q2.x;   // vector part, x
+    r.y = -q1.x*q2.z + q1.y*q2.w + q1.z*q2.x + q1.w*q2.y;   // vector part, y
+    r.z =  q1.x*q2.y - q1.y*q2.x + q1.z*q2.w + q1.w*q2.z;   // vector part, z
+    r.w = -q1.x*q2.x - q1.y*q2.y - q1.z*q2.z + q1.w*q2.w;   // scalar: w1 w2 − v1 · v2
+    return r;                                               // a copy: Vector4 is a struct
 }
 ```
 
 ```javascript
 // returns the product q1 q2; a quaternion is stored as (x, y, z, w) in a THREE.Vector4
 function QMultiplication(q1, q2) {
-    const r = new THREE.Vector4();
-    r.x =  q1.x*q2.w + q1.y*q2.z - q1.z*q2.y + q1.w*q2.x;
-    r.y = -q1.x*q2.z + q1.y*q2.w + q1.z*q2.x + q1.w*q2.y;
-    r.z =  q1.x*q2.y - q1.y*q2.x + q1.z*q2.w + q1.w*q2.z;
-    r.w = -q1.x*q2.x - q1.y*q2.y - q1.z*q2.z + q1.w*q2.w;
-    return r;
+    const r = new THREE.Vector4();                          // the product, filled below
+    r.x =  q1.x*q2.w + q1.y*q2.z - q1.z*q2.y + q1.w*q2.x;   // vector part, x
+    r.y = -q1.x*q2.z + q1.y*q2.w + q1.z*q2.x + q1.w*q2.y;   // vector part, y
+    r.z =  q1.x*q2.y - q1.y*q2.x + q1.z*q2.w + q1.w*q2.z;   // vector part, z
+    r.w = -q1.x*q2.x - q1.y*q2.y - q1.z*q2.z + q1.w*q2.w;   // scalar: w1 w2 − v1 · v2
+    return r;                                               // a new object; q1, q2 unchanged
 }
 ```
 
 </div>
 
-<small>The C# is `EX_8_1_MyScript.cs`. Each line is one component of the product formula.</small>
+<small>The C# is `EX_8_1_MyScript.cs`, with comments added. Each line is one component of the product formula; v1, v2: the vector parts, w1, w2: the scalar parts.</small>
 
 
 ---
@@ -262,11 +267,17 @@ p' = (1,0,0) + (0,0,-1) + (-1,0,0)              = (0, 0, -1)
 
 ## Quaternion to matrix, no trig
 
+<div class="def"><span class="tag">Definition (the matrix of a unit quaternion)</span>
+
 ```text
 R = [ 1-2(y²+z²)   2(xy-zw)     2(xz+yw)   ]
     [ 2(xy+zw)     1-2(x²+z²)   2(yz-xw)   ]
     [ 2(xz-yw)     2(yz+xw)     1-2(x²+y²) ]
 ```
+
+- `q = (x, y, z, w)`, unit length; `R`: the same rotation as a 3 × 3 matrix
+
+</div>
 
 For `q = (0, 0.259, 0, 0.966)`:
 
@@ -332,8 +343,15 @@ The product `R_x(30°) R_y(30°)` from the composition slide (y first, then x):
 
 Turn unit `a` onto unit `b` by the smallest rotation (axis along `a × b`, angle `θ = acos(a · b)`); the quaternion needs no trigonometry:
 
+<div class="def"><span class="tag">Definition (the shortest arc from a to b)</span>
+
 ```text
-   q = normalize( a × b ,  1 + a · b )            (vector part, scalar part)
+q = normalize( a × b ,  1 + a · b )            (vector part, scalar part)
+```
+
+</div>
+
+```text
    a = (0.6, 0.8, 0),  b = (0, 0.6, 0.8):   a · b = 0.48,  a × b = (0.64, −0.48, 0.36)
    q = (0.372, −0.279, 0.209, 0.860),  angle 61.3°;   check: q applied to a gives b
    why: |a × b| = 2 sin(θ/2) cos(θ/2) and 1 + a · b = 2 cos²(θ/2); normalizing cancels 2 cos(θ/2)

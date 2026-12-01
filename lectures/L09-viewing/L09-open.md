@@ -43,7 +43,7 @@
 
 - **The camera is a frame**: eye, at, up to `$u, v, w$`
 - **The view matrix**: rows are the basis; the inverse of the camera's pose; the pole
-- **Projection**: the pinhole, field of view, `$P$` entry by entry, NDC, depth precision, clipping
+- **Projection**: the pinhole, field of view, `$P$` entry by entry, NDC (normalized device coordinates), depth precision, clipping
 - **The full chain**: one vertex from object space to a pixel; frustum culling
 - **Moving the camera**: dolly and zoom, off-axis and stereo frusta, the thin lens
 - time permitting, **interaction in 3D**: a pixel back to a ray; picking; dragging on the ground; snapping; the arcball; orbiting

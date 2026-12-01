@@ -18,7 +18,7 @@
 Out tonight, due **Wednesday November 11, 11:59 PM**. Unity or WebGL, from the skeleton.
 
 - **`viewMatrix`, `perspectiveMatrix`**, every entry checked at the view-matrix demo's camera: V's translation (0, −0.4698, −7.171); P(45°, 16:9, 1, 8) third row (0, 0, −1.2857, −2.2857)
-- **`worldToPixel`**: the cube corner (0.5, 0.5, 0.5) lands at pixel **(702.505, 320.864)**, NDC depth **0.924**
+- **`worldToPixel`**: the cube corner (0.5, 0.5, 0.5) lands at pixel **(702.505, 320.864)**, y down; normalized device (NDC) depth **0.924**
 - **`edge`, `barycentric`, `rasterize`**: pixel (5, 6) weights **(0.3052, 0.259, 0.4358)**; **28** covered pixels at 12 × 12, **846** at 64 × 64; use the page's six-decimal vertices
 - **off limits**: Unity `Matrix4x4.LookAt`, `Perspective`, `WorldToScreenPoint`; three.js `lookAt`, `makePerspective`, `Vector3.project`: the answer key, not the tool
 

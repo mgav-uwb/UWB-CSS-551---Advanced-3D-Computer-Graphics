@@ -1,5 +1,5 @@
 <!--
-  CSS 551 · TOPIC DECK: Polygonal meshes, built by hand (~50 min, 41 slides).
+  CSS 551 · TOPIC DECK: Polygonal meshes, built by hand (~52 min, 42 slides).
   A topic is a reusable stretch of slides that a lecture page mounts as one
   <section data-markdown="../../topics/meshes.md"> among others; no lecture
   logistics, no "Part N" numbering.
@@ -26,6 +26,10 @@
   EDIT 2026-11-05 (Marcel: "we need a better exposition of half-edge models: how to traverse edges of a
   triangle, how to traverse triangles at vertex, etc., with visuals, and simple code (ADT)"): one slide became
   the half-edge stretch; its code runs in tools/gen-lecture-figures-meshes.mjs on the grid and the full bunny.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every line of slide
+  code commented in both tracks (Build split into its two passes, one slide each), symbols defined on the formula
+  slides (V, E, F, g; the sweep's angles; the quadric's planes), the Euler table's columns named, a problem card on
+  the face-normal slide, the half-edge numbering convention stated, student-facing "Sung's" references removed.
   NEEDS:   the vectors topic (cross product); the rotation topic (R_y); the rasterization topic
            (edge functions, interpolation).
   COMPANION: meshes-supplement.md, mounted after the wrap.
@@ -44,7 +48,7 @@
 
 ### Polygonal meshes: everything is triangles
 
-<small>(~50 min) · reading: <a href="../../textbook/meshes.html">Polygonal Meshes</a></small>
+<small>(~52 min) · reading: <a href="../../textbook/meshes.html">Polygonal Meshes</a></small>
 
 
 ---
@@ -122,10 +126,13 @@ Two quads per side make a **3×3 lattice**, numbered **row by row** (row along z
 
 ## Row-major indexing
 
-For an `$n \times n$` grid, the vertex at (`row`, `col`), both running `$0 \ldots n$`, lives at one formula:
-
+<div class="def"><span class="tag">Definition (row-major index)</span>
 <div class="tex" role="img" aria-label="index(row, col) = row · (n + 1) + col">
 \[ \text{index}(\text{row}, \text{col}) = \text{row} \cdot (n + 1) + \text{col} \]
+</div>
+
+- n: quads per side; `row`, `col`: the vertex's row and column, both from 0 to n
+
 </div>
 
 At `$n = 2$` that is `$3 \cdot \text{row} + \text{col}$`: (0, 0) is 0, (1, 1) is 4, (2, 2) is 8. One quad sits at each (`row`, `col`) for both in `$0 \ldots n-1$`, with four corners:
@@ -180,7 +187,8 @@ Eight triangles, 24 indices. Every interior edge is shared by two triangles; the
 the fan from v00, along v00–v11:      (0, 3, 4)  (0, 4, 1)
 with v4 lifted by 0.4, the center of quad (0,0) is at y = 0 with the split and y = 0.2 with the fan">
 
-- Kelvin Sung's classroom code fans each quad from `$v_{00}$`: (0, 3, 4), (0, 4, 1). This topic splits along `$v_{10}$`–`$v_{01}$`: (0, 3, 1), (1, 3, 4)
+- many tools and classroom meshes fan each quad from `$v_{00}$`: (0, 3, 4), (0, 4, 1)
+- this topic, HW5 and the demo split along `$v_{10}$`–`$v_{01}$`: (0, 3, 1), (1, 3, 4)
 - same vertices and counts, same front faces, a **different surface** once a vertex moves
 - read a mesh's index array before assuming its split
 
@@ -189,10 +197,15 @@ with v4 lifted by 0.4, the center of quad (0,0) is at y = 0 with the split and y
 
 ## Counting, for any n
 
+<div class="def"><span class="tag">Counts (an n × n grid)</span>
 <div class="tex" role="img" aria-label="vertices  = (n + 1)²      one per lattice point, (n+1) per side
 triangles = 2 n²          n² quads, 2 triangles each
 indices   = 6 n²          3 per triangle → 3 · 2n²">
 \[ \begin{aligned} \text{vertices} &= (n+1)^2 && \text{one per lattice point, } n+1 \text{ per side} \\ \text{triangles} &= 2n^2 && n^2 \text{ quads, 2 triangles each} \\ \text{indices} &= 6n^2 && 3 \text{ per triangle} \end{aligned} \]
+</div>
+
+- n: quads per side
+
 </div>
 
 | `$n$` | vertices | triangles | indices |
@@ -252,7 +265,7 @@ h5 runs from v4 to v1 inside t1; its twin h6 runs from v1 to v4 inside t2; next 
 h5: to = 1, face = 1, next = 3, twin = 6">
 
 - each edge splits into two **half-edges**, one per triangle, each directed the way its triangle winds
-- a triangle has exactly 3, so the grid has `$3F = 24$`
+- a triangle has exactly 3, so the grid's F = 8 triangles have `$3F = 24$`; half-edge `$3t + k$` is corner k of triangle t
 - its 8 interior edges have two; its 8 boundary edges have one, with `twin` = −1
 
 
@@ -263,30 +276,30 @@ h5: to = 1, face = 1, next = 3, twin = 6">
 <div class="code-tabs">
 
 ```csharp
-class HalfEdge {
-    public int to;     // the vertex it points at
-    public int face;   // the triangle it belongs to
-    public int next;   // the next half-edge around that triangle
-    public int twin;   // the same edge reversed; -1 on a boundary
+class HalfEdge {                // one side of one triangle, directed
+    public int to = -1;         // the vertex it points at
+    public int face = -1;       // the triangle it belongs to
+    public int next = -1;       // the next half-edge around that triangle
+    public int twin = -1;       // the same edge reversed; -1 on a boundary
 }
-class HalfEdgeMesh {
-    public HalfEdge[] he;      // 3 per triangle
-    public int[] vertexOut;    // one half-edge leaving each vertex
-    public int[] faceEdge;     // one half-edge of each triangle
+class HalfEdgeMesh {            // the links of a whole mesh
+    public HalfEdge[] he;       // 3 per triangle
+    public int[] vertexOut;     // one half-edge leaving each vertex
+    public int[] faceEdge;      // one half-edge of each triangle
 }
 ```
 
 ```javascript
-class HalfEdge {
-  to = -1;     // the vertex it points at
-  face = -1;   // the triangle it belongs to
-  next = -1;   // the next half-edge around that triangle
-  twin = -1;   // the same edge reversed; -1 on a boundary
+class HalfEdge {                // one side of one triangle, directed
+  to = -1;                      // the vertex it points at
+  face = -1;                    // the triangle it belongs to
+  next = -1;                    // the next half-edge around that triangle
+  twin = -1;                    // the same edge reversed; -1 on a boundary
 }
-class HalfEdgeMesh {
-  he = [];          // 3 per triangle
-  vertexOut = [];   // one half-edge leaving each vertex
-  faceEdge = [];    // one half-edge of each triangle
+class HalfEdgeMesh {            // the links of a whole mesh
+  he = [];                      // 3 per triangle
+  vertexOut = [];               // one half-edge leaving each vertex
+  faceEdge = [];                // one half-edge of each triangle
 }
 ```
 
@@ -311,28 +324,30 @@ class HalfEdgeMesh {
 <div class="code-tabs">
 
 ```csharp
+// the half-edges of triangle f, in winding order
 static List<int> EdgesOfFace(HalfEdgeMesh m, int f) {
-    var edges = new List<int>();
-    int start = m.faceEdge[f];
-    int h = start;
-    do {
-        edges.Add(h);
-        h = m.he[h].next;
-    } while (h != start);
-    return edges;
+    var edges = new List<int>();    // the answer, empty
+    int start = m.faceEdge[f];      // enter at the triangle's stored half-edge
+    int h = start;                  // the current half-edge
+    do {                            // the body runs before the first test
+        edges.Add(h);               // record it
+        h = m.he[h].next;           // step around the triangle
+    } while (h != start);           // until the start comes round again
+    return edges;                   // three for a triangle
 }
 ```
 
 ```javascript
+// the half-edges of triangle f, in winding order
 function edgesOfFace(m, f) {
-  const edges = [];
-  const start = m.faceEdge[f];
-  let h = start;
-  do {
-    edges.push(h);
-    h = m.he[h].next;
-  } while (h !== start);
-  return edges;
+  const edges = [];                 // the answer, empty
+  const start = m.faceEdge[f];      // enter at the triangle's stored half-edge
+  let h = start;                    // the current half-edge
+  do {                              // the body runs before the first test
+    edges.push(h);                  // record it
+    h = m.he[h].next;               // step around the triangle
+  } while (h !== start);            // until the start comes round again
+  return edges;                     // three for a triangle
 }
 ```
 
@@ -347,47 +362,53 @@ Reading `to` along the walk gives the corners: 3, 4, 1.
 
 <img src="../../textbook/figures/mshd-he-ring-step.svg" style="height:248px" alt="around v4, one step. start: h5 leaves v4. next: h3 runs on around t1. next: h4 comes back into v4. twin: h14 leaves v4, in t4">
 
+<div class="def"><span class="tag">Definition (one step around a vertex)</span>
 <div class="tex" role="img" aria-label="h ← twin( next( next(h) ) )">
 \[ h \;\leftarrow\; \text{twin}\big(\text{next}(\text{next}(h))\big) \]
 </div>
 
+- h: a half-edge leaving the vertex
 - two `next`s go around the triangle, **back into** the vertex
 - `twin` crosses that edge: a half-edge **leaving** the vertex again, in the **next triangle** of the fan
+
+</div>
 
 
 ---
 
 ## Triangles at a vertex: the whole ring
 
-<img src="../../textbook/figures/mshd-he-ring.svg" style="height:270px" alt="the ring around v4: step 1 h5 in t1 to v1; step 2 h14 in t4 to v3; step 3 h15 in t5 to v6; step 4 h18 in t6 to v7; step 5 h10 in t3 to v5; step 6 h7 in t2 to v2; then back to h5">
+<img src="../../textbook/figures/mshd-he-ring.svg" style="height:240px" alt="the ring around v4: step 1 h5 in t1 to v1; step 2 h14 in t4 to v3; step 3 h15 in t5 to v6; step 4 h18 in t6 to v7; step 5 h10 in t3 to v5; step 6 h7 in t2 to v2; then back to h5">
 
 <div class="code-tabs">
 
 ```csharp
+// the triangles around vertex v, in order; assumes the fan closes
 static List<int> FacesAtVertex(HalfEdgeMesh m, int v) {
-    var faces = new List<int>();
-    int start = m.vertexOut[v];
-    int h = start;
-    do {
-        faces.Add(m.he[h].face);
-        int back = m.he[m.he[h].next].next;   // comes back into v
-        h = m.he[back].twin;                  // leaves v, one triangle over
-    } while (h != start);
-    return faces;
+    var faces = new List<int>();            // the answer, empty
+    int start = m.vertexOut[v];             // a half-edge leaving v
+    int h = start;                          // the current one
+    do {                                    // the body runs before the test
+        faces.Add(m.he[h].face);            // record its triangle
+        int back = m.he[m.he[h].next].next; // comes back into v
+        h = m.he[back].twin;                // leaves v, one triangle over
+    } while (h != start);                   // until the ring closes
+    return faces;                           // valence many
 }
 ```
 
 ```javascript
+// the triangles around vertex v, in order; assumes the fan closes
 function facesAtVertex(m, v) {
-  const faces = [];
-  const start = m.vertexOut[v];
-  let h = start;
-  do {
-    faces.push(m.he[h].face);
+  const faces = [];                         // the answer, empty
+  const start = m.vertexOut[v];             // a half-edge leaving v
+  let h = start;                            // the current one
+  do {                                      // the body runs before the test
+    faces.push(m.he[h].face);               // record its triangle
     const back = m.he[m.he[h].next].next;   // comes back into v
     h = m.he[back].twin;                    // leaves v, one triangle over
-  } while (h !== start);
-  return faces;
+  } while (h !== start);                    // until the ring closes
+  return faces;                             // valence many
 }
 ```
 
@@ -398,27 +419,29 @@ function facesAtVertex(m, v) {
 
 ## Across an edge; around a vertex
 
-<img src="../../textbook/figures/mshd-he-across.svg" style="height:270px" alt="across an edge: h5 in t1, twin = h6, its face = t2, the corner opposite = v2. valence, from the walk: 2, 4, 3, 4, 6, 4, 3, 4, 2 for v0 to v8; the sum, 32, is 2E, each edge counted at both ends">
+<img src="../../textbook/figures/mshd-he-across.svg" style="height:225px" alt="across an edge: h5 in t1, twin = h6, its face = t2, the corner opposite = v2. valence, from the walk: 2, 4, 3, 4, 6, 4, 3, 4, 2 for v0 to v8; the sum, 32, is 2E, each edge counted at both ends">
 
 <div class="code-tabs">
 
 ```csharp
-static int FaceAcross(HalfEdgeMesh m, int h) {
-    int t = m.he[h].twin;
-    return t == -1 ? -1 : m.he[t].face;
+static int FaceAcross(HalfEdgeMesh m, int h) {      // the triangle across h
+    int t = m.he[h].twin;                   // the same edge, reversed
+    if (t == -1) return -1;                 // no twin: a boundary edge
+    return m.he[t].face;                    // the twin's triangle
 }
-static int OppositeVertex(HalfEdgeMesh m, int h) {
-    return m.he[m.he[h].next].to;
+static int OppositeVertex(HalfEdgeMesh m, int h) {  // the corner off h's edge
+    return m.he[m.he[h].next].to;           // where the next half-edge points
 }
 ```
 
 ```javascript
-function faceAcross(m, h) {
-  const t = m.he[h].twin;
-  return t === -1 ? -1 : m.he[t].face;
+function faceAcross(m, h) {                 // the triangle across h
+  const t = m.he[h].twin;                   // the same edge, reversed
+  if (t === -1) return -1;                  // no twin: a boundary edge
+  return m.he[t].face;                      // the twin's triangle
 }
-function oppositeVertex(m, h) {
-  return m.he[m.he[h].next].to;
+function oppositeVertex(m, h) {             // the corner off h's edge
+  return m.he[m.he[h].next].to;             // where the next half-edge points
 }
 ```
 
@@ -445,46 +468,46 @@ Neighbors of a vertex: the ring walk, collecting `to`: 1, 3, 6, 7, 5, 2. Their c
 <div class="code-tabs">
 
 ```csharp
-static int StartOfFan(HalfEdgeMesh m, int v) {
-    int first = m.vertexOut[v];
-    int h = first;
-    while (m.he[h].twin != -1) {
-        h = m.he[m.he[h].twin].next;     // one triangle the other way
-        if (h == first) return first;    // a closed ring: any start will do
+static int StartOfFan(HalfEdgeMesh m, int v) {    // the fan's first half-edge
+    int first = m.vertexOut[v];         // a half-edge leaving v
+    int h = first;                      // the current one
+    while (m.he[h].twin != -1) {        // until a boundary edge
+        h = m.he[m.he[h].twin].next;    // one triangle the other way
+        if (h == first) return first;   // a closed ring: any start will do
     }
-    return h;
+    return h;                           // leaves v along the boundary
 }
-static List<int> FacesAtAnyVertex(HalfEdgeMesh m, int v) {
-    var faces = new List<int>();
-    int start = StartOfFan(m, v);
-    int h = start;
-    do {
-        faces.Add(m.he[h].face);
-        h = m.he[m.he[m.he[h].next].next].twin;
-    } while (h != start && h != -1);
-    return faces;
+static List<int> FacesAtAnyVertex(HalfEdgeMesh m, int v) {   // open or closed
+    var faces = new List<int>();        // the answer, empty
+    int start = StartOfFan(m, v);       // begin at the fan's edge
+    int h = start;                      // the current half-edge
+    do {                                // the body runs before the test
+        faces.Add(m.he[h].face);        // record its triangle
+        h = m.he[m.he[m.he[h].next].next].twin;   // next.next.twin
+    } while (h != start && h != -1);    // closed: back at start; open: -1
+    return faces;                       // every triangle at v
 }
 ```
 
 ```javascript
-function startOfFan(m, v) {
-  const first = m.vertexOut[v];
-  let h = first;
-  while (m.he[h].twin !== -1) {
-    h = m.he[m.he[h].twin].next;     // one triangle the other way
-    if (h === first) return first;   // a closed ring: any start will do
+function startOfFan(m, v) {             // the fan's first half-edge
+  const first = m.vertexOut[v];         // a half-edge leaving v
+  let h = first;                        // the current one
+  while (m.he[h].twin !== -1) {         // until a boundary edge
+    h = m.he[m.he[h].twin].next;        // one triangle the other way
+    if (h === first) return first;      // a closed ring: any start will do
   }
-  return h;
+  return h;                             // leaves v along the boundary
 }
-function facesAtAnyVertex(m, v) {
-  const faces = [];
-  const start = startOfFan(m, v);
-  let h = start;
-  do {
-    faces.push(m.he[h].face);
-    h = m.he[m.he[m.he[h].next].next].twin;
-  } while (h !== start && h !== -1);
-  return faces;
+function facesAtAnyVertex(m, v) {       // open or closed
+  const faces = [];                     // the answer, empty
+  const start = startOfFan(m, v);       // begin at the fan's edge
+  let h = start;                        // the current half-edge
+  do {                                  // the body runs before the test
+    faces.push(m.he[h].face);           // record its triangle
+    h = m.he[m.he[m.he[h].next].next].twin;   // next.next.twin
+  } while (h !== start && h !== -1);    // closed: back at start; open: -1
+  return faces;                         // every triangle at v
 }
 ```
 
@@ -507,54 +530,46 @@ One loop for both cases: a closed ring ends at `start`, an open fan at −1.
 
 ---
 
-## Building the links: the code
+## Building the links: the corners
 
 <div class="code-tabs">
 
 ```csharp
+// pass 1: one half-edge per corner; tris: the index array
 static HalfEdgeMesh Build(int[] tris, int vertexCount) {
-    var m = new HalfEdgeMesh();
-    m.he = new HalfEdge[tris.Length];
-    m.vertexOut = Enumerable.Repeat(-1, vertexCount).ToArray();
-    m.faceEdge = new int[tris.Length / 3];
-    var byEdge = new Dictionary<(int, int), int>();   // (a, b) -> the half-edge from a to b
-    for (int h = 0; h < tris.Length; h++) {
-        int t = h / 3, k = h % 3;
-        int a = tris[h], b = tris[3 * t + (k + 1) % 3];
-        m.he[h] = new HalfEdge { to = b, face = t, next = 3 * t + (k + 1) % 3, twin = -1 };
-        byEdge[(a, b)] = h;
-        if (m.vertexOut[a] == -1) m.vertexOut[a] = h;
-        m.faceEdge[t] = 3 * t;
+    var m = new HalfEdgeMesh();                   // the links, empty
+    m.he = new HalfEdge[tris.Length];             // one slot per corner
+    m.vertexOut = Enumerable.Repeat(-1, vertexCount).ToArray();  // -1: none yet
+    m.faceEdge = new int[tris.Length / 3];        // one per triangle
+    var byEdge = new Dictionary<(int, int), int>();  // (a, b) -> half-edge a to b
+    for (int h = 0; h < tris.Length; h++) {       // every corner h
+        int t = h / 3, k = h % 3;                 // its triangle; its corner 0, 1, 2
+        int nx = 3 * t + (k + 1) % 3;             // the next corner of that triangle
+        int a = tris[h], b = tris[nx];            // this half-edge runs a to b
+        m.he[h] = new HalfEdge { to = b, face = t, next = nx };  // twin: -1 for now
+        byEdge[(a, b)] = h;                       // filed under its directed edge
+        if (m.vertexOut[a] == -1) m.vertexOut[a] = h;  // the first one leaving a
+        m.faceEdge[t] = 3 * t;                    // the triangle's first corner
     }
-    foreach (var pair in byEdge) {                    // reverse each key to find the twin
-        int other;
-        if (byEdge.TryGetValue((pair.Key.Item2, pair.Key.Item1), out other)) m.he[pair.Value].twin = other;
-    }
-    return m;
-}
 ```
 
 ```javascript
+// pass 1: one half-edge per corner; tris: the index array
 function build(tris, vertexCount) {
-  const m = new HalfEdgeMesh();
-  m.vertexOut = new Array(vertexCount).fill(-1);
-  const byEdge = new Map();                 // "a,b" -> the half-edge from a to b
-  for (let h = 0; h < tris.length; h++) {
-    const t = Math.floor(h / 3), k = h % 3;
-    const a = tris[h], b = tris[3 * t + (k + 1) % 3];
-    const e = new HalfEdge();
-    e.to = b;  e.face = t;  e.next = 3 * t + (k + 1) % 3;
-    m.he[h] = e;
-    byEdge.set(a + ',' + b, h);
-    if (m.vertexOut[a] === -1) m.vertexOut[a] = h;
-    m.faceEdge[t] = 3 * t;
+  const m = new HalfEdgeMesh();                   // the links, empty
+  m.vertexOut = new Array(vertexCount).fill(-1);  // -1: none yet
+  const byEdge = new Map();                       // "a,b" -> half-edge a to b
+  for (let h = 0; h < tris.length; h++) {         // every corner h
+    const t = Math.floor(h / 3), k = h % 3;       // its triangle; its corner 0, 1, 2
+    const nx = 3 * t + (k + 1) % 3;               // the next corner of that triangle
+    const a = tris[h], b = tris[nx];              // this half-edge runs a to b
+    const e = new HalfEdge();                     // every field starts at -1
+    e.to = b; e.face = t; e.next = nx;            // points at b, in t, then nx
+    m.he[h] = e;                                  // stored at index h
+    byEdge.set(a + ',' + b, h);                   // filed under its directed edge
+    if (m.vertexOut[a] === -1) m.vertexOut[a] = h;  // the first one leaving a
+    m.faceEdge[t] = 3 * t;                        // the triangle's first corner
   }
-  for (const [key, h] of byEdge) {          // reverse each key to find the twin
-    const [a, b] = key.split(',');
-    if (byEdge.has(b + ',' + a)) m.he[h].twin = byEdge.get(b + ',' + a);
-  }
-  return m;
-}
 ```
 
 </div>
@@ -562,10 +577,45 @@ function build(tris, vertexCount) {
 
 ---
 
+## Building the links: the twins
+
+<div class="code-tabs">
+
+```csharp
+    // pass 2, inside Build: reverse each directed edge to find its twin
+    foreach (var pair in byEdge) {                // each half-edge a to b, by key
+        var back = (pair.Key.Item2, pair.Key.Item1);   // the reversed key (b, a)
+        if (byEdge.ContainsKey(back))             // is there a half-edge b to a?
+            m.he[pair.Value].twin = byEdge[back]; // yes: the two are twins
+    }
+    return m;                                     // no: a boundary, twin stays -1
+}
+```
+
+```javascript
+  // pass 2, inside build: reverse each directed edge to find its twin
+  for (const [key, h] of byEdge) {                // each entry: key "a,b", half-edge h
+    const parts = key.split(',');                 // ["a", "b"], as strings
+    const back = parts[1] + ',' + parts[0];       // the reversed key "b,a"
+    if (byEdge.has(back))                         // is there a half-edge b to a?
+      m.he[h].twin = byEdge.get(back);            // yes: the two are twins
+  }
+  return m;                                       // no: a boundary, twin stays -1
+}
+```
+
+</div>
+
+- each interior edge is filed twice, once per direction; both of its half-edges find each other
+- a boundary edge's reversed key is missing, so its half-edge keeps `twin` = −1
+
+
+---
+
 ## The half-edge interface
 
-| query | walk | steps |
-| ----- | ---- | ----- |
+| query | walk | pointer steps |
+| ----- | ---- | ------------- |
 | edges and corners of a triangle | `next` until back at the start | 3 |
 | where `h` starts | `to` of `next.next` | 2 |
 | triangle across `h` | `face` of `twin` | 2 |
@@ -574,17 +624,21 @@ function build(tris, vertexCount) {
 | every edge once | `h` where `h < twin`, or no twin | `$3F$` |
 | the rim of a hole | `next`; while it has a twin, `next` of the twin | rim length |
 
-The cost is storage: 4 integers per half-edge, `$12F + V + F$`. For the bunny, 937,697 integers against the index array's 208,353: 4.5 times. GPUs never see it; they get the two arrays.
+The cost is storage: `$12F + V + F$` integers (F triangles, V vertices). For the bunny, 937,697 integers against the index array's 208,353: 4.5 times. GPUs never see it; they get the two arrays.
 
 
 ---
 
 ## Euler's formula checks a mesh
 
-For a closed surface, `$V - E + F = 2 - 2g$` (`$g$` = holes through it); each boundary loop subtracts 1 more.
+<div class="thm"><span class="tag">Theorem (Euler's formula)</span>
 
-| mesh | `$V - E + F$` | | |
-| ---- | ------------- | - | - |
+For a closed surface, `$V - E + F = 2 - 2g$`: V vertices, E edges, F faces, g the holes through it (the genus). Each boundary loop subtracts 1 more.
+
+</div>
+
+| mesh | `$V - E + F$` | equals | why |
+| ---- | ------------- | ------ | --- |
 | cube | `$8 - 12 + 6$` | 2 | closed, genus 0 |
 | the 2×2 grid | `$9 - 16 + 8$` | 1 | one boundary loop |
 | icosphere | `$162 - 480 + 320$` | 2 | closed, genus 0 |
@@ -603,6 +657,7 @@ The bunny has **five holes in its base** (loops of 80, 42, 40, 39 and 22 edges):
 \[ 3F = 2E, \quad V - E + F \approx 0 \;\;\Rightarrow\;\; E \approx 3V,\ \ F \approx 2V \;\;\Rightarrow\;\; \text{mean valence} = \frac{2E}{V} \approx 6 \]
 </div>
 
+- valence: the number of edges at a vertex; V, E, F: vertices, edges, faces
 - the bunny: valence 6 for **75.1 %** of vertices, 5 or 7 for 22.5 %, mean **5.988**
 - irregular vertices (4, 5, 7, 8) are where subdivision and remeshing leave artifacts
 
@@ -629,10 +684,17 @@ So every vertex carries a **unit normal** beside its position. The question is w
 
 ## A face normal is a cross product
 
+<div class="problem-card"><b>The flat grid</b><p>v0 (−1.5, 0, −1.5)</p><p>v1 (0, 0, −1.5), v3 (−1.5, 0, 0)</p></div>
+
 A triangle is flat, so it has **one** normal. Cross two edges from a shared corner:
 
+<div class="def"><span class="tag">Definition (face normal)</span>
 <div class="tex" role="img" aria-label="faceN = (v1 − v0) × (v2 − v0)">
 \[ \mathbf{n}_{\text{face}} = (v_1 - v_0) \times (v_2 - v_0) \]
+</div>
+
+- v0, v1, v2: the corners in winding order; ×: the cross product; its length is twice the area
+
 </div>
 
 The **winding** fixes the sign: listed front-facing, the cross points out the front. The first triangle `$(0, 3, 1)$` of the flat grid:
@@ -651,33 +713,43 @@ The cross's **length is twice the triangle's area**: `$2.25 = 2 \cdot \tfrac12 (
 
 Each interior vertex is shared by several faces. Its normal is the normalized **sum** of theirs:
 
+<div class="def"><span class="tag">Definition (area-weighted vertex normal)</span>
 <div class="tex" role="img" aria-label="n[i] = normalize( Σ faceN(f) )     over every face f that touches vertex i">
 \[ \mathbf{n}_i = \text{normalize}\Big( \sum_{f \,\ni\, i} \mathbf{n}_{\text{face}}(f) \Big) \]
+</div>
+
+- the sum runs over the faces f that use vertex i; each face's cross is not normalized, so it votes by area
+
 </div>
 
 <div class="code-tabs">
 
 ```csharp
-Vector3[] sums = new Vector3[v.Length];
-for (int t = 0; t < tri.Length; t += 3) {
-    int a = tri[t], b = tri[t + 1], c = tri[t + 2];
+Vector3[] sums = new Vector3[v.Length];    // a struct array: every sum starts at zero
+for (int t = 0; t < tri.Length; t += 3) {  // each triangle: three indices
+    int a = tri[t], b = tri[t + 1], c = tri[t + 2];             // its corners
     Vector3 face = Vector3.Cross(v[b] - v[a], v[c] - v[a]);   // length = 2 x area
-    sums[a] += face;   sums[b] += face;   sums[c] += face;
+    sums[a] += face;                       // corner a's vote, added in place
+    sums[b] += face;                       // corner b's
+    sums[c] += face;                       // corner c's
 }
 ```
 
 ```javascript
-const sums = v.map(() => [0, 0, 0]);
-for (let t = 0; t < tri.length; t += 3) {
-  const a = tri[t], b = tri[t + 1], c = tri[t + 2];
-  const face = cross(sub(v[b], v[a]), sub(v[c], v[a]));       // length = 2 x area
-  sums[a] = add(sums[a], face);  sums[b] = add(sums[b], face);  sums[c] = add(sums[c], face);
+const sums = [];                           // one sum per vertex
+for (let i = 0; i < v.length; i++) sums.push([0, 0, 0]);   // all start at zero
+for (let t = 0; t < tri.length; t += 3) {  // each triangle: three indices
+  const a = tri[t], b = tri[t + 1], c = tri[t + 2];         // its corners
+  const face = cross(sub(v[b], v[a]), sub(v[c], v[a]));     // length = 2 x area
+  sums[a] = add(sums[a], face);            // corner a's vote; add returns a new array
+  sums[b] = add(sums[b], face);            // corner b's
+  sums[c] = add(sums[c], face);            // corner c's
 }
 ```
 
 </div>
 
-Unnormalized crosses give a bigger face a bigger vote. HW5 and the demo do this; Sung's code normalizes each face first, so every face votes equally.
+HW5 and the demo weight by area; normalizing each face first would give every face an equal vote.
 
 
 ---
@@ -701,8 +773,11 @@ faceN = edge1 × edge2 = (−0.6, 2.25, −0.6)   →   normalize → (−0.25, 
 ## Faceted vs smooth
 
 <img src="../../textbook/figures/mesh-shading-modes.png" class="media-shot" style="max-height: 360px;" alt="three renderings of the same 80-face icosphere: flat shaded with every facet visible; Gouraud shaded, smooth but with no highlight; Phong shaded, smooth with a specular highlight">
-
 <small>The same 80 triangles in the same positions, three times; only the normals and where they are evaluated change.</small>
+
+- left, **flat**: one face normal per triangle
+- middle, **Gouraud**: lit at the corners, colors blended
+- right, **Phong**: normals blended, lit per pixel (the course's choice)
 
 
 ---
@@ -728,7 +803,7 @@ R_y(θ) = [ cos θ  0  sin θ ; 0  1  0 ; −sin θ  0  cos θ ]">
 </div>
 </div>
 
-**P** profile points and **S** rotation steps give a `$P \times S$` grid of vertices, in quads like the flat grid. The index `$j$` wraps modulo `$S$`, so the surface closes.
+**P** profile points and **S** rotation steps give a `$P \times S$` grid of vertices, in quads like the flat grid: i picks the profile point, j the step, `$\theta_j$` (theta) its angle, `$R_y$` the rotation about y. The index `$j$` wraps modulo `$S$`, so the surface closes.
 
 
 ---
@@ -759,12 +834,16 @@ The three edges: the collapsed edge, and one of each pair of side edges, which m
 
 ## The quadric error, worked
 
-Garland and Heckbert (1997): the cost of moving a vertex to `$p$` is the sum of squared distances to the planes of its original triangles, `$\sum (\mathbf{n}_k \cdot p + d_k)^2$`.
+<div class="def"><span class="tag">Definition (quadric error, Garland and Heckbert 1997)</span>
+
+The cost of moving a vertex to `$p$`: `$\sum_k (\mathbf{n}_k \cdot p + d_k)^2$`, the squared distances to the planes of its original triangles, plane k with unit normal `$\mathbf{n}_k$` and offset `$d_k$`.
+
+</div>
 
 The lifted 2×2 grid, edge 4–1 (center to an edge vertex), seven planes:
 
-| merge at | cost |
-| -------- | ---- |
+| merge at | cost: summed squared distance |
+| -------- | ----------------------------- |
 | vertex 4 | 0.160 |
 | vertex 1 | 1.457 |
 | the midpoint | 0.404 |
@@ -805,3 +884,4 @@ Wavefront **OBJ**: text, one vertex or face per line, indices starting at **1**.
 - `f 1 4 2` is the triangle `(0, 3, 1)`: add 1 to every index
 - normals and texture coordinates are separate lists, joined per corner as `f 1/1/1 4/4/4 2/2/2`
 - no binary form, no scene graph, no animation; readable everywhere
+

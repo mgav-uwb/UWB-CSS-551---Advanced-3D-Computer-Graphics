@@ -56,6 +56,13 @@
   every inline formula on a slide typeset; the affine-map, Lecture 7 operator and block-inverse formulas
   restacked to fit the slide's width (the operator products carry their order as a label under each product).
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every formula slide
+  names its symbols (w, A, t, B, s, T, S, R, c, I, the transpose); the polar stretch is P, so S always means an
+  axis-aligned scale; the course's convention (column vectors, column-major storage) stated on the composition and
+  storage slides; compound bullets split; a problem card on the inverse slide (Lecture 7's example). Formula cards
+  (playbook 3b.7): definitions for the homogeneous translation, the affine map, the frame, column-major storage, TRS
+  order and the pivot; theorems for composition and the affine inverse (Lecture 7's undo kept outside).
+
   reveal.js: FLAT (every slide a top-level "---" section, never "--"). Notes
   follow "Note:". Display math is a raw <div class="tex"> block typeset by MathJax
   (lib/deck-math.js; TeX inside, ASCII as aria-label, no blank line inside); an inline
@@ -82,7 +89,7 @@
 
 <img src="../../textbook/figures/aff-rays.svg" alt="points of a line lifted to (x, w): the points (1, 0.5), (2, 1), (4, 2) lie on one ray through the origin and all name x = 2; shrinking w with x fixed moves the hit on the line w = 1 out to 4 and 6; w = 0 never meets the line" style="height:255px">
 
-- a 2D point `$(x, y)$` is written `$(x, y, 1)$`; a 3D point `$(x, y, z)$` is written `$(x, y, z, 1)$`
+- a 2D point `$(x, y)$` is written `$(x, y, 1)$`; a 3D point `$(x, y, z)$` is written `$(x, y, z, 1)$`; the extra coordinate is `$w$`
 - any multiple names the same point: `$(x, y, w)$` is `$(x/w,\ y/w)$`, so `$(1, 0.5)$`, `$(2, 1)$`, `$(4, 2)$` all name `$x = 2$`
 - `$w = 0$` never reaches the line `$w = 1$`: `$(x, y, 0)$` is a **direction**, a point at infinity
 
@@ -91,8 +98,9 @@
 
 ## Translation becomes a matrix
 
-<img src="../../textbook/figures/aff-lift.svg" alt="the plane w = 1 above the floor w = 0 in (x, y, w) space: a flag on the plane slides by t = (2, 1), the w axis leans, and a direction on the floor does not move" style="height:340px">
+<img src="../../textbook/figures/aff-lift.svg" alt="the plane w = 1 above the floor w = 0 in (x, y, w) space: a flag on the plane slides by t = (2, 1), the w axis leans, and a direction on the floor does not move" style="height:250px">
 
+<div class="def"><span class="tag">Definition (homogeneous translation)</span>
 <div class="tex" role="img" aria-label="[ 1  0  tx ] [ x ]   [ x + tx ]
 [ 0  1  ty ] [ y ] = [ y + ty ]        in 3D, the same lift:  [A t; 0 1] · (x, 1) = (A x + t, 1)
 [ 0  0  1  ] [ 1 ]   [   1    ]">
@@ -102,12 +110,16 @@
 \]
 </div>
 
+- `$t = (t_x, t_y)$`: the shift; in 3D, `$A$` is the `$3 \times 3$` linear part (rotation, scale, shear), `$x$` the point, `$t$` a 3-vector
+
+</div>
+
 
 ---
 
 ## Points move, directions do not
 
-Subtract two moved points: `$(A p + t) - (A q + t) = A (p - q)$`. The `$t$` cancels; `$w$` does that bookkeeping:
+Move points `$p$`, `$q$` by `$A$` (the linear part) and `$t$` (the shift) and subtract: `$(A p + t) - (A q + t) = A (p - q)$`. The `$t$` cancels; `$w$` does that bookkeeping, with `$v$` a direction:
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="[ A  t ] [ v ]   [ A v ]       point (w = 1):      A x + t     moved
 [ 0  1 ] [ 0 ] = [  0  ]       direction (w = 0):  A v         the translation column times 0
@@ -139,17 +151,19 @@ point − point: w = 1 − 1 = 0, a direction        point + direction: w = 1 + 
 
 ## An affine map: a linear part and a shift
 
+<div class="def"><span class="tag">Definition (affine map)</span>
 <div class="tex" role="img" aria-label="f(x) = A x + t          A: a 3×3 matrix (the linear part),  t: a vector (the translation)">
 \[ f(x) = A\,x + t \]
 \[ A\text{: a } 3 \times 3 \text{ matrix (the linear part)}, \qquad t\text{: a vector (the translation)} \]
 </div>
+</div>
 
 | map | A | t |
 | --- | --- | --- |
-| translation by `$t$` | `$I$` | `$t$` |
+| translation by `$t$` | `$I$`, the identity | `$t$` |
 | rotation `$R$` about the origin | `$R$` | `$0$` |
 | scale by `$(s_x, s_y, s_z)$` | `$\operatorname{diag}(s_x, s_y, s_z)$` | `$0$` |
-| shear `$x' = x + k\,y$` | `$\left[\begin{smallmatrix} 1 & k & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 1 \end{smallmatrix}\right]$` | `$0$` |
+| shear `$x' = x + k\,y$` by a factor `$k$` | `$\left[\begin{smallmatrix} 1 & k & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 1 \end{smallmatrix}\right]$` | `$0$` |
 | any product of these | a product of the `$A$`'s | some vector |
 
 A **linear** map is the special case `$t = 0$`: it fixes the origin. Translation is the one thing a matrix alone cannot do; the `$+\,t$` is what makes the family **affine**.
@@ -159,10 +173,13 @@ A **linear** map is the special case `$t = 0$`: it fixes the origin. Translation
 
 ## The determinant: area and handedness
 
-<img src="../../textbook/figures/aff-det-2d.svg" alt="left: the unit square and its image under A with columns (2, 0) and (1, 1.5), a parallelogram of area 3; right: a counter-clockwise triangle and its mirror image under diag(−1, 1), now clockwise" style="height:340px">
+<img src="../../textbook/figures/aff-det-2d.svg" alt="left: the unit square and its image under A with columns (2, 0) and (1, 1.5), a parallelogram of area 3; right: a counter-clockwise triangle and its mirror image under diag(−1, 1), now clockwise" style="height:230px">
 
-- `$\lvert \det A \rvert$` scales **every** area (every volume in 3D) by the same factor; `$\det A = 0$` collapses a dimension, and nothing undoes it
-- `$\det A \lt 0$` is a **mirror**: windings flip, so back-face culling drops the front faces; engines flip the culling mode when `$\det \lt 0$` (Unity does it for a negative scale)
+- `$A$`: the linear part; `$\det A$`, its determinant: `$ad - bc$` for a `$2 \times 2$` with rows `$(a, b)$` and `$(c, d)$`
+- `$\lvert \det A \rvert$` scales **every** area (every volume in 3D) by the same factor
+- `$\det A = 0$` collapses a dimension, and nothing undoes it
+- `$\det A \lt 0$` is a **mirror**: windings flip, so back-face culling drops the front faces
+- engines flip the culling mode when `$\det \lt 0$` (Unity does it for a negative scale)
 
 
 ---
@@ -177,6 +194,7 @@ A **linear** map is the special case `$t = 0$`: it fixes the origin. Translation
 
 Multiply two affine matrices and the composition rule appears:
 
+<div class="thm"><span class="tag">Theorem (composition)</span>
 <div class="tex" role="img" aria-label="[ B  s ] [ A  t ]   [ B A   B t + s ]
 [ 0  1 ] [ 0  1 ] = [  0      1     ]        first A (nearest the point), then B">
 \[
@@ -185,7 +203,11 @@ Multiply two affine matrices and the composition rule appears:
 \]
 </div>
 
-- read a product **right to left**: the matrix nearest the vector acts first, as Lecture 7's operators did
+- `$A, t$`: the first map's linear part and shift; `$B, s$`: the second map's
+
+</div>
+
+- the course multiplies **column vectors** on the right (`$M\,v$`), so a product reads **right to left**: the matrix nearest the vector acts first, as Lecture 7's operators did
 - the translation column of the product is `$B\,t + s$`: the first translation, pushed through the second linear part
 
 
@@ -193,7 +215,7 @@ Multiply two affine matrices and the composition rule appears:
 
 ## Lecture 7's operators, as matrices
 
-`$T(-1, -5)$` and `$S(3, 0.5)$` moved `$V = (3, 8)$` to two different points. As `$3 \times 3$` matrices on `$(x, y, 1)$`:
+`$T(-1, -5)$` (translate by `$(-1, -5)$`) and `$S(3, 0.5)$` (scale `$x$` by 3, `$y$` by 0.5) moved `$V = (3, 8)$` to two different points. As `$3 \times 3$` matrices on `$(x, y, 1)$`:
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="T(−1,−5) · S(3,0.5) = [ 3  0    −1 ]      (3, 8, 1) → (8, −1, 1)      scale first, then translate
                        [ 0  0.5  −5 ]
@@ -217,9 +239,11 @@ S(3,0.5) · T(−1,−5) = [ 3  0    −3   ]    (3, 8, 1) → (6, 1.5, 1)     t
 
 ## Order matters: `$T \cdot R$` against `$R \cdot T$`
 
-<img src="../../textbook/figures/aff-order-2d.svg" alt="a flag at the origin; T·R turns it 90 degrees in place and slides it to (2, 0); R·T slides it to (2, 0) first and then swings it about the origin to (0, 2), along a dashed quarter circle" style="height:420px">
+<img src="../../textbook/figures/aff-order-2d.svg" alt="a flag at the origin; T·R turns it 90 degrees in place and slides it to (2, 0); R·T slides it to (2, 0) first and then swings it about the origin to (0, 2), along a dashed quarter circle" style="height:340px">
 
-`$T \cdot R = [\,R \mid t\,]$` and `$R \cdot T = [\,R \mid R\,t\,]$`: the same linear part, a different column 3. The factor nearest the point acts first.
+- `$T$`: translate by `$t = (2, 0)$`; `$R$`: turn `$90^\circ$` counter-clockwise; `$[\,R \mid t\,]$`: linear part `$R$`, column 3 `$t$`
+- `$T \cdot R = [\,R \mid t\,]$` and `$R \cdot T = [\,R \mid R\,t\,]$`: the same linear part, a different column 3
+- the factor nearest the point acts first
 
 
 ---
@@ -242,19 +266,31 @@ S(3,0.5) · T(−1,−5) = [ 3  0    −3   ]    (3, 8, 1) → (6, 1.5, 1)     t
 
 ## The inverse, by blocks
 
+<div class="problem-card"><b>Lecture 7's example</b><p>S(3, 0.5) · T(−1, −5)</p><p>moved V = (3, 8) to (6, 1.5)</p></div>
+
 Undo `$f(x) = A\,x + t$`: solve for `$x$`, `$x = A^{-1}(y - t) = A^{-1} y - A^{-1} t$`. In block form:
 
+<div class="thm"><span class="tag">Theorem (affine inverse)</span>
 <div class="tex" style="font-size:0.72em" role="img" aria-label="[ A  t ]⁻¹   [ A⁻¹   −A⁻¹ t ]
 [ 0  1 ]   = [  0       1   ]
 rigid (A = R, a rotation):  R⁻¹ = R^T, so the inverse is  [ R^T  −R^T t ]:  a transpose and one matrix-vector product
-for a product, reverse the order:  (B·A)⁻¹ = A⁻¹ · B⁻¹     (socks then shoes)
-Lecture 7's undo: (S T)⁻¹ = T(1, 5) · S(1/3, 2) sends (6, 1.5) back to (3, 8)">
+for a product, reverse the order:  (B·A)⁻¹ = A⁻¹ · B⁻¹     (socks then shoes)">
 \[
 \begin{bmatrix} A & t \\ 0 & 1 \end{bmatrix}^{-1} = \begin{bmatrix} A^{-1} & {-A^{-1} t} \\ 0 & 1 \end{bmatrix}
 \qquad \text{rigid } (A = R)\text{: } \begin{bmatrix} R^T & {-R^T t} \\ 0 & 1 \end{bmatrix}, \text{ since } R^{-1} = R^T
 \]
 \[
-(B\,A)^{-1} = A^{-1}\,B^{-1} \qquad (S\,T)^{-1} = T(1, 5)\,S(1/3, 2)\text{: } (6, 1.5) \to (3, 8), \text{ Lecture 7's undo}
+(B\,A)^{-1} = A^{-1}\,B^{-1}
+\]
+</div>
+
+- `$y = f(x)$`: the moved point; `$R^T$`: the transpose of `$R$`, its rows and columns swapped
+
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="Lecture 7's undo: (S T)⁻¹ = T(1, 5) · S(1/3, 2) sends (6, 1.5) back to (3, 8)">
+\[
+(S\,T)^{-1} = T(1, 5)\,S(1/3, 2)\text{: } (6, 1.5) \to (3, 8), \text{ Lecture 7's undo}
 \]
 </div>
 
@@ -266,9 +302,11 @@ Lecture 7's undo: (S T)⁻¹ = T(1, 5) · S(1/3, 2) sends (6, 1.5) back to (3, 8
 
 ## Undo a rigid placement: subtract, then dot
 
-<img src="../../textbook/figures/aff-rigid-2d.svg" alt="left: a frame at t = (3, 1) turned 30 degrees and a world point p = (4, 3); right: the same point in the frame's coordinates, (1.866, 1.232), the two dot products of p − t with the frame's axes" style="height:370px">
+<img src="../../textbook/figures/aff-rigid-2d.svg" alt="left: a frame at t = (3, 1) turned 30 degrees and a world point p = (4, 3); right: the same point in the frame's coordinates, (1.866, 1.232), the two dot products of p − t with the frame's axes" style="height:310px">
 
-`$M = [\,R \mid t\,]$`, so `$M^{-1} = [\,R^T \mid {-R^T t}\,]$`: a transpose and one product, no elimination. HW3's `rigidInverse` and `worldToLocal` (Part B) are this, in 3D.
+- `$M = [\,R \mid t\,]$`: the frame's rotation `$R$` and origin `$t$`; `$p$`: a world point
+- `$M^{-1} = [\,R^T \mid {-R^T t}\,]$`: a transpose and one product, no elimination
+- HW3's `rigidInverse` and `worldToLocal` (Part B) are this, in 3D
 
 
 ---
@@ -281,8 +319,9 @@ Lecture 7's undo: (S T)⁻¹ = T(1, 5) · S(1/3, 2) sends (6, 1.5) back to (3, 8
 
 ## A matrix is a frame
 
-<img src="../../textbook/figures/aff-frame.svg" alt="a 2D frame drawn in the world: column 0 and column 1 are the object's axes, column 3 its origin at (1.5, 1); a point at object (1/2, 1/2) lands at (1.9, 1.808)" style="height:270px">
+<img src="../../textbook/figures/aff-frame.svg" alt="a 2D frame drawn in the world: column 0 and column 1 are the object's axes, column 3 its origin at (1.5, 1); a point at object (1/2, 1/2) lands at (1.9, 1.808)" style="height:235px">
 
+<div class="def"><span class="tag">Definition (a matrix as a frame)</span>
 <div class="tex" style="font-size:0.7em" role="img" aria-label="M · (1, 0, 0, 0) = column 0     where the x-axis lands
 M · (0, 1, 0, 0) = column 1     where the y-axis lands
 M · (0, 0, 0, 1) = column 3     where the ORIGIN lands
@@ -296,24 +335,29 @@ M\,(0, 0, 0, 1) &= \text{column } 3 && \text{where the origin lands} \\
 \end{aligned}
 \]
 </div>
+</div>
 
-Read backward, `$M^{-1}$` gives a world point's coordinates in the frame: world `$(3, 3)$` is frame `$(1.533, 0.982)$`.
+`$M$`: an affine `$4 \times 4$` matrix; columns are numbered 0 to 3. Read backward, `$M^{-1}$` gives a world point's coordinates in the frame: world `$(3, 3)$` is frame `$(1.533, 0.982)$`.
 
 
 ---
 
 ## Column-major, row-major, and 16 floats
 
+<div class="def"><span class="tag">Definition (column-major storage)</span>
 <div class="tex" style="font-size:0.68em" role="img" aria-label="memory index = 4·col + row     (column-major: OpenGL, WebGL, three.js elements, Unity Matrix4x4)
-translation = elements 12, 13, 14
-T·R as rows:            transposed (row-vector convention, as in older DirectX texts):
+translation = elements 12, 13, 14">
+\[
+\text{memory index} = 4 \cdot \text{col} + \text{row} \qquad \text{translation} = \text{elements } 12, 13, 14
+\]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.68em" role="img" aria-label="T·R as rows:            transposed (row-vector convention, as in older DirectX texts):
 [ 0.5   0  0.866  1.5 ]  [ 0.5    0  −0.866  0 ]
 [ 0     1  0      0   ]  [ 0      1   0      0 ]
 [−0.866 0  0.5    0   ]  [ 0.866  0   0.5    0 ]
 [ 0     0  0      1   ]  [ 1.5    0   0      1 ]      translation in the last ROW">
-\[
-\text{memory index} = 4 \cdot \text{col} + \text{row} \qquad \text{translation} = \text{elements } 12, 13, 14
-\]
 \[
 T \cdot R = \begin{bmatrix} 0.5 & 0 & 0.866 & 1.5 \\ 0 & 1 & 0 & 0 \\ {-0.866} & 0 & 0.5 & 0 \\ 0 & 0 & 0 & 1 \end{bmatrix}
 \qquad \text{transposed (row vectors): } \begin{bmatrix} 0.5 & 0 & {-0.866} & 0 \\ 0 & 1 & 0 & 0 \\ 0.866 & 0 & 0.5 & 0 \\ 1.5 & 0 & 0 & 1 \end{bmatrix}
@@ -321,20 +365,28 @@ T \cdot R = \begin{bmatrix} 0.5 & 0 & 0.866 & 1.5 \\ 0 & 1 & 0 & 0 \\ {-0.866} &
 </div>
 
 - **column-major** (OpenGL, WebGL, three.js `elements`, Unity `Matrix4x4`): entry (row, col) at index `$4 \cdot \text{col} + \text{row}$`, the layout of HW3's WebGL arrays
-- both conventions map the point `$(1, 0, 0)$` to `$(2, 0, -0.866)$`: the numbers are transposed **and** the multiplication order is reversed: `$v \cdot M$` instead of `$M \cdot v$`
+- the course: **column vectors** (`$M \cdot v$`) and column-major storage
+- the row-vector convention transposes the numbers **and** reverses the order (`$v \cdot M$`); both map `$(1, 0, 0)$` to `$(2, 0, -0.866)$`
 
 
 ---
 
 ## TRS: the special case engines store
 
-Any affine `$A$` can be written as a **rotation times a symmetric stretch**, `$A = R\,S$` (the polar decomposition); engines store the case where the stretch is **axis-aligned**:
+Any linear part `$A$` can be written as a **rotation times a symmetric stretch**, `$A = R\,P$` (the polar decomposition); engines store the case where the stretch is **axis-aligned**, a scale `$S$`:
 
-<div class="tex" style="font-size:0.72em" role="img" aria-label="M = T · R · S       columns 0–2 = the rotated axes, each SCALED by its factor;  column 3 = t
-read it back:  sx = |column 0|,  sy = |column 1|,  sz = |column 2|,  R = the columns normalized">
+<div class="def"><span class="tag">Definition (TRS order)</span>
+<div class="tex" style="font-size:0.72em" role="img" aria-label="M = T · R · S       columns 0–2 = the rotated axes, each SCALED by its factor;  column 3 = t">
 \[
 M = T \cdot R \cdot S \qquad \text{columns } 0\text{–}2\text{: the rotated axes, each scaled; column } 3\text{: } t
 \]
+</div>
+
+- TRS: translate, rotate, scale; `$T$`: the translation by `$t$`; `$R$`: a rotation; `$S = \operatorname{diag}(s_x, s_y, s_z)$`
+
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="read it back:  sx = |column 0|,  sy = |column 1|,  sz = |column 2|,  R = the columns normalized">
 \[
 \text{read it back: } s_x = |\text{col } 0|,\ s_y = |\text{col } 1|,\ s_z = |\text{col } 2|, \quad R = \text{the columns, normalized}
 \]
@@ -355,19 +407,26 @@ M = T \cdot R \cdot S \qquad \text{columns } 0\text{–}2\text{: the rotated axe
 
 ## Rotate about a pivot: a sandwich
 
-<img src="../../textbook/figures/aff-pivot-2d.svg" alt="four panels: a square with its corner at the pivot c = (2, 1); moved so the pivot is at the origin; turned 90 degrees there; moved back, with the pivot fixed and the square turned about it" style="height:300px">
+<img src="../../textbook/figures/aff-pivot-2d.svg" alt="four panels: a square with its corner at the pivot c = (2, 1); moved so the pivot is at the origin; turned 90 degrees there; moved back, with the pivot fixed and the square turned about it" style="height:255px">
 
-<div class="tex" style="font-size:0.72em" role="img" aria-label="M = T(c) · R · T(−c)        linear part R, translation (I − R) c; here c = (2, 1): (3, −1)
-Lecture 7: T(8,3) · R(90°) · T(−8,−3) = [ 0 −1 11 ; 1 0 −5 ; 0 0 1 ]: (6, 3) → (8, 1)">
+<div class="def"><span class="tag">Definition (rotation about a pivot)</span>
+<div class="tex" style="font-size:0.72em" role="img" aria-label="M = T(c) · R · T(−c)        linear part R, translation (I − R) c; here c = (2, 1): (3, −1)">
 \[
 M = T(c)\,R\,T({-c}) \qquad \text{linear part } R, \text{ translation } (I - R)\,c; \text{ here } c = (2, 1)\text{: } (3, {-1})
 \]
+</div>
+
+- `$c$`: the pivot; `$R$`: the rotation; `$I$`: the identity; `$T(c)$`: translate by `$c$`
+
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="Lecture 7: T(8,3) · R(90°) · T(−8,−3) = [ 0 −1 11 ; 1 0 −5 ; 0 0 1 ]: (6, 3) → (8, 1)">
 \[
 \text{Lecture 7: } T(8, 3)\,R(90^\circ)\,T({-8}, {-3}) = \begin{bmatrix} 0 & {-1} & 11 \\ 1 & 0 & {-5} \\ 0 & 0 & 1 \end{bmatrix}\!: \quad (6, 3) \to (8, 1)
 \]
 </div>
 
-Swap `$R$` for a scale to scale about a corner.
+- swap `$R$` for a scale to scale about a corner
 
 
 ---

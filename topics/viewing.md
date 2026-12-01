@@ -45,6 +45,14 @@
   depth precision pictured (Section 7 figure), a track worked (Section 13), a point off the sightline
   (Exercise 3), where NDC depth crosses zero (Exercise 5), and the recap slide.
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): the four C# and JavaScript listings commented line by line
+  (resize as a named handler); symbols named on the formula slides (x', y'; n and F; l, r, b, t; the plane rows; the
+  lens' f, distinct from the projection's f); GPU, NDC, DOM and VR spelled out; the depth-range convention named
+  (-1 to 1 here, 0 to 1 in Direct3D, Vulkan and Metal); the rows-are-the-basis slide's R no longer doubles as the
+  camera's rotation; a problem card with the demo camera on the three checks; no person's name on the code slides.
+  Formula cards (3b.7): camera axes, the view matrix, the view as the camera's inverse, the pinhole, NDC, the
+  perspective projection, the inside-the-frustum test, the viewport map, the frustum planes, the off-axis
+  projection, the thin-lens blur.
   EDITED 2026-10-29 (Marcel: MathJax formulas instead of ASCII, and vector illustrations, the ASCII kept as
   alt text, in the CSS 343 style): every formula block typeset (29 blocks, each keeping its ASCII as the
   aria-label; the depth-row slide writes far as F, as the general slide does); every inline formula on a slide
@@ -77,7 +85,7 @@
 
 - **about 1415**: Filippo Brunelleschi demonstrates linear perspective in Florence: a painted panel of the Baptistery, viewed through a hole in its back and a mirror, lines up with the real building
 - **1435**: Leon Battista Alberti's *De pictura* writes down the construction: the picture is a **window**, and every scene point is drawn where its line to the eye crosses the window
-- **today**: a GPU does Alberti's construction for every vertex: the view matrix places the eye, the projection matrix finds the crossing, the divide by `$w$` is the similar triangle
+- **today**: a GPU (graphics processing unit) does Alberti's construction for every vertex: the view matrix places the eye, the projection matrix finds the crossing, the divide by `$w$` is the similar triangle
 
 
 ---
@@ -108,6 +116,7 @@ A rendered image needs a **viewer**. Three things pin a camera down:
 
 Three perpendicular unit axes fixed to the camera, `$u$` (right), `$v$` (up), `$w$` (backward):
 
+<div class="def"><span class="tag">Definition (camera axes)</span>
 <div class="tex" role="img" aria-label="w = normalize(eye − at)        from the target back toward the eye
 u = normalize(up × w)          right = rough up × backward
 v = w × u                      true up = backward × right">
@@ -118,6 +127,7 @@ u &= \operatorname{normalize}(\mathit{up} \times w) && \text{right} = \text{roug
 v &= w \times u && \text{true up} = \text{backward} \times \text{right}
 \end{aligned}
 \]
+</div>
 </div>
 
 Each cross is **perpendicular** to its inputs, so `$u$`, `$v$`, `$w$` come out **orthonormal**. This is the vectors lecture's "two vectors, a whole frame".
@@ -174,6 +184,7 @@ p_{\text{view}} = V\,p_{\text{world}}
 
 To express a world point in the camera's axes: subtract the eye, then **dot with each axis**:
 
+<div class="def"><span class="tag">Definition (view matrix)</span>
 <div class="tex" style="font-size:0.72em" role="img" aria-label="p_view = R (p − eye) = R p − R eye
      [ u_x  u_y  u_z  −u·eye ]
 V =  [ v_x  v_y  v_z  −v·eye ]          rows = u, v, w
@@ -187,7 +198,11 @@ V = \begin{bmatrix} u_x & u_y & u_z & -u \cdot \mathit{eye} \\ v_x & v_y & v_z &
 \]
 </div>
 
-This is the rigid inverse `$[\,R^T \mid -R^T t\,]$` of the camera's placement: the view matrix is the **inverse of the camera's pose**.
+- `$R$`: the matrix whose rows are `$u, v, w$`; `$p$`: a world point
+
+</div>
+
+- the camera's placement has `$u, v, w$` as **columns** and `$\mathit{eye}$` as origin; `$V$` is its rigid inverse: the view matrix is the **inverse of the camera's pose**
 
 
 ---
@@ -245,6 +260,8 @@ V\,(\mathit{at}, 1) &= (0, 0, {-7}, 1) && \text{the target lands 7 units down } 
 \]
 </div>
 
+<div class="problem-card"><b>The demo's camera</b><p>eye (3.773, 2.894, 5.388)</p><p>at (0, 0.5, 0), up (0, 1, 0)</p></div>
+
 Three checks that catch every wrong view matrix: unit rows, orthogonal rows, eye to origin.
 
 
@@ -254,6 +271,7 @@ Three checks that catch every wrong view matrix: unit rows, orthogonal rows, eye
 
 The camera is an object with a world matrix whose columns are its axes and position:
 
+<div class="thm"><span class="tag">Theorem (view = inverse of the camera)</span>
 <div class="tex" style="font-size:0.72em" role="img" aria-label="C = [ u  v  w  eye ]          (the camera as a node: axes in columns, origin in column 3)
     [ 0  0  0   1  ]
 V = C⁻¹ = [ u^T   −u·eye ]    rigid inverse: transpose the rotation, rotate and negate the origin
@@ -266,6 +284,7 @@ C = \begin{bmatrix} u & v & w & \mathit{eye} \\ 0 & 0 & 0 & 1 \end{bmatrix} \qqu
 V = C^{-1} = \begin{bmatrix} u^T & -u \cdot \mathit{eye} \\ v^T & -v \cdot \mathit{eye} \\ w^T & -w \cdot \mathit{eye} \end{bmatrix} \qquad \begin{aligned} &\text{rigid inverse: transpose the rotation,} \\ &\text{rotate and negate the origin} \end{aligned}
 \]
 </div>
+</div>
 
 This is why the scene-graph topic's camera node gives `$V$` for free: invert its world matrix.
 
@@ -274,7 +293,7 @@ This is why the scene-graph topic's camera node gives `$V$` for free: invert its
 
 ## The wrong view matrix
 
-Sung's `CameraMatrices` ships a mode `ViewMatrixWrong`, "to show we are doing something":
+The class example's `CameraMatrices` ships a mode `ViewMatrixWrong`, "to show we are doing something":
 
 <div class="tex" style="font-size:0.7em" role="img" aria-label="V_wrong = [ 1  0  0  −3.77 ]     rotation = IDENTITY
           [ 0  1  0  −2.89 ]     the basis is thrown away
@@ -288,7 +307,7 @@ V_{\text{wrong}} = \begin{bmatrix} 1 & 0 & 0 & {-3.77} \\ 0 & 1 & 0 & {-2.89} \\
 It moves the eye to the origin but **never turns** the world: the camera always faces world `$-z$`, whatever `$\mathit{at}$` is.
 
 ```csharp
-case ViewMatrixMode.ViewMatrixWrong:
+case ViewMatrixMode.ViewMatrixWrong:   // the deliberately wrong mode
     // this is to show we are doing something @
     break;   // r stays Matrix4x4.identity
 ```
@@ -355,12 +374,14 @@ Light through one point onto a plane: **farther projects smaller**. That is pers
 
 ## Similar triangles: divide by depth
 
-Eye at the origin looking down `$-z$`, image plane at distance `$d$`. A point `$(x, y, z)$` with `$z < 0$`:
+Eye at the origin looking down `$-z$`, image plane at distance `$d$`. A point `$(x, y, z)$` with `$z < 0$` lands on the plane at `$(x', y')$`:
 
+<div class="def"><span class="tag">Definition (pinhole projection)</span>
 <div class="tex" role="img" aria-label="x' / d = x / (−z)      -&gt;     x' = d · x / (−z)       y' = d · y / (−z)">
 \[
 \frac{x'}{d} = \frac{x}{-z} \quad\Longrightarrow\quad x' = \frac{d\,x}{-z}, \qquad y' = \frac{d\,y}{-z}
 \]
+</div>
 </div>
 
 Worked: `$d = 1$`, a point at height 2, depth 4: `$y' = 1 \cdot 2 / 4 = 0.5$`. Double the depth, halve the height.
@@ -391,7 +412,7 @@ Division by depth is the **only** non-linear step in the whole pipeline, and the
 
 <img src="../../textbook/figures/view-fov-focal.svg" alt="focal length and field of view on a 36 by 24 mm sensor" style="height:200px">
 
-| lens (36×24 mm sensor) | vertical fov | horizontal fov |
+| lens (36×24 mm sensor) | vertical fov (field of view) | horizontal fov |
 | --- | --- | --- |
 | 14 mm | 81.2° | 104.3° |
 | 29 mm, the demo's 45° | 45° | 72.8° at aspect 1.78 |
@@ -422,17 +443,18 @@ With the stale `$P$`, a square renders 1.78 times narrower than it is tall. Read
 
 ```csharp
 // aspect follows the Game view's width / height until a script assigns it
-cam.aspect = 16f / 9f;   // now frozen: a 4:3 window renders squeezed, as on the previous slide
+cam.aspect = 16f / 9f;   // now frozen: a 4:3 window renders squeezed
 cam.ResetAspect();       // back to the window's own width / height
 ```
 
 ```javascript
-// the camera caches P; changing fov or aspect does nothing until updateProjectionMatrix
-window.addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();          // recompute camera.projectionMatrix
-  renderer.setSize(innerWidth, innerHeight);
-});
+// the camera caches P: a new fov or aspect does nothing until it is rebuilt
+function onResize() {                          // runs on every window resize
+  camera.aspect = innerWidth / innerHeight;    // the window's new shape
+  camera.updateProjectionMatrix();             // rebuild camera.projectionMatrix
+  renderer.setSize(innerWidth, innerHeight);   // resize the canvas to match
+}
+window.addEventListener('resize', onResize);   // call onResize on each resize
 ```
 
 </div>
@@ -444,16 +466,19 @@ Only `$P[0][0] = f / \mathit{aspect}$` changes: 1.356 at 16:9, 1.811 at 4:3. `$P
 
 ## NDC: the canonical cube
 
-A matrix cannot divide. So put the depth into the **fourth coordinate**, `$w' = -z$`, and let the pipeline divide by it:
+A matrix cannot divide, so put the depth into the **fourth coordinate**, `$w' = -z$`, and let the pipeline divide by it; the results are the normalized device coordinates (NDC):
 
+<div class="def"><span class="tag">Definition (NDC)</span>
 <div class="tex" role="img" aria-label="after the divide, visible points satisfy
     −1 ≤ x_ndc ≤ 1      −1 ≤ y_ndc ≤ 1      −1 ≤ z_ndc ≤ 1">
 \[
 \begin{gathered} \text{after the divide, visible points satisfy} \\ -1 \le x_{\text{ndc}} \le 1 \qquad -1 \le y_{\text{ndc}} \le 1 \qquad -1 \le z_{\text{ndc}} \le 1 \end{gathered}
 \]
 </div>
+</div>
 
-Whatever the fov, aspect, near or far, the visible region becomes this `$2 \times 2 \times 2$` **box**. Anything outside is clipped.
+- whatever the fov, aspect, near or far, the visible region becomes this `$2 \times 2 \times 2$` **box**; anything outside is clipped
+- depth from −1 to 1 is OpenGL's and WebGL's convention, and the course's; Direct3D, Vulkan and Metal use 0 to 1
 
 
 ---
@@ -462,6 +487,7 @@ Whatever the fov, aspect, near or far, the visible region becomes this `$2 \time
 
 `perspective(fov, aspect, near, far)`, `$f = 1 / \tan(\mathit{fov}/2)\text{:}$`
 
+<div class="def"><span class="tag">Definition (perspective projection)</span>
 <div class="tex" role="img" aria-label="     [ f/aspect   0            0                        0              ]
 P =  [    0       f            0                        0              ]
      [    0       0   (far+near)/(near−far)   2·far·near/(near−far)    ]
@@ -469,6 +495,7 @@ P =  [    0       f            0                        0              ]
 \[
 P = \begin{bmatrix} f/\mathit{aspect} & 0 & 0 & 0 \\ 0 & f & 0 & 0 \\ 0 & 0 & \dfrac{\mathit{far} + \mathit{near}}{\mathit{near} - \mathit{far}} & \dfrac{2 \cdot \mathit{far} \cdot \mathit{near}}{\mathit{near} - \mathit{far}} \\ 0 & 0 & -1 & 0 \end{bmatrix}
 \]
+</div>
 </div>
 
 - `$f/\mathit{aspect}$`, `$f$`: scale `$x$` and `$y$` so the field of view fits the `$\pm 1$` box
@@ -497,7 +524,7 @@ after the divide:  x_ndc = x' / w' = (f / aspect) · x / (−z)       y_ndc = f 
 
 ## Solving the depth row
 
-The depth row is `$(0, 0, A, B)$`, so `$z_{\text{ndc}} = (A z + B) / (-z)$`. Require near `$\to -1$` and far `$\to +1$` (near 1, far 8):
+The depth row is `$(0, 0, A, B)$`, so `$z_{\text{ndc}} = (A z + B) / (-z)$`. Require near `$\to -1$` and far `$\to +1$`, with near `$n = 1$` and far `$F = 8$` (capital `$F$`: `$f$` is taken):
 
 <div class="tex" role="img" aria-label="z = −1:   (−A + B) / 1  = −1
 z = −8:   (−8A + B) / 8 = +1
@@ -635,7 +662,7 @@ orthographic: w' = 1    -&gt;  no divide         -&gt;  size constant, parallels
 
 ## Orthographic depth is linear
 
-The box `$[-4, 4] \times [-2.25, 2.25]$`, near 1, far 8:
+The box `$[l, r] \times [b, t] = [-4, 4] \times [-2.25, 2.25]$` (left, right, bottom, top), near `$n = 1$`, far `$F = 8$`:
 
 <div class="tex" style="font-size:0.68em" role="img" aria-label="        [ 0.25   0      0       0     ]
 P_o  =  [ 0      0.444  0       0     ]        2/(r − l),  2/(t − b)
@@ -682,12 +709,14 @@ Divide first and the point appears on the **opposite side** of the screen. Trian
 
 ## Clipping in homogeneous coordinates
 
-Inside the frustum means, before any divide:
+Inside the frustum means, for a clip-space point `$(x, y, z, w)$` (`$P$` times the view-space point), before any divide:
 
+<div class="def"><span class="tag">Definition (inside the frustum)</span>
 <div class="tex" role="img" aria-label="−w ≤ x ≤ w,     −w ≤ y ≤ w,     −w ≤ z ≤ w          (and so w &gt; 0)">
 \[
 -w \le x \le w, \qquad -w \le y \le w, \qquad -w \le z \le w \qquad (\text{and so } w \gt 0)
 \]
+</div>
 </div>
 
 - six linear inequalities in `$(x, y, z, w)$`: each edge is cut where one of them becomes an equality
@@ -748,13 +777,17 @@ One triangle in, two out: clipping can **grow** the triangle count.
 
 NDC `$[-1, 1]$` to pixels on a `$W \times H$` target with the origin at the **top left**:
 
-<div class="tex" style="font-size:0.72em" role="img" aria-label="px = (x_ndc + 1) / 2 · W               py = (1 − y_ndc) / 2 · H               depth = (z_ndc + 1) / 2
-W × H = 1280 × 720:   NDC (0, 0)       → (640, 360)       the center
-                      NDC (0.5, −0.5)  → (960, 540)
-                      NDC (−1, 1)      → (0, 0)           the top-left corner">
+<div class="def"><span class="tag">Definition (viewport map)</span>
+<div class="tex" style="font-size:0.72em" role="img" aria-label="px = (x_ndc + 1) / 2 · W               py = (1 − y_ndc) / 2 · H               depth = (z_ndc + 1) / 2">
 \[
 p_x = \frac{x_{\text{ndc}} + 1}{2} \cdot W \qquad p_y = \frac{1 - y_{\text{ndc}}}{2} \cdot H \qquad \text{depth} = \frac{z_{\text{ndc}} + 1}{2}
 \]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="W × H = 1280 × 720:   NDC (0, 0)       → (640, 360)       the center
+                      NDC (0.5, −0.5)  → (960, 540)
+                      NDC (−1, 1)      → (0, 0)           the top-left corner">
 \[
 \begin{aligned}
 W \times H = 1280 \times 720\text{:}\quad & \text{NDC } (0, 0) \to (640, 360) && \text{the center} \\
@@ -776,7 +809,7 @@ The `$1 - y$` is the flip from NDC's up to the image's down.
 | convention | origin of the pixel grid | y |
 | --- | --- | --- |
 | OpenGL / WebGL framebuffer | bottom left | up |
-| Direct3D render targets, image files, HTML canvas, DOM mouse events | top left | down |
+| Direct3D render targets, image files, HTML canvas, web-page (DOM, Document Object Model) mouse events | top left | down |
 | Unity screen space (`Input.mousePosition`, `WorldToScreenPoint`) | bottom left | up |
 
 An upside-down render, a mouse pick that hits the mirror image of the target: the y flip was applied **zero or two** times.
@@ -786,32 +819,37 @@ An upside-down render, a mouse pick that hits the mirror image of the target: th
 
 ## ComputeFromScratch: V in C#
 
-```csharp [1-8]
-case ViewMatrixMode.ComputeFromScratch:
+```csharp [2-9]
+case ViewMatrixMode.ComputeFromScratch:   // build V's rotation r from the axes
     Vector3 V = -transform.forward;   // the backward axis (our w)
     Vector3 U = transform.up;         // the up hint
     Vector3 W = Vector3.Cross(V, U);  // right (our u)
     U = Vector3.Cross(W, V);          // straightened up (our v)
-    r.SetRow(0, W.normalized);        // rows ARE the basis
-    r.SetRow(1, U.normalized);
-    r.SetRow(2, V.normalized);
-    break;
+    r.SetRow(0, W.normalized);        // rows ARE the basis: row 0 = u
+    r.SetRow(1, U.normalized);        // row 1 = v
+    r.SetRow(2, V.normalized);        // row 2 = w
+    break;                            // r: the rotation part of V
 ```
 
-<small>CameraMatrices.cs, 6.8.OurOwnProjMatrix. Sung's letters differ: his V, W, U are our w, u, v.</small>
+<small>CameraMatrices.cs, 6.8.OurOwnProjMatrix, from the CSS 451 class examples. Its letters differ: its V, W, U are our w, u, v.</small>
 
 
 ---
 
 ## SetGlobalMatrix: your matrices, in the shader
 
-```csharp [1-6]
-Matrix4x4 t = Matrix4x4.TRS(-transform.position, Quaternion.identity, Vector3.one);
-Matrix4x4 u = r * t;                          // V = R · T(−eye)
-Shader.SetGlobalMatrix("CameraViewMatrix", u);
+```csharp
+// r: V's rotation (previous slide); c: this object's Camera component
+Matrix4x4 t = Matrix4x4.TRS(-transform.position,   // T(−eye): the eye
+                            Quaternion.identity,   // to the origin,
+                            Vector3.one);          // no turn, no scale
+Matrix4x4 u = r * t;                               // V = R · T(−eye)
+Shader.SetGlobalMatrix("CameraViewMatrix", u);     // every shader can read V
 
-Matrix4x4 p = Matrix4x4.Perspective(c.fieldOfView, c.aspect, c.nearClipPlane, c.farClipPlane);
-Shader.SetGlobalMatrix("CameraProjMatrix", p);
+Matrix4x4 p = Matrix4x4.Perspective(c.fieldOfView,   // vertical fov, degrees
+                  c.aspect,                          // width / height
+                  c.nearClipPlane, c.farClipPlane);  // near and far
+Shader.SetGlobalMatrix("CameraProjMatrix", p);     // every shader can read P
 ```
 
 <small>CameraMatrices.cs, 6.8. `r * t` is `$R\,T(-\mathit{eye})$`: rotate after moving the eye to the origin.</small>
@@ -850,17 +888,21 @@ Hand-building `$V$` from `transform.right`, `up`, `forward` gives the left-hande
 
 Inside the left plane means NDC `$x \ge -1$`, so clip `$x + w \ge 0$`. Clip `$x$` and `$w$` are rows 0 and 3 of `$M = P\,V$` dotted with the world point:
 
+<div class="thm"><span class="tag">Theorem (frustum planes)</span>
 <div class="tex" style="font-size:0.7em" role="img" aria-label="left   = r3 + r0        right = r3 − r0        bottom = r3 + r1
-top    = r3 − r1        near  = r3 + r2        far    = r3 − r2
-the demo camera:   r2 = (−0.693, −0.440, −0.990, 6.934)
-                   r3 = (−0.539, −0.342, −0.770, 7.171)      (row 3 computes w' = depth)
-near = r3 + r2 = (−1.232, −0.782, −1.759, 14.105)  ÷ 2.286  →  (−0.539, −0.342, −0.770, 6.171)">
+top    = r3 − r1        near  = r3 + r2        far    = r3 − r2">
 \[
 \begin{aligned}
 \text{left} &= r_3 + r_0 & \text{right} &= r_3 - r_0 & \text{bottom} &= r_3 + r_1 \\
 \text{top} &= r_3 - r_1 & \text{near} &= r_3 + r_2 & \text{far} &= r_3 - r_2
 \end{aligned}
 \]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.7em" role="img" aria-label="the demo camera:   r2 = (−0.693, −0.440, −0.990, 6.934)
+                   r3 = (−0.539, −0.342, −0.770, 7.171)      (row 3 computes w' = depth)
+near = r3 + r2 = (−1.232, −0.782, −1.759, 14.105)  ÷ 2.286  →  (−0.539, −0.342, −0.770, 6.171)">
 \[
 \begin{aligned}
 \text{the demo camera:}\quad r_2 &= ({-0.693}, {-0.440}, {-0.990}, 6.934) \\
@@ -871,7 +913,8 @@ r_3 &= ({-0.539}, {-0.342}, {-0.770}, 7.171) \qquad \text{(row 3 computes } w' =
 \]
 </div>
 
-Divide by the length of `$(a, b, c)$` and `$a x + b y + c z + d$` is a signed distance: the eye gets −1, the target +6.
+- `$r_0, \dots, r_3$`: the rows of `$M$`; each plane is four numbers `$(a, b, c, d)$`
+- divide by the length of `$(a, b, c)$` and `$a x + b y + c z + d$` is a signed distance: the eye gets −1, the target +6
 
 
 ---
@@ -880,7 +923,7 @@ Divide by the length of `$(a, b, c)$` and `$a x + b y + c z + d$` is a signed di
 
 <img src="../../textbook/figures/view-frustum-planes.svg" alt="the six frustum planes and three test boxes" style="height:210px">
 
-Six planes, from the rows of `$P\,V$`, each `$n \cdot p + d \ge 0$` inside. Near: `$({-0.539}, {-0.342}, {-0.770}, 6.171)$`, normal = the view direction.
+Six planes, from the rows of `$P\,V$`, each `$n \cdot p + d \ge 0$` inside (`$n$`: the plane's unit normal, `$d$` its offset, `$p$` a world point). Near: `$({-0.539}, {-0.342}, {-0.770}, 6.171)$`, normal = the view direction.
 
 | box | verdict | deciding plane |
 | --- | --- | --- |
@@ -945,7 +988,7 @@ A 2× zoom on the demo: `$\mathit{fov}\colon 45^\circ \to 23.4^\circ$`. A 2× do
 
 ## The dolly zoom
 
-Dolly **out** and zoom **in** together, keeping the subject's height constant: `$d \cdot \tan(\mathit{fov}/2) = \text{constant}$`.
+Dolly **out** and zoom **in** together, keeping the subject's height constant: `$d \cdot \tan(\mathit{fov}/2) = \text{constant}$`, `$d$` the camera's distance to the subject.
 
 <div class="tex" style="font-size:0.78em" role="img" aria-label="d = 5,  fov = 45°:     half-height of the view at the subject = 5 · tan 22.5° = 2.071
 d = 10: fov = 2 · atan(2.071 / 10) = 23.4°     the subject stays the same size; the background swells">
@@ -967,17 +1010,21 @@ First used on film in Alfred Hitchcock's *Vertigo* (1958), which is why it is of
 
 ## Off-axis projection: the window need not be centered
 
-General frustum with near-plane window `$[l, r] \times [b, t]$`:
+General frustum with near-plane window `$[l, r] \times [b, t]$` (left, right, bottom, top) at near distance `$n$`; `$A$`, `$B$`: the depth row as before:
 
+<div class="def"><span class="tag">Definition (off-axis projection)</span>
 <div class="tex" style="font-size:0.72em" role="img" aria-label="P = [ 2n/(r−l)    0         (r+l)/(r−l)     0    ]
     [ 0           2n/(t−b)  (t+b)/(t−b)     0    ]
     [ 0           0         A               B    ]
-    [ 0           0         −1              0    ]
-symmetric (l = −r):  the third column's top entries are 0: the ordinary P
-left half of the demo's window (l = −0.7373, r = 0):  P[0][0] = 2.713,  P[0][2] = −1">
+    [ 0           0         −1              0    ]">
 \[
 P = \begin{bmatrix} \dfrac{2n}{r - l} & 0 & \dfrac{r + l}{r - l} & 0 \\ 0 & \dfrac{2n}{t - b} & \dfrac{t + b}{t - b} & 0 \\ 0 & 0 & A & B \\ 0 & 0 & -1 & 0 \end{bmatrix}
 \]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="symmetric (l = −r):  the third column's top entries are 0: the ordinary P
+left half of the demo's window (l = −0.7373, r = 0):  P[0][0] = 2.713,  P[0][2] = −1">
 \[
 \begin{aligned}
 &\text{symmetric } (l = -r)\text{: the third column's top entries are 0: the ordinary } P \\
@@ -991,7 +1038,7 @@ P = \begin{bmatrix} \dfrac{2n}{r - l} & 0 & \dfrac{r + l}{r - l} & 0 \\ 0 & \dfr
 
 ## Stereo for VR: two off-axis eyes
 
-Two eyes 6.4 cm apart looking at a screen 2 m away: each eye's window is the **same** physical screen, so each frustum is off-axis:
+In virtual reality (VR), two eyes 6.4 cm apart look at one screen 2 m away: each eye's window is the **same** physical screen, so each frustum is off-axis:
 
 <div class="tex" style="font-size:0.76em" role="img" aria-label="eye offset ±0.032 m   →   left eye's skew entry  P[0][2] = +0.032  (right eye: −0.032)
 both frusta meet at the screen plane: objects there have zero disparity">
@@ -1025,16 +1072,20 @@ The pinhole of tonight has **no** blur at all; film renderers add it. Focused at
 
 ## Worked: the circle of confusion
 
-Thin lens, focal length `$f$`, f-number `$N$`, aperture `$A = f/N$`, focused at `$d_f$`. A point at distance `$d$` blurs to a disk of diameter
+Thin lens, focal length `$f$` (not the projection's `$f$`), f-number `$N$`, aperture `$A = f/N$`, focused at `$d_f$`; `$c_{\max}$`: the largest blur that reads as sharp; `$H$`: the hyperfocal distance. A point at distance `$d$` blurs to a disk of diameter
 
-<div class="tex" style="font-size:0.72em" role="img" aria-label="c = A · |d − d_f| / d · f / (d_f − f)
-f = 50 mm, N = 2.8:   A = 17.86 mm;   d_f = 3 m;   subject at d = 5 m
-c = 17.86 · (2000 / 5000) · (50 / 2950) = 0.121 mm   =  20.2 pixels of 6 µm
-stop down to f/16:    A = 3.125 mm  →   c = 3.5 pixels
-hyperfocal at f/2.8, c_max = 0.03 mm:   H = f² / (N c_max) + f = 29.8 m">
+<div class="thm"><span class="tag">Theorem (thin-lens blur)</span>
+<div class="tex" style="font-size:0.72em" role="img" aria-label="c = A · |d − d_f| / d · f / (d_f − f)">
 \[
 c = A \cdot \frac{\lvert d - d_f \rvert}{d} \cdot \frac{f}{d_f - f}
 \]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="f = 50 mm, N = 2.8:   A = 17.86 mm;   d_f = 3 m;   subject at d = 5 m
+c = 17.86 · (2000 / 5000) · (50 / 2950) = 0.121 mm   =  20.2 pixels of 6 µm
+stop down to f/16:    A = 3.125 mm  →   c = 3.5 pixels
+hyperfocal at f/2.8, c_max = 0.03 mm:   H = f² / (N c_max) + f = 29.8 m">
 \[
 \begin{aligned}
 &f = 50\text{ mm},\ N = 2.8\text{:}\ \ A = 17.86\text{ mm}; \quad d_f = 3\text{ m}; \quad \text{subject at } d = 5\text{ m} \\

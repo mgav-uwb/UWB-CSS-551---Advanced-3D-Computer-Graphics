@@ -25,6 +25,9 @@
            (who owns the matrix, inherited shear) moved here from scene-graph-concepts.md.
            Real C# excerpt from Kelvin Sung's CSS 451 ClassExamples, Topic5-SceneNode+HierarchicalModeling.
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): symbols named on the local-transform and HW3-arm slides, a
+  problem card with the arm's locals on the worked hand slide, the recursion's code commented line by line. Formula
+  cards (3b.7): local and world matrices, the world matrix down a chain, local to world and back.
   EDITED 2026-10-29 (Marcel: MathJax formulas instead of ASCII, vector illustrations, the ASCII kept as alt text):
   every inline formula typeset; Lecture 7's 2D arm gains a figure, straight and bent, each node's frame drawn
   (sgd-arm-2d), beside its two bullets; a 3x3's translation column is "the last column", not "column 3".
@@ -47,6 +50,7 @@
 
 ## A node's local transform is one matrix
 
+<div class="def"><span class="tag">Definition (local and world matrices)</span>
 <div class="tex" role="img" aria-label="local(p) = t + R(s ⊙ p)                 is the matrix  L = T(t) · R · S = [ R S  t ; 0 1 ]
 world(p) = world_parent(local(p))      is the product  W_child = W_parent · L_child">
 \[
@@ -57,6 +61,11 @@ world(p) = world_parent(local(p))      is the product  W_child = W_parent · L_c
 \]
 </div>
 
+- `$p$`: a point in the node's own frame; `$t$`, `$R$`, `$s$`: the node's position, rotation and per-axis scale; `$\odot$` multiplies entry by entry; `$S = \operatorname{diag}(s)$`
+- `$L$`: a node's local matrix (node to parent); `$W$`: its world matrix (node to world)
+
+</div>
+
 - read right to left: `$L_{\text{child}}$` acts **first**, placing a point in the **parent's** frame; `$W_{\text{parent}}$` carries it the rest of the way **to the world**
 - the root's parent is the world, so the root's `$W$` is its own `$L$`
 
@@ -65,6 +74,7 @@ world(p) = world_parent(local(p))      is the product  W_child = W_parent · L_c
 
 ## The rule, down a chain
 
+<div class="def"><span class="tag">Definition (world matrix down a chain)</span>
 <div class="tex" role="img" aria-label="W_base = L_base                    (the root's parent is the world: identity)
 W_arm  = W_base · L_arm            = L_base · L_arm
 W_hand = W_arm  · L_hand           = L_base · L_arm · L_hand">
@@ -75,6 +85,7 @@ W_{\text{arm}} &= W_{\text{base}} \cdot L_{\text{arm}} && = L_{\text{base}} \cdo
 W_{\text{hand}} &= W_{\text{arm}} \cdot L_{\text{hand}} && = L_{\text{base}} \cdot L_{\text{arm}} \cdot L_{\text{hand}}
 \end{aligned}
 \]
+</div>
 </div>
 
 Each world transform is the running product of every local transform **from the root to that node**: the root-most factor acts **last**. HW3's `worldMatrices` is these three lines.
@@ -120,6 +131,7 @@ e = 90^\circ\text{: } W_{\text{hand}} = \begin{bmatrix} {-1} & 0 & 1 \\ 0 & {-1}
 
 - the arm is a box centered on its origin with its **hinge at the lower end**: `$T(0, 0.7, 0)$` puts the lower end at the origin, `$R_z$` hinges there, `$T(0, 0.2 + \text{armT}, 0)$` sets the hinge on the base's top
 - a rotation **between** two translations: Lecture 7's pivot, inside one local transform
+- baseRy, armBend, handRy: the three joint angles; armT: how far the arm slides up
 
 
 ---
@@ -134,6 +146,8 @@ e = 90^\circ\text{: } W_{\text{hand}} = \begin{bmatrix} {-1} & 0 & 1 \\ 0 & {-1}
 W_{\text{hand}} = L_{\text{base}}\,L_{\text{arm}}\,L_{\text{hand}} = \begin{bmatrix} 0.6634 & {-0.5567} & 0.5 & {-0.7793} \\ 0.6428 & 0.766 & 0 & 1.4725 \\ {-0.383} & 0.3214 & 0.866 & 0.45 \\ 0 & 0 & 0 & 1 \end{bmatrix}
 \]
 </div>
+
+<div class="problem-card"><b>The HW3 arm, armT = 0</b><p>base: T(0, 0.2, 0) · R<sub>y</sub>(30°)</p><p>arm: T(0, 0.2, 0) · R<sub>z</sub>(40°) · T(0, 0.7, 0)</p><p>hand: T(0, 0.7, 0) · R<sub>y</sub>(0)</p></div>
 
 - column 3: the hand's origin in the world, **(−0.7793, 1.4725, 0.45)**; the arm's, column 3 of `$W_{\text{arm}}$`, is (−0.3897, 0.9362, 0.225)
 - columns 0 to 2: the hand's axes in the world, unit length (no scale anywhere on the chain)
@@ -167,15 +181,19 @@ base → world:   (0, 0.2, 0) + R_y(30°) (−0.8999, 1.2725, 0) = (−0.7793, 1
 
 ## Local to world, and back
 
+<div class="def"><span class="tag">Definition (local to world, and back)</span>
 <div class="tex" role="img" aria-label="p_world = W · p_local            placement: vertices, attachment points, a tip
-p_local = W⁻¹ · p_world          inquiry: a mouse-ray hit, another object, a collision
-W = [R | t] rigid:   W⁻¹ = [Rᵀ | −Rᵀ t]">
+p_local = W⁻¹ · p_world          inquiry: a mouse-ray hit, another object, a collision">
 \[
 \begin{aligned}
 p_{\text{world}} &= W \cdot p_{\text{local}} && \text{placement: vertices, attachment points, a tip} \\
 p_{\text{local}} &= W^{-1} \cdot p_{\text{world}} && \text{inquiry: a mouse-ray hit, another object, a collision}
 \end{aligned}
 \]
+</div>
+</div>
+
+<div class="tex" role="img" aria-label="W = [R | t] rigid:   W⁻¹ = [Rᵀ | −Rᵀ t]">
 \[ W = [\,R \mid t\,] \text{ rigid: } W^{-1} = [\,R^T \mid {-R^T t}\,]\text{, a transpose and one product} \]
 </div>
 
@@ -211,21 +229,23 @@ undo the hand:    R_y(0) ((0.3857, −0.2404, 0) − (0, 0.7, 0)) = (0.3857, −
 
 ## The recursion: one product per node
 
-```csharp [1-11]
+```csharp [7]
+// parentXform: the parent's world matrix W, passed by reference (ref), not copied;
+// the root is called with Matrix4x4.identity
 public void CompositeXform(ref Matrix4x4 parentXform) {
-    Matrix4x4 orgT = Matrix4x4.Translate(NodeOrigin);
-    Matrix4x4 trs  = Matrix4x4.TRS(transform.localPosition, transform.localRotation, transform.localScale);
-    mCombinedParentXform = parentXform * orgT * trs;   // W = W_parent · L
-
-    foreach (SceneNode child in ChildrenList)          // recurse into children
-        child.CompositeXform(ref mCombinedParentXform);
-
-    foreach (NodePrimitive p in PrimitiveList)         // draw this node's shapes
-        p.LoadShaderMatrix(ref mCombinedParentXform);
+    Matrix4x4 orgT = Matrix4x4.Translate(NodeOrigin);  // the node's pivot offset
+    Matrix4x4 trs  = Matrix4x4.TRS(transform.localPosition,  // T
+                                   transform.localRotation,  // R
+                                   transform.localScale);    // S
+    mCombinedParentXform = parentXform * orgT * trs;  // W = W_parent · L
+    foreach (SceneNode child in ChildrenList)         // each child node:
+        child.CompositeXform(ref mCombinedParentXform);   // its parent is W
+    foreach (NodePrimitive p in PrimitiveList)        // each shape here:
+        p.LoadShaderMatrix(ref mCombinedParentXform);     // draw it with W
 }
 ```
 
-<small>Sung's SceneNode.cs (CSS 451, 5.1). The fourth line is the rule; the loop passes this node's world matrix down. The root call passes `Matrix4x4.identity`.</small>
+<small>SceneNode.cs from the CSS 451 class examples (5.1). The highlighted line is the rule; the loops pass this node's world matrix down to its children and its shapes.</small>
 
 
 ---

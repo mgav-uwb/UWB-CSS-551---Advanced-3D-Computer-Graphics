@@ -27,6 +27,10 @@
            keeps each edge's value and slopes in plain variables (no per-row array) and the slide
            states the slopes as the derivatives of E; the note names the opposite sign convention. A new
            slide, Pineda's algorithm pixel by pixel, embeds the raster-walk demo.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): symbols defined on
+           every formula slide, the clipping and GLSL code commented line by line, problem cards on early z and
+           Bresenham's columns, winding (OpenGL counter-clockwise, Unity clockwise) and the depth tie named. The Pineda
+           block is unchanged: tools/test-demos.mjs requires it to equal lib/demos/raster-walk.js line for line.
 
   reveal.js: FLAT; notes follow "Note:"; plain unicode math, no KaTeX; never two
   "_" on one markdown line outside a code fence (edge functions are written E12,
@@ -56,10 +60,16 @@ The answer to both is the same three numbers per pixel, the **edge functions**. 
 
 For a directed edge from **a** to **b** and a point **p** on the image plane:
 
+<div class="def"><span class="tag">Definition (edge function)</span>
+
 ```text
    E_ab(p) = (bx − ax)(py − ay) − (by − ay)(px − ax)
            = z component of (b − a) × (p − a)
 ```
+
+- a, b: the edge's start and end; p: the point tested; ax, ay: the coordinates of a (and so on)
+
+</div>
 
 - **positive** when p is to the **left** of the edge, zero **on** it, negative to the right
 - it is twice the signed area of the triangle (a, b, p): the vectors topic's which-side test, in 2D
@@ -82,6 +92,7 @@ The twice-area that setup computes anyway carries a **sign**:
 - a closed mesh shows the camera **about half** of its triangles' backs; culling drops them **before any pixel work**
 - the test costs nothing: the sign is already in the setup
 - a mesh with its index order reversed renders **inside out**: the front faces are culled and the back faces drawn
+- which order is front is a convention: **counter-clockwise** in OpenGL and WebGL (the slides and demos), **clockwise** in Unity
 
 
 ---
@@ -176,7 +187,7 @@ A pixel center **exactly on** a shared edge (E = 0) happens constantly: a diagon
    top-left rule:  T1 10 + T2  6 = 16, none twice, no gap
 ```
 
-A tie is drawn only if the edge is a **top** or **left** edge of its triangle. A transparent mesh at α = 0.5 drawn twice on the seam composites to **0.75**: a visible line.
+A tie is drawn only if the edge is a **top** or **left** edge of its triangle. A transparent mesh at opacity α (alpha) = 0.5 drawn twice on the seam composites to **0.75**: a visible line.
 
 
 ---
@@ -185,9 +196,18 @@ A tie is drawn only if the edge is a **top** or **left** edge of its triangle. A
 
 Divide the three edge functions by the twice-area and they are the pixel's **barycentric coordinates**, the weights that write p as a blend of the corners:
 
+<div class="def"><span class="tag">Definition (barycentric weights)</span>
+
 ```text
    w0 = E12(p) / E01(v2)    w1 = E20(p) / E01(v2)    w2 = E01(p) / E01(v2)      w0 + w1 + w2 = 1
+   attribute at p = w0 · a0 + w1 · a1 + w2 · a2
+```
 
+- E12(p), E20(p), E01(p): the pixel's three edge functions; E01(v2): the triangle's twice-area; a0, a1, a2: an attribute at the corners
+
+</div>
+
+```text
    pixel (5, 6):  w = (0.1264, 0.1072, 0.1804) / 0.414 = (0.305, 0.259, 0.436)
 
    color = 0.305 · red (0.92, 0.25, 0.20) + 0.259 · green (0.20, 0.75, 0.35) + 0.436 · blue (0.20, 0.45, 0.95)
@@ -210,7 +230,7 @@ Pixel (5, 6) again, weights w = (0.305, 0.259, 0.436). Give the corners a depth 
    a normal:                       blend the three, then renormalize (a blend of unit vectors is shorter)
 ```
 
-- **depth** interpolated this way is exact: z/w is linear on the screen
+- **depth** interpolated this way is exact: z/w is linear on the screen (w: the clip-space w, the depth in front of the eye)
 - **UV** interpolated this way is **not**: it needs the ÷w correction (a few slides on)
 - a vertex shader writes values at **three** corners; the rasterizer makes every value in between
 
@@ -224,10 +244,14 @@ Pixel (5, 6) again, weights w = (0.305, 0.259, 0.436). Give the corners a depth 
 
 Join p to the three corners: three small triangles. Each weight is the area of the triangle **opposite** its vertex over the whole:
 
+<div class="def"><span class="tag">Definition (barycentric weight as an area ratio)</span>
+
 ```text
    w0 = area(p, v1, v2) / area(v0, v1, v2)       p at v0: the opposite triangle is the whole, w0 = 1
                                                    p on edge v1 v2: it is flat, w0 = 0
 ```
+
+</div>
 
 
 ---
@@ -288,7 +312,8 @@ A vertex behind the eye has **w < 0**; the divide flips it to the wrong side of 
    output: v0, v1, c12, c20  → a quadrilateral, fanned into (0,1,2) and (0,2,3)
 ```
 
-Unclipped, v2 divides by w = 0.4 to NDC (1.02, −3.02, −4.43): off the cube and upside down.
+- x, y, z, w: clip coordinates, after the projection P and before ÷w; t: how far along an edge the plane is crossed; c12, c20: the crossing points
+- unclipped, v2 divides by w = 0.4 to NDC, normalized device coordinates, (1.02, −3.02, −4.43): off the cube and upside down
 
 
 ---
@@ -297,18 +322,20 @@ Unclipped, v2 divides by w = 0.4 to NDC (1.02, −3.02, −4.43): off the cube a
 
 ```js
 // Sutherland–Hodgman against the near plane: inside when z + w ≥ 0 (clip space)
-function clipNear(poly) {                      // poly: vertices [x, y, z, w], in order
-  const out = [];
-  for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length];
-    const da = a[2] + a[3], db = b[2] + b[3];
-    if (da >= 0) out.push(a);                  // keep an inside vertex
-    if ((da >= 0) !== (db >= 0)) {             // the edge crosses: emit the crossing
-      const t = da / (da - db);                // edge 1→2: 3.2 / (3.2 + 1.371) = 0.700
-      out.push(a.map((ak, k) => ak + t * (b[k] - ak)));
+function clipNear(poly) {             // poly: vertices [x, y, z, w], in order
+  const out = [];                     // the clipped polygon, built in order
+  for (let i = 0; i < poly.length; i++) {  // each edge a → b
+    const a = poly[i], b = poly[(i + 1) % poly.length];  // % wraps to the first
+    const da = a[2] + a[3], db = b[2] + b[3];  // z + w at each end: ≥ 0 is inside
+    if (da >= 0) out.push(a);         // keep an inside vertex
+    if ((da >= 0) !== (db >= 0)) {    // the edge crosses: emit the crossing
+      const t = da / (da - db);       // edge 1→2: 3.2 / (3.2 + 1.371) = 0.700
+      const c = [];                   // the crossing point
+      for (let k = 0; k < 4; k++) c.push(a[k] + t * (b[k] - a[k]));  // x, y, z, w
+      out.push(c);                    // emit it after a
     }
   }
-  return out;                                  // a triangle comes back with 0, 3 or 4 vertices
+  return out;                         // a triangle comes back with 0, 3 or 4 vertices
 }
 ```
 
@@ -321,7 +348,7 @@ Every attribute (color, UV, normal) is interpolated with the **same t**.
 
 <img src="../../textbook/figures/ras-zbuffer.svg" class="media-shot" style="max-height: 230px;" alt="two overlapping rectangles of pixels, A at constant depth 0.3 and B with depth rising left to right, with the resulting color and depth buffers">
 
-Beside the color, keep per pixel the **depth of the nearest thing drawn so far**. Clear to 1 (far). A fragment writes only if it is **nearer**.
+Beside the color, keep per pixel the **depth of the nearest thing drawn so far**. Clear to 1 (far). A fragment writes only if it is **strictly nearer**: a tie keeps what was drawn first.
 
 ```text
    A: x 1..3, y 1..4, depth 0.3, drawn first      B: x 2..5, y 2..5, depth 0.2 + 0.1 (x − 2), drawn second
@@ -367,6 +394,8 @@ For a decade renderers sorted polygons (the painter's algorithm) or walked scanl
 
 ## Early z: do not shade what will be hidden
 
+<div class="problem-card"><b>The two rectangles</b><p>A: x 1..3, y 1..4, depth 0.3</p><p>B: x 2..5, y 2..5, depth 0.2 + 0.1 (x − 2)</p></div>
+
 The depth test is drawn after the fragment shader, but a fragment that fails it was shaded for nothing. Hardware tests **first** whenever the shader does not write depth or discard.
 
 ```text
@@ -386,9 +415,19 @@ Engines sort opaque draws **front to back**, or draw a cheap depth-only pass fir
 
 ## Perspective-correct interpolation
 
-<img src="../../textbook/figures/ras-perspective-correct.svg" class="media-shot" style="max-height: 200px;" alt="an edge receding from depth 1 to depth 5 with u from 0 to 1; the screen midpoint lies only a sixth of the way along the edge">
+<img src="../../textbook/figures/ras-perspective-correct.svg" class="media-shot" style="max-height: 150px;" alt="an edge receding from depth 1 to depth 5 with u from 0 to 1; the screen midpoint lies only a sixth of the way along the edge">
 
-Screen-space weights are linear **on the screen**; attributes are linear **in the world**. Interpolate `a/w` and `1/w`, then divide.
+Screen-space weights are linear **on the screen**; attributes are linear **in the world**.
+
+<div class="thm"><span class="tag">Theorem (perspective-correct interpolation)</span>
+
+```text
+   a/w and 1/w are linear on the screen:  interpolate both, then  a = (a/w) / (1/w)
+```
+
+- a: any attribute (here u); w: the clip-space w, the depth in front of the eye
+
+</div>
 
 ```text
    A: x = −1, z = −1, u = 0      B: x = 1, z = −5, u = 1      screen x: −1 → 0.2
@@ -398,7 +437,7 @@ Screen-space weights are linear **on the screen**; attributes are linear **in th
       u/w  = ½·(0/1) + ½·(1/5) = 0.1      u = 0.1 / 0.6 = 0.167
 ```
 
-The screen's midpoint is a **sixth** of the way along the edge. Without the division, a receding texture slides toward the near end.
+The screen's midpoint is a **sixth** of the way along the edge; without the division, a receding texture slides.
 
 
 ---
@@ -407,9 +446,17 @@ The screen's midpoint is a **sixth** of the way along the edge. Without the divi
 
 A fragment that passes the depth test can be **combined** with what is there instead of replacing it:
 
-```text
-   C = α · Csrc + (1 − α) · Cdst                       (Porter and Duff, 1984)
+<div class="def"><span class="tag">Definition (the over operator, Porter and Duff 1984)</span>
 
+```text
+   C = α · Csrc + (1 − α) · Cdst
+```
+
+- α (alpha): the new fragment's opacity; Csrc: its color; Cdst: the color already there
+
+</div>
+
+```text
    red at α 0.5 over blue           → (0.5, 0, 0.5)
    green at α 0.5 over that         → (0.25, 0.5, 0.25)
    the two swapped                  → (0.5, 0.25, 0.25)      not commutative: sort back to front
@@ -453,11 +500,17 @@ Sorting per object fails when transparent objects **interpenetrate** or overlap 
 
 A line from (0, 0) to (7, 3): one pixel per column, and the row steps up when the line has risen past the midpoint. Bresenham (1965) did it with **integers only**:
 
+<div class="def"><span class="tag">Definition (Bresenham's error update)</span>
+
 ```text
-   dx = 7, dy = 3        err starts at 2·dy − dx = −1
-   each column:          err ≤ 0 → same row,   err += 2·dy = +6
-                         err > 0 → next row,   err += 2·(dy − dx) = −8
+   err starts at 2·dy − dx                          here −1
+   each column:   err ≤ 0 → same row,   err += 2·dy            +6
+                  err > 0 → next row,   err += 2·(dy − dx)     −8
 ```
+
+- dx, dy: the run and the rise (7 and 3); err: twice the line's height above the midpoint, times dx
+
+</div>
 
 
 ---
@@ -465,10 +518,12 @@ A line from (0, 0) to (7, 3): one pixel per column, and the row steps up when th
 
 ## Bresenham, column by column
 
+<div class="problem-card"><b>The line</b><p>(0, 0) to (7, 3); err starts at −1</p><p>err ≤ 0: same row, err += 6</p><p>err > 0: next row, err −= 8</p></div>
+
 | x | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 | - | - | - | - | - | - | - | - | - |
 | y | 0 | 0 | 1 | 1 | 2 | 2 | 3 | 3 |
-| err at x | −1 | 5 | −3 | 3 | −5 | 1 | −7 | −1 |
+| err at x: decides the row of x + 1 | −1 | 5 | −3 | 3 | −5 | 1 | −7 | −1 |
 
 Eight pixels, no multiplication, no division, no floating point. The line is **aliased** by construction: each column is all or nothing, which the antialiasing topic fixes with Wu's method.
 
@@ -479,7 +534,7 @@ Eight pixels, no multiplication, no division, no floating point. The line is **a
 
 | stage | does | where it was taught |
 | ----- | ---- | ------------------- |
-| vertex shader | M, V, P per vertex; outputs clip coordinates | affine, scene graphs, viewing |
+| vertex shader | the model, view and projection matrices M, V, P per vertex; outputs clip coordinates | affine, scene graphs, viewing |
 | clip, divide, viewport | near-plane clip, ÷w, to pixels; cull by the twice-area sign | viewing, here |
 | rasterize | setup, edge functions, tie rule, barycentric, ÷w interpolation | here |
 | fragment shader | per covered sample: texture lookups, lighting | texture mapping, illumination |
@@ -534,7 +589,7 @@ Eight nanoseconds is a few dozen instructions on one core. The GPU meets the bud
 
 <img src="../../textbook/figures/ras-frame-loop.svg" class="media-shot" style="max-height: 200px;" alt="a timeline of display refreshes every 16.67 ms, with frames rendered into a back buffer and swapped at refresh boundaries">
 
-The GPU draws into a **back buffer** while the display scans out the **front** one; at a refresh they **swap**. With vsync, a swap waits for the next refresh:
+The GPU draws into a **back buffer** while the display scans out the **front** one; at a refresh they **swap**. With vsync (vertical synchronization), a swap waits for the next refresh:
 
 ```text
    frame takes 16 ms   → shown at the next refresh: 60 fps
@@ -549,18 +604,21 @@ The GPU draws into a **back buffer** while the display scans out the **front** o
 ## Varyings in GLSL: how each attribute interpolates
 
 ```glsl
-// vertex shader
+// vertex shader; attributes uv, materialId, fade, position; uniforms M, V, P
 out vec2 vUV;                        // smooth (the default): perspective-correct
 flat out int vMaterial;              // flat: one vertex's value for the whole triangle
 noperspective out float vFade;       // linear on the screen, no ÷w
-
-void main() {
-  vUV = uv;  vMaterial = materialId;  vFade = fade;
+void main() {                        // runs once per vertex
+  vUV = uv;                          // pass the vertex's UV on
+  vMaterial = materialId;            // its material number, an integer
+  vFade = fade;                      // its fade value
   gl_Position = P * V * M * vec4(position, 1.0);   // clip coordinates
 }
 
 // fragment shader: the same names, already interpolated at this pixel
-in vec2 vUV;  flat in int vMaterial;  noperspective in float vFade;
+in vec2 vUV;                         // blended with the ÷w correction
+flat in int vMaterial;               // the provoking (by default, last) vertex's value
+noperspective in float vFade;        // blended linearly on the screen
 ```
 
 The rasterizer's three weights, the ÷w correction and the tie rule all happen between these two programs, in hardware.

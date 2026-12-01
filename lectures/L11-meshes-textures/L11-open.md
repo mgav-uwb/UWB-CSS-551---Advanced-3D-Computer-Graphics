@@ -10,11 +10,15 @@
 
   Minute plan (120 min, Thu 5:45-7:45 PM in person):
     0:00  opening                                     2 min
-    0:02  meshes (topic)                             50 min
-    0:52  texture coordinates (topic)                43 min
-    1:35  wrap                                        3 min
-    1:38  questions (HW4, the topics); supplements   22 min
+    0:02  meshes (topic, 42 slides)                  52 min
+    0:54  texture coordinates (topic)                44 min
+    1:38  wrap                                        3 min
+    1:41  questions (HW4, the topics); supplements   19 min
     2:00  end
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): code commented
+  line by line, formula cards, symbols defined; "Building the links" split into the corners and the twins (+1 slide,
+  +2 min); the cards and definitions add about a minute to texture coordinates. Cut first if short: the twins slide
+  (its bullets say it), then "The other diagonal".
   Demos: mesh-view (wire,spin), mesh-grid (n,lift), simplify-compare (tris,wire), uv-placement (offU,tile),
   fur (lightAz); lod (level,dist) in the supplement. Numbers: numbers-surfaces.json mesh.* and tex.*,
   textbook/meshes.html Sections 2, 5, 12 and textbook/texture-mapping.html Section 2, recomputed by node.
@@ -49,3 +53,4 @@
 - **Fur and hair**: texels, shells and fins, tangent lighting, strands
 
 Reading: [Polygonal Meshes](../../textbook/meshes.html), [Texture Mapping](../../textbook/texture-mapping.html), Sections 1 to 4, and [Animation](../../textbook/animation.html), Section 14 (hair and fur).
+

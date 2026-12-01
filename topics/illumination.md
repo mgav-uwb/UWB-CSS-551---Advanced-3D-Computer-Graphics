@@ -47,6 +47,10 @@
   from the light lab's own HDR scene); where the curve runs and how Unity and three.js turn it on; the light lab's
   Tone view live. The light lab's image cells now keep their size inside a demo-full slide.
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): formula cards
+  (ambient, Lambert's cosine law, the diffuse term, the specular term, Blinn's half vector, the Phong model,
+  attenuation, many lights, Reinhard's curve, the sRGB curve), each with its symbols; the spot-cone shader commented
+  line by line; theta, alpha and capital sigma named; empty table headers named; which model the demo draws stated.
   reveal.js: FLAT (every slide a top-level "---" section). Notes follow "Note:".
   Display math is a raw <div class="tex"> block typeset by MathJax (lib/deck-math.js; TeX inside, the
   ASCII form as aria-label, no blank line inside); inline math is a code span written `$...$`. Never
@@ -170,11 +174,15 @@ Ambient is flat, diffuse follows the cosine, specular is a small bright spot; th
 
 Where no light reaches directly, real surfaces are still not **pure black**: light bounced off everything else fills them. The local model cannot follow those bounces, so it adds a **constant**:
 
+<div class="def"><span class="tag">Definition (ambient term)</span>
 <div class="tex" role="img" aria-label="ambient = k_a · k_d     (no L, no N, no V)">
 \[ \text{ambient} = k_a \cdot k_d \qquad \text{(no } L\text{, no } N\text{, no } V\text{)} \]
 </div>
 
-- `$k_d$` is the surface's color; `$k_a$` says how much fill light the scene has
+- `$k_d$`: the surface's color; `$k_a$`: how much fill light the scene has
+
+</div>
+
 - **no direction**: move the light, turn the surface, move the eye, and ambient does not change
 - a stand-in for bounced light: too high and everything flattens; too low and shadows go inky
 
@@ -210,13 +218,21 @@ The **same** beam at 60° covers **twice** the patch, so each bit of surface cat
 
 ## That cosine is N·L
 
-The fraction of the beam a patch catches is the **cosine** of the angle θ between the surface normal **N** and the light direction **L**. For **unit** vectors, that cosine is just their **dot product** (the vectors topic):
+The fraction of the beam a patch catches is the **cosine** of the angle between the surface normal and the light direction. For **unit** vectors, that cosine is just their **dot product** (the vectors topic):
 
-<div class="tex" role="img" aria-label="diffuse = cos θ = N · L   (N, L unit vectors)
-N ∥ L (facing the light):  cos 0° = 1    full brightness
+<div class="def"><span class="tag">Definition (Lambert's cosine law)</span>
+<div class="tex" role="img" aria-label="diffuse = cos θ = N · L   (N, L unit vectors)">
+\[ \text{diffuse} = \cos\theta = N \cdot L \]
+</div>
+
+- N: the unit surface normal; L: the unit direction toward the light; θ (theta): the angle between them
+
+</div>
+
+<div class="tex" style="font-size:0.72em" role="img" aria-label="N ∥ L (facing the light):  cos 0° = 1    full brightness
 θ = 60°:                   cos 60° = 0.5 half
 N ⊥ L (edge-on):           cos 90° = 0   no light caught">
-\[ \begin{gathered} \text{diffuse} = \cos\theta = N \cdot L \qquad (N,\ L \text{ unit vectors}) \\[6pt] \begin{array}{lll} N \parallel L \text{ (facing the light)} & \cos 0^\circ = 1 & \text{full brightness} \\ \theta = 60^\circ & \cos 60^\circ = 0.5 & \text{half} \\ N \perp L \text{ (edge-on)} & \cos 90^\circ = 0 & \text{no light caught} \end{array} \end{gathered} \]
+\[ \begin{array}{lll} N \parallel L \text{ (facing the light)} & \cos 0^\circ = 1 & \text{full brightness} \\ \theta = 60^\circ & \cos 60^\circ = 0.5 & \text{half} \\ N \perp L \text{ (edge-on)} & \cos 90^\circ = 0 & \text{no light caught} \end{array} \]
 </div>
 
 No new machinery: the diffuse term is one dot product, `N · L`.
@@ -228,6 +244,7 @@ No new machinery: the diffuse term is one dot product, `N · L`.
 
 Past 90°, the surface faces **away** from the light and `N · L` goes **negative**: but there is no such thing as **negative** light. A back-facing patch simply gets **none**, so we **clamp** at zero:
 
+<div class="def"><span class="tag">Definition (diffuse term)</span>
 <div class="tex" role="img" aria-label="diffuse = k_d · lightColor · max(0, N · L)">
 \[ \text{diffuse} = k_d \cdot \text{lightColor} \cdot \max(0,\ N \cdot L) \]
 </div>
@@ -235,6 +252,8 @@ Past 90°, the surface faces **away** from the light and `N · L` goes **negativ
 - `max(0, · )`: negative cosines (surface turned away) become **0**, not a dark glow
 - `$k_d$`: the surface's **diffuse color / reflectance** (how much of each channel it reflects)
 - `lightColor`: the light's color and intensity
+
+</div>
 
 The whole diffuse term: clamp the cosine, scale by the surface color and the light.
 
@@ -287,13 +306,18 @@ R = (N·L) N − [ L − (N·L) N ]     keep along-N, FLIP in-surface
 
 A raw cosine `R·V` gives a highlight **too broad** for a shiny surface. Raise it to a **shininess exponent** s and the falloff sharpens:
 
+<div class="def"><span class="tag">Definition (Phong's specular term)</span>
 <div class="tex" role="img" aria-label="specular = k_s · max(0, R·V)^s">
 \[ \text{specular} = k_s \cdot \max(0,\ R \cdot V)^{s} \]
 </div>
 
+- R: the mirror direction; V: toward the eye; s: the shininess exponent; `$k_s$`: the highlight's color
+
+</div>
+
 <img src="../../textbook/figures/ill-shininess.svg" class="media-shot" style="max-height: 215px;" alt="Four curves of cosine to the power s against the angle between R and V from 0 to 60 degrees, for s = 1, 8, 30 and 128, each tighter than the last; at 28.5 degrees the s = 30 curve reads 0.021.">
 
-Bigger s, **tighter** highlight: 28.5° off the mirror direction, s = 1 still gives 0.88, s = 30 gives 0.02. `$k_s$` is the highlight's color, usually white: plastic.
+Bigger s, **tighter** highlight: 28.5° off the mirror direction, s = 1 still gives 0.88, s = 30 gives 0.02. `$k_s$` is usually white: plastic.
 
 
 ---
@@ -314,8 +338,11 @@ Bigger s, **tighter** highlight: 28.5° off the mirror direction, s = 1 still gi
 
 Most engines use **Blinn's** variant (1977): take the direction **halfway** between the light and the eye, and ask how close the **normal** is to it:
 
+<div class="def"><span class="tag">Definition (Blinn's half vector)</span>
 <div class="tex" role="img" aria-label="H = (L + V) / |L + V|   with L and V unit vectors;   specular = k_s · max(0, N · H)^s">
 \[ H = \frac{L + V}{\lVert L + V \rVert} \quad (L,\ V \text{ unit}) \qquad\qquad \text{specular} = k_s \max(0,\ N \cdot H)^s \]
+</div>
+
 </div>
 
 <img src="../../textbook/figures/illd-half-vector.svg" class="media-shot" style="max-height: 230px;" alt="Two side views of a surface with normal N. Left: L 40 degrees to the left of N, V 15 degrees to the right, R the mirror of L; R and V are 25 degrees apart and H, halfway between L and V, is 12.5 degrees from N. Right: the same L at length 3 and V at length 1: H = normalize(L + V) leans toward the light, 27.1 degrees from N instead of 12.5.">
@@ -328,15 +355,15 @@ Most engines use **Blinn's** variant (1977): take the direction **halfway** betw
 
 ## Phong or Blinn-Phong
 
-| | Phong | Blinn-Phong |
-| - | ----- | ----------- |
+| aspect | Phong | Blinn-Phong |
+| ------ | ----- | ----------- |
 | the specular term | `max(0, R·V)^s` | `max(0, N·H)^s` |
 | work per light and point | `R = 2(N·L)N − L` | `H`: add, normalize; one `H` for the whole surface if the light is directional and the viewer far |
 | the same highlight | exponent s | exponent about 4s |
 | eye more than 90° from R | cut to 0: with a low exponent the highlight's edge shows | `N·H` stays positive while L and V are above the surface: a smooth fade |
 | grazing light and view | the highlight stays round | the highlight stretches along the surface, as on a wet road; closer to measured materials |
 
-Blinn-Phong is the real-time default; its H returns in physically based shading as the microfacet normal.
+Blinn-Phong is the real-time default, and the demo's picture; its H returns in physically based shading.
 
 
 ---
@@ -345,6 +372,7 @@ Blinn-Phong is the real-time default; its H returns in physically based shading 
 
 Add the three terms, **per color channel**, and per light:
 
+<div class="def"><span class="tag">Definition (the Phong model)</span>
 <div class="tex" role="img" aria-label="color = k_a·k_d + k_d·max(0, N·L) + k_s·max(0, R·V)^s     (each light's color multiplies its two terms)">
 \[ \text{color} = k_a\, k_d \;+\; k_d \max(0,\ N\cdot L) \;+\; k_s \max(0,\ R\cdot V)^s \]
 </div>
@@ -352,6 +380,8 @@ Add the three terms, **per color channel**, and per light:
 - `$k_d$` colors the ambient and the diffuse terms: the body color
 - `$k_s$` colors the highlight: **white** for plastic (the light reflects off a clear coat), the **metal's own color** for gold or copper
 - the light's color multiplies its diffuse and specular terms
+
+</div>
 
 
 ---
@@ -397,32 +427,38 @@ Below: attenuation against distance, inverse square against a gentler polynomial
 
 A point or spot light gets **dimmer** with distance. Light spreads over a sphere whose area grows as `$d^2$`, so ideal falloff is **inverse-square**; in practice a tunable polynomial is common:
 
+<div class="def"><span class="tag">Definition (distance attenuation)</span>
 <div class="tex" role="img" aria-label="physical:   attenuation = 1 / d²                     (inverse-square)
 practical:  attenuation = 1 / (kc + kl·d + kq·d²)    (constant, linear, quadratic)">
 \[ \text{physical: } \frac{1}{d^2} \qquad\qquad \text{practical: } \frac{1}{k_c + k_l\, d + k_q\, d^2} \]
 </div>
 
+- d: the distance to the light; `$k_c$`, `$k_l$`, `$k_q$`: constant, linear and quadratic weights
+
+</div>
+
 - double the distance, **a quarter** of the light; `$k_c$` avoids a divide-by-zero at `$d = 0$`; a cutoff radius makes distant lights free
-- the light a surface receives from a point light: `$E = I \cos\theta / d^2$`, the cosine from Lambert and the square from distance
+- the light a surface receives from a point light: `$E = I \cos\theta / d^2$` (E: irradiance; I: the light's intensity), the cosine from Lambert and the square from distance
 
 
 ---
 
 ## The spot cone, in real code
 
-A spotlight is a point light **masked by a cone**: the angle **α** to the spot's aim, faded between an inner and an outer cone. In a Unity shader:
+A spotlight is a point light **masked by a cone**: the angle **α** (alpha) to the spot's aim, faded between an inner and an outer cone. In a Unity shader:
 
-```csharp [1-15]
-float ComputeDiffuse(v2f i) {
+```csharp [1-16]
+float ComputeDiffuse(v2f i) {                       // one spotlight's diffuse at fragment i
     float3 l = normalize(SlightPos - i.vertexWC);  // direction to the spotlight
-    float strength = 0;
+    float strength = 0;                             // the cone's mask: 0 outside
     float alpha = acos(dot(l, LightDirection));    // angle α to the spot's aim
     float ndotl = clamp(dot(i.normal, l), 0, 1);   // the diffuse cosine
     if (alpha < _MaxTheta) {                        // inside the outer cone
         if (alpha > _MinTheta) {                    // soft edge: fade
             float n = _MinTheta - alpha;            // how far past the inner cone
             float range = _MaxTheta - _MinTheta;    // width of the soft edge
-            strength = smoothstep(1, 0, (n * n) / (range * range));
+            float f = (n * n) / (range * range);   // squared fraction of the way through
+            strength = smoothstep(1, 0, f);         // 1 at the inner cone, 0 at the outer
         }
         else strength = 1;                          // inner cone: full
     }
@@ -430,7 +466,7 @@ float ComputeDiffuse(v2f i) {
 }
 ```
 
-The cone is a **second** angular test layered on `N·L`: `acos` for the angle, `smoothstep` for the soft edge, on the **squared** fraction of the way through it.
+The cone is a **second** angular test on top of `N·L`: `acos` for the angle, `smoothstep` for the soft edge.
 
 
 ---
@@ -439,8 +475,13 @@ The cone is a **second** angular test layered on `N·L`: `acos` for the angle, `
 
 One surface, several lights? The reflection model is **linear** in the lights, so the answer is the simplest possible: **sum** each light's contribution:
 
+<div class="def"><span class="tag">Definition (several lights)</span>
 <div class="tex" role="img" aria-label="color = ambient + Σ over lights [ diffuse_i + specular_i ]">
 \[ \text{color} = \text{ambient} + \sum_{i \,\in\, \text{lights}} \big(\text{diffuse}_i + \text{specular}_i\big) \]
+</div>
+
+- Σ (capital sigma): the sum over the lights i
+
 </div>
 
 - each light `i` contributes its **own** diffuse (its `N·L`) and specular (its `R·V`), with its own color and attenuation
@@ -492,26 +533,32 @@ A camera's aperture and shutter set how much light reaches the sensor. A rendere
 
 Film does not cut off at white: its response **bends** toward it. The simplest such curve, Reinhard's, runs after the exposure:
 
+<div class="def"><span class="tag">Definition (Reinhard's curve)</span>
 <div class="tex" role="img" aria-label="display = x / (1 + x),   where x = k × light">
 \[ \text{display} = \frac{x}{1 + x}, \qquad x = k \cdot \text{light} \]
 </div>
 
-<img src="../../textbook/figures/illd-tonemap-curves.svg" class="media-shot" style="max-height: 190px;" alt="Display value against x = k × light from 0 to 8: clipping rises along the diagonal and goes flat at 1; Reinhard rises with slope 1 and bends toward 1 without reaching it, with cloud 4 at 0.80 and sky 6 at 0.86 marked; the ACES film curve rises faster through the midtones and reaches 1 near x = 7.">
+- k: the exposure; light: the lighting sum, unbounded; display: the value sent to the screen
+
+</div>
+
+<img src="../../textbook/figures/illd-tonemap-curves.svg" class="media-shot" style="max-height: 140px;" alt="Display value against x = k × light from 0 to 8: clipping rises along the diagonal and goes flat at 1; Reinhard rises with slope 1 and bends toward 1 without reaching it, with cloud 4 at 0.80 and sky 6 at 0.86 marked; the ACES film curve rises faster through the midtones and reaches 1 near x = 7.">
 
 - small `$x$`: nearly `$x$`, so the darks are almost unchanged
 - large `$x$`: near 1, never 1, so bright values stay **distinct** and in order
-- engines use film-like S curves (ACES is the common one): deeper blacks, more midtone contrast, a similar shoulder
+- engines use film-like S curves, such as ACES
 
 
 ---
 
 ## The curve alone: one exposure, two ways
 
-<img src="../../textbook/figures/illd-tonemap-curve.svg" class="media-shot" style="max-height: 280px;" alt="The same scene at exposure 0.5, twice. Left, clipped at 1: the sky, the clouds and the sun are one white, and the sphere's highlight a flat white patch. Right, Reinhard: a pale sky with gray clouds, a bright sun disk, a sphere whose highlight fades smoothly; labels sky 0.75, cloud 0.67, sun 0.95.">
+<img src="../../textbook/figures/illd-tonemap-curve.svg" class="media-shot" style="max-height: 225px;" alt="The same scene at exposure 0.5, twice. Left, clipped at 1: the sky, the clouds and the sun are one white, and the sphere's highlight a flat white patch. Right, Reinhard: a pale sky with gray clouds, a bright sun disk, a sphere whose highlight fades smoothly; labels sky 0.75, cloud 0.67, sun 0.95.">
 
 - clipped: the sky, the clouds and the sun are one white; the sphere's highlight is a flat patch
 - Reinhard: three grays in order, a visible sun, a highlight that fades; the ground barely changes
 - the price: bright values sit **closer together**, so the sky loses contrast and color
+- the curve here runs per channel; some engines apply it to the luminance and keep the hue
 
 
 ---
@@ -566,8 +613,11 @@ So a stored **code** is an encoded value, spent where the eye can see the differ
 
 <img src="../../textbook/figures/col-transfer.svg" class="media-shot" style="max-height: 200px;" alt="Linear light against encoded value: the sRGB decode curve rises slowly then steeply, nearly on top of a dashed gamma 2.2 curve, with code 128 marked at linear 0.216 and linear 0.5 marked at code 188.">
 
+<div class="def"><span class="tag">Definition (the sRGB curve, approximately)</span>
 <div class="tex" role="img" aria-label="light ≈ code^2.2 (decode),   code ≈ light^(1/2.2) (encode),   both in [0, 1]; the exact curve has a short straight piece near black">
 \[ \text{light} \approx \text{code}^{2.2} \ \ \text{(decode)} \qquad \text{code} \approx \text{light}^{1/2.2} \ \ \text{(encode)} \qquad \text{both in } [0, 1] \]
+</div>
+
 </div>
 
 - the **middle** code, 128, is only **22 %** of full light; **half** the light is code **188**
@@ -613,8 +663,8 @@ Luminance is computed on light (Rec. 709): `$Y = 0.2126\,R + 0.7152\,G + 0.0722\
 
 An albedo texel of code 200, lit at N·L = 0.5:
 
-| | the arithmetic | light | stored code |
-| - | -------------- | ----- | ----------- |
+| case | the arithmetic | light | stored code |
+| ---- | -------------- | ----- | ----------- |
 | correct | decode 200 → 0.578, × 0.5 | 0.289 | 146 |
 | wrong | 200 × 0.5 | 0.127 | 100 |
 

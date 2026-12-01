@@ -42,6 +42,10 @@
   SIMPLIFIED 2026-10-20 (Marcel: for most of the room this is the first linear algebra): cut the law-of-cosines,
   perp-dot and Lagrange slides, the engines' mesh storage, the cross-product line distance and the vec-geometry
   demo; the plane moved after the cross product, which it uses. 25 slides, ~34 min.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): every line of slide
+  code commented (the closest-point functions in one-line braces to stay within 16 lines; p minus a named in the
+  three.js track); v-hat, alpha and beta defined where used; the cross product's handedness in Unity named.
+  Formula cards (section 3b.7): the parametric line, the dot product, the projection, the cross product.
   reveal.js: FLAT (every slide a top-level "---" section, never "--"). Notes
   follow "Note:". Math is plain unicode text or fenced ```text blocks (no
   KaTeX plugin). Never two "_" on one markdown line outside a code fence;
@@ -61,6 +65,8 @@
 <img src="../../textbook/figures/vecr-points.svg" alt="Points Pi at (1, 1) and Pj at (4, 3) with dashed position arrows from the origin and a red displacement arrow from Pi to Pj labeled Pj minus Pi equals (3, 2)" style="height:300px">
 
 ```csharp
+// Pi, Pj: GameObjects; transform.localPosition: a position in the parent's frame;
+// the vector from Pi to Pj is tip minus tail
 Vector3 vectorVe = Pj.transform.localPosition - Pi.transform.localPosition;
 ```
 
@@ -72,7 +78,7 @@ Vector3 vectorVe = Pj.transform.localPosition - Pi.transform.localPosition;
 
 ## Writing a vector: a column of numbers
 
-<img src="../../topics/media/css451/sung-ch08-s23.webp" alt="Sung's slide: a vertex position Va = (xa, ya, za), written as a column vector and as its transpose, a row vector" style="height:300px">
+<img src="../../topics/media/css451/sung-ch08-s23.webp" alt="a vertex position Va = (xa, ya, za), written as a column vector and as its transpose, a row vector" style="height:300px">
 <span class="credit">K. Sung, CSS 451 slides, ch. 8 (Sung, Shirley, Baer, Essentials of Interactive Computer Graphics)</span>
 
 - the **components** are the amounts along x, y and z: (2, 1, 0) is 2 along x, 1 along y, 0 along z
@@ -105,7 +111,7 @@ v̂  = v / |v|                        (3, 4, 0) / 5 = (0.6, 0.8, 0), length 1">
 \]
 </div>
 
-A **unit vector** has length 1: a direction only. **(0, 0, 0) has no direction**: test the length before dividing.
+A **unit vector** `v̂` (v-hat) has length 1: a direction only. **(0, 0, 0) has no direction**: test the length before dividing.
 
 
 ---
@@ -172,14 +178,19 @@ From **A** to **R** at **10 units/s**, one frame every **0.016 s**:
 
 ## A line is a point and a direction
 
-<img src="../../textbook/figures/vec-param-line.svg" alt="a line P(t) = P0 + t d with ticks at t = -1, 0, 0.5, 1, 2; the segment from 0 to 1 and the ray t at least 0 highlighted" style="height:200px">
+<img src="../../textbook/figures/vec-param-line.svg" alt="a line P(t) = P0 + t d with ticks at t = -1, 0, 0.5, 1, 2; the segment from 0 to 1 and the ray t at least 0 highlighted" style="height:150px">
 
 Every point on the line is the base point plus some amount of the direction:
 
+<div class="def"><span class="tag">Definition (parametric line)</span>
 <div class="tex" role="img" aria-label="P(t) = P0 + t d          through two points:  d = P1 − P0">
 \[
 P(t) = P_0 + t\,d \qquad \text{through two points: } d = P_1 - P_0
 \]
+</div>
+
+- `P0`: the base point; `d`: the direction; `t`: a number, how many `d`s along
+
 </div>
 
 - `t = 0` gives `P0`; `t = 1` gives `P0 + d`; negative `t` runs backward
@@ -191,6 +202,7 @@ P(t) = P_0 + t\,d \qquad \text{through two points: } d = P_1 - P_0
 
 ## The dot product: two definitions, one number
 
+<div class="def"><span class="tag">Definition (dot product)</span>
 <div class="tex" style="font-size:0.75em" role="img" aria-label="by components:   a · b = ax bx + ay by + az bz           a number, not a vector
 geometrically:   a · b = |a| |b| cos θ                    θ = the angle between a and b">
 \[
@@ -199,6 +211,7 @@ geometrically:   a · b = |a| |b| cos θ                    θ = the angle betwe
 &\text{geometrically:} && a \cdot b = \lvert a \rvert\, \lvert b \rvert \cos\theta && \theta = \text{the angle between } a \text{ and } b
 \end{aligned}
 \]
+</div>
 </div>
 
 For **a = (2, 1, 0)**, **b = (1, 2, 1)**:
@@ -279,6 +292,8 @@ u \cdot v &= \cos\alpha \cos\beta + \sin\alpha \sin\beta = \cos(\beta - \alpha) 
 \]
 </div>
 
+α (alpha), β (beta): the angles of the unit vectors u and v from the x axis.
+
 
 ---
 
@@ -286,6 +301,7 @@ u \cdot v &= \cos\alpha \cos\beta + \sin\alpha \sin\beta = \cos(\beta - \alpha) 
 
 <img src="../../textbook/figures/vecr-projection.svg" alt="u and v drawn in their own plane with v along the x axis and the angle theta between them; the shadow of u on v, length |u| cos theta = 1.633, is highlighted in green, and a dashed orange line rises from its end to the tip of u. Beside it four steps: the shadow is a right triangle's side of length |u| cos theta; replacing cos theta by the dot product gives (u . v) / |v|; the direction is v / |v|; length times direction is ((u . v) / (v . v)) v" style="height:330px">
 
+<div class="def"><span class="tag">Definition (projection of u onto v)</span>
 <div class="tex" role="img" aria-label="u-along = ( (u · v) / (v · v) ) v        v · v = |v|²: no square root
 if |v| = 1:  u-along = (u · v) v        u-across = u − u-along">
 \[
@@ -294,6 +310,7 @@ u_{\text{along}} &= \left( \frac{u \cdot v}{v \cdot v} \right) v && v \cdot v = 
 \text{if } \lvert v \rvert = 1\text{:}\quad u_{\text{along}} &= (u \cdot v)\, v && u_{\text{across}} = u - u_{\text{along}}
 \end{aligned}
 \]
+</div>
 </div>
 
 
@@ -326,12 +343,14 @@ Check: `u-across · v` must be **0**:
 
 ## The cross product, by components
 
+<div class="def"><span class="tag">Definition (cross product)</span>
 <div class="tex" role="img" aria-label="a × b = ( ay bz − az by ,
           az bx − ax bz ,
           ax by − ay bx )">
 \[
 a \times b = \begin{pmatrix} a_y b_z - a_z b_y \\ a_z b_x - a_x b_z \\ a_x b_y - a_y b_x \end{pmatrix}
 \]
+</div>
 </div>
 
 For **a = (2, 1, 0)**, **b = (1, 2, 1)**:
@@ -361,9 +380,11 @@ Check it is perpendicular to both; each dot must be **0**:
 <img src="../../textbook/figures/vecr-right-hand.svg" alt="a and b spanning a shaded plane, a curl arrow from a toward b, a cross b = (1, -2, 3) on one side of the plane and b cross a = (-1, 2, -3) dashed on the other" style="height:320px">
 
 ```csharp
-Vector3 v1xv2 = Vector3.Cross(v1, v2);
-Vector3 v2xv1 = Vector3.Cross(v2, v1);   // equals -v1xv2
+Vector3 v1xv2 = Vector3.Cross(v1, v2);   // returns v1 × v2, the components formula
+Vector3 v2xv1 = Vector3.Cross(v2, v1);   // equals -v1xv2: the order flips the sign
 ```
+
+- the same numbers in Unity, whose axes are **left-handed**: on its screen the cross follows the **left** hand
 
 
 ---
@@ -518,42 +539,38 @@ closest point     P − s n = (1, 4 − 2.16, 3 − 2.88) = (1, 1.84, 0.12)    c
 
 ```csharp
 // The point of the line through a with direction d nearest to p
-static Vector3 ClosestPointOnLine(Vector3 p, Vector3 a, Vector3 d)
-{
+static Vector3 ClosestPointOnLine(Vector3 p, Vector3 a, Vector3 d) {
     float t = Vector3.Dot(p - a, d) / Vector3.Dot(d, d);   // how many d's along
-    return a + t * d;
+    return a + t * d;                                      // the foot on the line
 }
-
 // The point of the segment from a to b nearest to p
-static Vector3 ClosestPointOnSegment(Vector3 p, Vector3 a, Vector3 b)
-{
-    Vector3 d = b - a;
-    float dd = Vector3.Dot(d, d);
+static Vector3 ClosestPointOnSegment(Vector3 p, Vector3 a, Vector3 b) {
+    Vector3 d = b - a;                                     // the segment's direction
+    float dd = Vector3.Dot(d, d);                          // its squared length
     if (dd == 0f) return a;                                // a == b: one point
     float t = Mathf.Clamp01(Vector3.Dot(p - a, d) / dd);   // stay between the ends
-    return a + t * d;
+    return a + t * d;                                      // the nearest point
 }
-
-float distance = Vector3.Distance(p, ClosestPointOnSegment(p, a, b));
+float distance = Vector3.Distance(p, ClosestPointOnSegment(p, a, b));   // |p − it|
 ```
 
 ```javascript
-// The point of the line through a with direction d nearest to p
+// The point of the line through a with direction d nearest to p (THREE.Vector3s)
 function closestPointOnLine(p, a, d) {
-  const t = new THREE.Vector3().subVectors(p, a).dot(d) / d.dot(d);   // how many d's along
-  return a.clone().addScaledVector(d, t);                             // clone: a stays put
+  const ap = new THREE.Vector3().subVectors(p, a);   // p − a, a new vector
+  const t = ap.dot(d) / d.dot(d);                    // how many d's along
+  return a.clone().addScaledVector(d, t);            // a + t d; clone: a stays put
 }
-
 // The point of the segment from a to b nearest to p
 function closestPointOnSegment(p, a, b) {
-  const d = new THREE.Vector3().subVectors(b, a);
-  const dd = d.dot(d);
-  if (dd === 0) return a.clone();                                     // a == b: one point
-  const t = THREE.MathUtils.clamp(new THREE.Vector3().subVectors(p, a).dot(d) / dd, 0, 1);
-  return a.clone().addScaledVector(d, t);
+  const d = new THREE.Vector3().subVectors(b, a);    // the segment's direction
+  const dd = d.dot(d);                               // its squared length
+  if (dd === 0) return a.clone();                    // a == b: one point
+  const ap = new THREE.Vector3().subVectors(p, a);   // p − a
+  const t = THREE.MathUtils.clamp(ap.dot(d) / dd, 0, 1);   // stay between the ends
+  return a.clone().addScaledVector(d, t);            // the nearest point
 }
-
-const distance = p.distanceTo(closestPointOnSegment(p, a, b));
+const distance = p.distanceTo(closestPointOnSegment(p, a, b));   // |p − it|
 ```
 
 </div>
@@ -575,7 +592,8 @@ const distance = p.distanceTo(closestPointOnSegment(p, a, b));
 | θ | `Vector3.Angle(a, b)` | `a.angleTo(b)` | Unity **degrees**, three.js **radians** |
 
 ```js
-const a = new THREE.Vector3(2, 1, 0), b = new THREE.Vector3(1, 2, 1);
+const a = new THREE.Vector3(2, 1, 0);   // a = (2, 1, 0)
+const b = new THREE.Vector3(1, 2, 1);   // b = (1, 2, 1)
 const n = a.cross(b);   // n IS a, and a is now (1, -2, 3)
 a.dot(b);               // 0, not 4
 ```

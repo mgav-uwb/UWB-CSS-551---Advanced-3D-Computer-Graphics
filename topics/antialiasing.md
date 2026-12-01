@@ -19,6 +19,9 @@
 
   reveal.js: FLAT; notes follow "Note:"; plain unicode math; never two "_" on
   one markdown line outside a code fence. Paths relative to the lecture page.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): symbols defined on
+  every formula slide (fs, k, r, x, rho, lambda, N), acronyms spelled out (RMS, TAA, DLSS, FSR, XeSS), the
+  coverage table's columns named, the coverage convention (inside above the edge) stated.
 -->
 
 ### Sampling and antialiasing
@@ -30,9 +33,13 @@
 
 ## Sampling and reconstruction
 
-<img src="../../textbook/figures/aa-reconstruction.svg" class="media-shot" style="max-height: 230px;" alt="one band-limited signal sampled ten times per unit and reconstructed three ways: box, tent and Lanczos-3, with their errors">
+<img src="../../textbook/figures/aa-reconstruction.svg" class="media-shot" style="max-height: 165px;" alt="one band-limited signal sampled ten times per unit and reconstructed three ways: box, tent and Lanczos-3, with their errors">
 
-**Sampling theorem** (Nyquist, Shannon): a signal with no frequency above B is **exactly** determined by samples at rate fs > 2B. The **Nyquist frequency** fs/2 is the most the samples can hold.
+<div class="thm"><span class="tag">Theorem (sampling theorem, Nyquist and Shannon)</span>
+
+A signal with no frequency above B is **exactly** determined by samples at rate fs > 2B (fs: samples per unit). The **Nyquist frequency** fs/2 is the most the samples can hold.
+
+</div>
 
 ```text
    f(x) = sin(2π·1.5x) + ½ sin(2π·4x)      highest frequency 4,  fs = 10,  Nyquist 5
@@ -41,7 +48,7 @@
                     Lanczos-3 (windowed sinc)   RMS error 0.090
 ```
 
-Same samples, three filters: the **filter** decides how much of the signal comes back. A display is a box, and cannot be changed.
+Same samples, three filters: the **filter** decides how much of the signal comes back (RMS: root mean square). A display is a box, and cannot be changed.
 
 
 ---
@@ -50,7 +57,11 @@ Same samples, three filters: the **filter** decides how much of the signal comes
 
 <img src="../../textbook/figures/aa-alias.svg" class="media-shot" style="max-height: 210px;" alt="a 4.5 Hz sine sampled six times per unit; the samples fit a 1.5 Hz sine exactly">
 
-Above Nyquist, a frequency f gives **the same samples** as `|f − k·fs|` for the k that lands in [0, fs/2]:
+<div class="def"><span class="tag">Definition (alias frequency)</span>
+
+Above Nyquist, a frequency f gives **the same samples** as `|f − k·fs|`, for the whole number k that lands it in [0, fs/2] (fs: the sampling rate).
+
+</div>
 
 ```text
    f = 4.5,  fs = 6,  Nyquist 3:     |4.5 − 6| = 1.5
@@ -68,7 +79,7 @@ The high frequency is not lost; it is **replaced** by a low one, and reconstruct
 
 Sampling at rate fs **copies the spectrum** to every multiple of fs. Where copies overlap, their frequencies are indistinguishable: that overlap **is** aliasing. A filter's job is to pass what is below Nyquist and stop the rest. How well three pixel filters do (sampling rate 1 per pixel):
 
-| cycles per pixel | box | tent | Gaussian, σ ½ pixel |
+| cycles per pixel | box | tent | Gaussian, σ (sigma) ½ pixel |
 | ---------------- | --- | ---- | ------------------- |
 | 0.5 (Nyquist) | 0.637 | 0.405 | 0.291 |
 | 1.0 | 0 | 0 | 0.007 |
@@ -81,7 +92,7 @@ Sampling at rate fs **copies the spectrum** to every multiple of fs. Where copie
 
 <img src="../../textbook/figures/aa-zoneplate.png" class="media-shot" style="max-height: 300px;" alt="three renderings of a zone plate: one sample per pixel with false rings in the outer region, 16 and 256 samples per pixel with the outer region blending to gray">
 
-`½ + ½ cos(k r²)`: frequency grows with radius and passes Nyquist at **r = 60 px**. Left, 1 sample per pixel: beyond 60 px the rings are **aliases**, curving the wrong way. Middle and right, 16 and 256 samples averaged: the region finer than a pixel becomes **gray**, which is the correct picture of it.
+`½ + ½ cos(k r²)`, r the distance from the center in pixels and k a constant: frequency grows with radius and passes Nyquist at **r = 60 px**. Left, 1 sample per pixel: beyond 60 px the rings are **aliases**, curving the wrong way. Middle and right, 16 and 256 samples averaged: the region finer than a pixel becomes **gray**, which is the correct picture of it.
 
 
 ---
@@ -116,10 +127,10 @@ Film renderers use wide Gaussian or Mitchell filters; real-time renderers mostly
 
 <img src="../../textbook/figures/aa-mitchell.svg" class="media-shot" style="max-height: 190px;" alt="the Mitchell-Netravali family of cubic filters for several (B, C) pairs, from the blurry B-spline to the sharp Catmull-Rom">
 
-A family of cubics with two parameters, B (blur) and C (ringing):
+A family of cubics in x, the distance from the pixel center in pixels, with two parameters, B (blur) and C (ringing):
 
-| filter (B, C) | at 0 | at 0.5 | at 1 | at 1.5 |
-| ------------- | ---- | ------ | ---- | ------ |
+| filter (B, C) | weight at x = 0 | at 0.5 | at 1 | at 1.5 |
+| ------------- | --------------- | ------ | ---- | ------ |
 | cubic B-spline (1, 0) | 0.667 | 0.479 | 0.167 | 0.021 |
 | **Mitchell (⅓, ⅓)** | 0.889 | 0.535 | 0.056 | −0.035 |
 | Catmull–Rom (0, ½) | 1 | 0.563 | 0 | −0.063 |
@@ -136,15 +147,15 @@ A family of cubics with two parameters, B (blur) and C (ringing):
 
 <img src="../../textbook/figures/aa-msaa.svg" class="media-shot" style="max-height: 150px;" alt="the edge y = 0.3x + 0.2 crossing six pixels, with the four-sample rotated-grid pattern and a sixteen-sample pattern">
 
-| pixel | exact | 1 sample | 4 samples | 16 samples |
-| ----- | ----- | -------- | --------- | ---------- |
+| pixel | coverage: exact | 1 sample | 4 samples | 16 samples |
+| ----- | --------------- | -------- | --------- | ---------- |
 | (0, 0) | 0.650 | 1 | 0.50 | 0.625 |
 | (1, 0) | 0.350 | 0 | 0.50 | 0.375 |
 | (2, 0) | 0.067 | 0 | 0 | 0.063 |
 | (3, 1) | 0.750 | 1 | 0.75 | 0.750 |
 | (4, 1) | 0.450 | 0 | 0.50 | 0.438 |
 
-n samples give **n + 1 levels**. Four on a **rotated grid** (no two share a row or column) give a near-horizontal edge five levels; a 2×2 square gives it three.
+The edge y = 0.3x + 0.2, inside above it. n samples give **n + 1 levels**. Four on a **rotated grid** (no two share a row or column) give a near-horizontal edge five levels; a 2×2 square gives it three.
 
 
 ---
@@ -242,14 +253,23 @@ Bresenham picks **one** pixel per column; Wu (1991) lights **two**, weighted by 
 
 ## Textures: the derivatives pick the mip level
 
-A 256×256 texture. At one pixel the UV changes by:
+<div class="def"><span class="tag">Definition (mip level from the footprint)</span>
+
+```text
+   ρ = max( length of (du, dv) per pixel right,  length per pixel up ),  in texels
+   λ = log2 ρ
+```
+
+- (u, v): texture coordinates; du, dv: their change between neighboring pixels; ρ (rho): texels per pixel; λ (lambda): the mip level
+
+</div>
+
+A 256×256 texture, at one pixel:
 
 ```text
    per pixel right:  du = 0.0125,  dv = 0.002      × 256  →  (3.2, 0.512) texels   length 3.241
    per pixel up:     du = 0.001,   dv = 0.009      × 256  →  (0.256, 2.304) texels  length 2.318
-
-   ρ = max(3.241, 2.318) = 3.241 texels per pixel
-   λ = log2 ρ = 1.696   →  blend mip levels 1 and 2, weight 0.696 on level 2   (trilinear)
+   ρ = 3.241,  λ = 1.696   →  blend levels 1 and 2, 0.696 on level 2   (trilinear)
    the footprint is 1.4 times longer than wide: anisotropic filtering takes 2 taps at λ = 1.213
 ```
 
@@ -265,7 +285,7 @@ A sharp specular highlight on a bumpy surface can be **smaller than a pixel**: t
 
 ```text
    average two unit normals 30° apart:            length 0.966   (the mip level blurred them)
-   Toksvig (2005): a normal of length 0.9, shininess 64:
+   Toksvig (2005): an averaged normal of length 0.9, shininess (the highlight's sharpness) 64:
       effective shininess = 0.9·64 / (0.9 + 64·(1 − 0.9)) = 57.6 / 7.3 = 7.9
 ```
 
@@ -287,7 +307,8 @@ A pixel half covered by an edge, 16 samples, 2,000 trials:
 
 - **regular grid**: aliasing becomes regular patterns (moiré)
 - **random**: aliasing becomes noise, which the eye forgives, with variance
-- **stratified**, one random sample per cell: the noise, with less variance; for an edge the error falls as N^(−3/4), not N^(−1/2)
+- **stratified**, one random sample per cell: the noise, with less variance
+- for an edge, with N samples, the error falls as N^(−3/4), not N^(−1/2)
 
 
 ---
@@ -297,7 +318,7 @@ A pixel half covered by an edge, 16 samples, 2,000 trials:
 The frame rate samples **time**, and the theorem applies unchanged:
 
 ```text
-   a wheel with 12 spokes (30° apart), turning 2 revolutions per second, filmed at 24 fps
+   a wheel with 12 spokes (30° apart), turning 2 revolutions per second, filmed at 24 frames per second
    per frame it turns 720° / 24 = 30°: exactly one spoke → it appears to stand still
 ```
 
@@ -318,7 +339,9 @@ Temporal antialiasing's accumulation, turned into resolution:
    accumulate over frames, reprojected by motion vectors → the output resolution
 ```
 
-- NVIDIA's DLSS (2018, a trained network does the accumulation), AMD's FSR (2021; temporal from version 2, hand-designed rather than trained), Intel's XeSS (2022)
+- NVIDIA's DLSS, deep learning super sampling (2018): a trained network does the accumulation
+- AMD's FSR, FidelityFX Super Resolution (2021): temporal from version 2, hand-designed rather than trained
+- Intel's XeSS, Xe Super Sampling (2022)
 - same failure as TAA: **ghosts** where the history is wrong, and new detail that takes several frames to resolve
 
 
@@ -329,7 +352,7 @@ Temporal antialiasing's accumulation, turned into resolution:
 Coverage is a fraction of **light**, so it must be blended in linear light, before encoding:
 
 ```text
-   a white edge on black at 50 % coverage, written as code 128 (sRGB):
+   a white edge on black at 50 % coverage, written as code 128 (sRGB, the standard display encoding):
       emits 21 % of full light, not 50 %
    a one-pixel white line straddling two pixels at 50 % each:
       carries 42 % of its light instead of 100 %: it looks thinner and darker

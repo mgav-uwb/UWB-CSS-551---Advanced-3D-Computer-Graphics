@@ -66,6 +66,13 @@
   SOURCE:  derived 2026-09-18 from the former S03 rotation deck; expanded 2026-09-29 (Plan C) with the
            textbook chapter's properties, log map, conversions, composition, slerp, double cover, drift and
            Euler-convention sections. Real C# excerpts are from Kelvin Sung's CSS 451 ClassExamples.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): the two-API code
+  commented line by line (named axis); symbols defined on the formula slides (phi, theta, I, r, the vector part,
+  q-inverse instead of q-star, qx and qy, capital omega); Hamilton's rules and the slerp lines one per line; the
+  2D worked value as a display line; the lock table's header names what it counts;
+  ties named (storage order x, y, z, w against w-first texts; left- and right-handed engines). Formula cards (section
+  3b.7): the 2D rotation, the rotation about y, Rodrigues' formula, the quaternion product, the rotation quaternion,
+  the sandwich, slerp; worked numbers stay outside the cards.
 
   reveal.js: FLAT (every slide a top-level "---" section, never "--"). Notes
   follow "Note:". Math is plain unicode text or fenced ```text blocks (no
@@ -102,14 +109,22 @@ Every `v = x x̂ + y ŷ + z ẑ` (`x̂, ŷ, ẑ`: the unit axes) lands at `x (wh
 
 <img src="../../textbook/figures/rot-2d.svg" alt="a point rotated by theta about the origin in 2D" style="height:220px">
 
-A point at radius r and angle φ is `(r cos φ, r sin φ)`; turning adds θ; expand `cos(φ + θ)` and `sin(φ + θ)`:
+A point at radius r and angle φ (phi) is `(r cos φ, r sin φ)`; turning by θ (theta) adds θ; expand `cos(φ + θ)` and `sin(φ + θ)`:
+
+<div class="def"><span class="tag">Definition (2D rotation)</span>
 
 ```text
 x' = x cos θ - y sin θ          [ x' ]   [ cos θ   -sin θ ] [ x ]
 y' = x sin θ + y cos θ          [ y' ] = [ sin θ    cos θ ] [ y ]
 ```
 
-Positive θ turns counter-clockwise (x toward y). Worked: `(2, 1)` by 30° lands at `(1.232, 1.866)`.
+- (x, y): the point; (x', y'): where it lands; positive θ turns counter-clockwise (x toward y)
+
+</div>
+
+```text
+(2, 1) by 30°:   x' = 1.732 − 0.5 = 1.232,   y' = 1 + 0.866 = 1.866
+```
 
 
 ---
@@ -127,11 +142,15 @@ Positive θ turns counter-clockwise (x toward y). Worked: `(2, 1)` by 30° lands
 
 <img src="../../textbook/figures/rot-y-topview.svg" alt="left: the 2D rotation turns x toward y; right: rotation about y seen from above, z to the right and x up, the same counter-clockwise turn" style="height:270px">
 
+<div class="def"><span class="tag">Definition (rotation about y by θ)</span>
+
 ```text
             [  cos θ   0   sin θ ]      y is untouched: middle row and column (0, 1, 0)
    R_y(θ) = [   0      1    0    ]      x lands at (cos θ, 0, −sin θ): x tips toward −z
             [ -sin θ   0   cos θ ]      likewise R_x turns y toward z, R_z turns x toward y
 ```
+
+</div>
 
 
 ---
@@ -148,7 +167,7 @@ Rᵀ (0.866, 0, -0.5) = (col0 · col0, col1 · col0, col2 · col0) = (1, 0, 0)  
 ```
 
 - **orthonormal**: unit length and mutually perpendicular; **Rᵀ** (transpose): rows written as columns
-- entry (i, j) of `RᵀR` is `col i · col j`, so orthonormal columns say exactly `RᵀR = I`
+- entry (i, j) of `RᵀR` is `col i · col j`, so orthonormal columns say exactly `RᵀR = I` (I: the identity matrix)
 - nine numbers, **six constraints**, **three degrees of freedom** (three numbers you can still choose)
 
 
@@ -193,10 +212,19 @@ w      = n × v              the plane's second axis: |w| = |v| sin∠(n, v) = |
 <img src="../../textbook/figures/rot-rodrigues-plane.svg" alt="left: v, its frozen part along n, its turning part and w on the circle across the axis; right: that plane seen from the tip of n, where the turn is the 2D rotation by 30 degrees" style="height:280px">
 
 ```text
-v-perp' = cos θ · v-perp + sin θ · w                  the 2D rotation, with v-perp and w as the axes
-v'      = v-par + v-perp'
-        = cos θ · v  +  (1 − cos θ)(v · n) n  +  sin θ · (n × v)          Rodrigues' formula
+v-perp' = cos θ · v-perp + sin θ · w        the 2D rotation, with v-perp and w as the axes
+v'      = v-par + v-perp'                   then substitute v-par, v-perp and w
 ```
+
+<div class="thm"><span class="tag">Theorem (Rodrigues' rotation formula)</span>
+
+```text
+v' = cos θ · v  +  (1 − cos θ)(v · n) n  +  sin θ · (n × v)
+```
+
+- `v`: the vector; `n`: the unit axis; `θ`: the angle, right-handed about `n`; `v'`: the turned vector
+
+</div>
 
 
 ---
@@ -260,16 +288,23 @@ Write `(x, y)` as `x + y i`, with `i² = −1`. Multiplying by `cos θ + i sin �
 Hamilton's 3D version, carved into Broom Bridge, Dublin, on 16 October 1843: **three** imaginary units, `w + x i + y j + z k`, with
 
 ```text
-   i² = j² = k² = ijk = −1:     ij = k,  jk = i,  ki = j     but     ji = −k,  kj = −i,  ik = −j
+   i² = j² = k² = ijk = −1
+   ij = k,    jk = i,    ki = j
+   ji = −k,   kj = −i,   ik = −j          the order matters
 ```
 
-Written as (vector part, scalar part), `q = (qv, qw)`, the product is a dot, a cross and two scalings:
+Written as (vector part, scalar part), `q = (qv, qw)` and likewise `r = (rv, rw)`, the product is a dot, a cross and two scalings:
+
+<div class="def"><span class="tag">Definition (quaternion product)</span>
 
 ```text
-   q r = ( qw rv + rw qv + qv × rv ,   qw rw − qv · rv )
+q r = ( qw rv + rw qv + qv × rv ,   qw rw − qv · rv )
+         vector part                  scalar part
 ```
 
-- engines store `(x, y, z, w)`; `w` is the **scalar part** (not Rodrigues' `w = n × v`)
+</div>
+
+- engines and this course store `(x, y, z, w)`, some texts `(w, x, y, z)`; `w` is the **scalar part** (not Rodrigues' `w = n × v`)
 - the cross product makes `q r ≠ r q`: 3D rotations do not commute either
 
 
@@ -279,13 +314,17 @@ Written as (vector part, scalar part), `q = (qv, qw)`, the product is a dot, a c
 
 Fold the axis-angle `(n, θ)` into four numbers using the **half angle**:
 
+<div class="def"><span class="tag">Definition (the quaternion of a rotation)</span>
+
 ```text
 q = ( sin(θ/2) n ,  cos(θ/2) ) = ( x, y, z, w )
 ```
 
-- the vector part `(x, y, z)` points along the axis, scaled by `sin(θ/2)`
-- the scalar part `w = cos(θ/2)`
-- always **unit length**: `x² + y² + z² + w² = sin²(θ/2) + cos²(θ/2) = 1`
+- `n`: the unit axis; `θ`: the angle; the vector part `(x, y, z)` points along `n`, scaled by `sin(θ/2)`
+- the scalar part `w = cos(θ/2)`; always **unit length**: `sin²(θ/2) + cos²(θ/2) = 1`
+
+</div>
+
 - no turn (θ = 0) gives `(0, 0, 0, 1)`, the **identity** quaternion
 
 Worked, `R_y(30°)`: half angle 15°, `q = (0, 0.259, 0, 0.966)`; `0.259² + 0.966² = 0.067 + 0.933 = 1`.
@@ -299,9 +338,15 @@ Worked, `R_y(30°)`: half angle 15°, `q = (0, 0.259, 0, 0.966)`; `0.259² + 0.9
 
 Write the point as `(p, 0)` and multiply on **both** sides: `p' = q p q⁻¹`, where `q⁻¹ = (−x, −y, −z, w)`, the **conjugate**. Expanded, with no trig:
 
+<div class="thm"><span class="tag">Theorem (the sandwich rotates p)</span>
+
 ```text
-p' = p + 2w (qv × p) + 2 qv × (qv × p)
+p' = q p q⁻¹ = p + 2w (qv × p) + 2 qv × (qv × p)
 ```
+
+- `q = (qv, w)`: a unit quaternion, `qv = (x, y, z)` its vector part; `p`: the point; `p'`: where it lands
+
+</div>
 
 
 ---
@@ -334,7 +379,7 @@ p' = p + 2w (qv × p) + 2 qv × (qv × p)
 
 <img src="../../textbook/figures/rot-noncommute.svg" alt="an airplane turned 90 degrees about x then 90 about y, and 90 about y then 90 about x: the final poses differ" style="height:270px">
 
-`q1` then `q2`: `q2 (q1 p q1⁻¹) q2⁻¹ = (q2 q1) p (q2 q1)⁻¹`, so **the product `q2 q1` is the composite** (the right factor acts first, as with matrices).
+`q1` then `q2`: `q2 (q1 p q1⁻¹) q2⁻¹ = (q2 q1) p (q2 q1)⁻¹`, so **the product `q2 q1` is the composite** (the right factor acts first, as with matrices). Below, `qx` and `qy` are the quaternions of `R_x(30°)` and `R_y(30°)`.
 
 ```text
 R_y(30°) first, then R_x(30°):  q = qx qy = (0.25, 0.25, 0.067, 0.933),  |q|² = 1
@@ -347,14 +392,22 @@ the other order:  qy qx = (0.25, 0.25, −0.067, 0.933), a pose 15.4° away
 
 ## Slerp: blending orientations
 
-<img src="../../textbook/figures/rot-slerp.svg" alt="slerp walks the great arc; the plain average leaves the unit sphere" style="height:220px">
+<img src="../../textbook/figures/rot-slerp.svg" alt="slerp walks the great arc; the plain average leaves the unit sphere" style="height:170px">
 
-Unit quaternions are the points of length 1, a **sphere in 4D**. **Slerp** (spherical linear interpolation) walks the **great arc** (shortest path on it) from `q1` (at `t = 0`) to `q2` (at `t = 1`) at constant speed. `Ω` is the angle between them: `cos Ω = q1 · q2`, the dot of the four components.
+Unit quaternions are the points of length 1, a **sphere in 4D**. **Slerp** (spherical linear interpolation) walks the **great arc** (shortest path on it) from `q1` (at `t = 0`) to `q2` (at `t = 1`) at constant speed. `Ω` (capital omega) is the angle between them: `cos Ω = q1 · q2`, the dot of the four components.
+
+<div class="def"><span class="tag">Definition (slerp)</span>
 
 ```text
-slerp(q1, q2, t) = ( sin((1 − t)Ω) q1 + sin(tΩ) q2 ) / sin Ω
+slerp(q1, q2, t) = ( sin((1 − t)Ω) q1 + sin(tΩ) q2 ) / sin Ω        cos Ω = q1 · q2
+```
+
+</div>
+
+```text
 q1 = identity (0,0,0,1), q2 = R_y(120°) = (0, 0.866, 0, 0.5):   cos Ω = 0.5,  Ω = 60° (half the turn)
-t = 1/2:  both weights sin 30° / sin 60° = 0.577:   0.577 (q1 + q2) = (0, 0.5, 0, 0.866), the quaternion of R_y(60°)
+t = 1/2:  both weights sin 30° / sin 60° = 0.577
+          0.577 (q1 + q2) = (0, 0.5, 0, 0.866), the quaternion of R_y(60°)
 plain average (q1 + q2)/2 = (0, 0.433, 0, 0.75),  length 0.866                     not a rotation
 ```
 
@@ -365,7 +418,7 @@ plain average (q1 + q2)/2 = (0, 0.433, 0, 0.75),  length 0.866                  
 
 <img src="../../textbook/figures/rot-long-way.svg" alt="on the circle, q2 is 60 degrees from the identity and minus q2 is 120 degrees away: the short and the long arcs" style="height:230px">
 
-`q` and `-q` give the **same matrix** (the sandwich `q v q*` uses `q` twice, so the two signs cancel): two quaternions per rotation, the **double cover**.
+`q` and `-q` give the **same matrix** (the sandwich `q v q⁻¹` uses `q` twice, so the two signs cancel): two quaternions per rotation, the **double cover**.
 
 ```text
 q1 = identity,  q2 = R_y(120°) = (0, 0.866, 0, 0.5),  −q2 = (0, −0.866, 0, −0.5): same rotation
@@ -395,14 +448,16 @@ fix: if q1 · q2 < 0, negate q2 first (same rotation, the short arc)
 
 ```csharp
 // Unity: degrees; q1 * q2 applies q2 first; q * v rotates a vector
-Quaternion q = Quaternion.AngleAxis(30f, Vector3.up);
-Vector3 p = q * new Vector3(1, 0, 0);                         // (0.866, 0, −0.5)
+Vector3 yAxis = Vector3.up;                                   // (0, 1, 0)
+Quaternion q = Quaternion.AngleAxis(30f, yAxis);              // 30° about +y
+Vector3 p = q * new Vector3(1, 0, 0);                         // returns (0.866, 0, −0.5)
 ```
 
 ```javascript
 // three.js: radians; q1.multiply(q2) is q1·q2 (q2 acts first)
-const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6);
-const p = new THREE.Vector3(1, 0, 0).applyQuaternion(q);     // (0.866, 0, −0.5)
+const yAxis = new THREE.Vector3(0, 1, 0);                     // (0, 1, 0)
+const q = new THREE.Quaternion().setFromAxisAngle(yAxis, Math.PI / 6);  // 30° about +y
+const p = new THREE.Vector3(1, 0, 0).applyQuaternion(q);     // turns it in place: (0.866, 0, −0.5)
 ```
 
 </div>
@@ -410,6 +465,7 @@ const p = new THREE.Vector3(1, 0, 0).applyQuaternion(q);     // (0.866, 0, −0.
 - both store the same four numbers `(0, 0.259, 0, 0.966)`; Unity's `transform.rotation` is **always** a quaternion
 - build with `AngleAxis` / `setFromAxisAngle`; compose with `*` / `multiply`; blend with `Slerp` / `slerp`
 - the Inspector *shows* Euler angles; the stored rotation is the quaternion; **units differ**: radians in three.js, degrees in Unity
+- same numbers, opposite look: Unity's axes are left-handed, so this turn is clockwise seen from above; three.js's are right-handed: counter-clockwise
 
 
 ---
@@ -487,7 +543,7 @@ x = 90°:  (0, -1, 0)              along ŷ: the airplane's nose axis lies on th
 The airplane's own axes stay perpendicular; turning it about any of them always works. What fails is **reading the pose back as three angles**. Turn the airplane 1° about its own fin axis; Unity's angles move by:
 
 ```text
-pitch x      y         z
+pitch x      y moves   z moves
   20°        1.06°     0.36°
   60°        2.00°     1.73°
   80°        5.74°     5.65°

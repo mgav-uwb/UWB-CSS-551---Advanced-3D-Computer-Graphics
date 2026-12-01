@@ -26,6 +26,7 @@
   DEMOS:   none embedded; links to the football demo at steps 8, 9, 11, 12.
   FIGURES: ../../textbook/figures/sg-tree.svg, sg-instances.svg, sg-bounds.svg; sgd-joint-mesh.svg, sgd-frame-loop.svg
            (tools/gen-lecture-figures-scene-graph.mjs).
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): the mirrored arm's L named; the dirty-flag line names its demo.
   EDITED 2026-10-29 (Marcel: MathJax formulas instead of ASCII, vector illustrations, the ASCII kept as alt text):
   the joint-and-mesh chain and the frame-loop flow are generated SVG figures (the joint figure adds the two cases,
   the rotation on the mesh node against the rotation on a joint, one 40-degree turn each); inline formulas typeset.
@@ -99,7 +100,7 @@ Keeping the world pose means computing a **new local placement** from the two wo
 
 <img src="../../textbook/figures/sg-instances.svg" alt="one wheel mesh placed four times by four local transforms" style="height:220px">
 
-- one arm mesh, **both** shoulders: a mirrored `$L_{\text{arm}}$`
+- one arm mesh, **both** shoulders: a mirrored `$L_{\text{arm}}$`, the arm node's local transform
 - one wheel mesh, four corners: four translations
 - one finger rig, **five** times: five local frames
 
@@ -134,7 +135,7 @@ An edit to one node invalidates **its subtree's** world matrices and nothing els
 | the left hand | 16 |
 | a fingertip | 1 |
 
-The demo: hand yaw recomputes 1, the bend 2, the base yaw 3.
+In the base, arm and hand demo: the hand's yaw recomputes 1 matrix, the arm's bend 2, the base's yaw 3.
 
 
 ---

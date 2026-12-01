@@ -17,6 +17,8 @@
   the room's pace). Normal maps: the decode gives (0.459, 0.459, 0.765), and the printed
   (0.457, 0.457, 0.762) is that vector normalized; the slide now shows both steps.
 
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b): BC1 and RMS spelled out, the palette's c0 and c1,
+  tangent-space handedness and the cube map's ma, sc, tc defined; the procedural texture in a definition card.
   reveal.js: FLAT; notes follow "Note:" and stay plain text. Display math is a raw <div class="tex">
   block typeset by MathJax (lib/deck-math.js; TeX inside, the ASCII form as aria-label, no blank line
   inside); inline math is a code span written `$...$`. Code identifiers stay plain code spans. Never
@@ -33,7 +35,7 @@
 
 ## Texture compression: 4 bits per texel
 
-GPUs sample **compressed** textures directly. BC1 (DXT1) stores each 4×4 block as two colors and sixteen 2-bit indices:
+GPUs sample **compressed** textures directly. BC1 (block compression 1, also called DXT1) stores each 4×4 block as two endpoint colors c0, c1 and sixteen 2-bit indices:
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="one block: 2 endpoint colors in 5:6:5 bits (32 bits) + 16 × 2-bit indices (32 bits) = 64 bits
 palette: the two endpoints and two colors between them at ⅓ and ⅔
@@ -43,14 +45,14 @@ palette: the two endpoints and two colors between them at ⅓ and ⅔
 
 <img src="../../textbook/figures/tex-bc1.png" class="media-shot" style="height: 110px; image-rendering: pixelated;" alt="Two 4 by 4 blocks of colored squares magnified: the original, a smooth gradient from blue-purple to pink, and the BC1 reconstruction, the same gradient in four steps.">
 
-The chapter's block: RMS error 8.1 codes (of 255), worst texel 20.4. Fixed-rate blocks mean the GPU can find any texel's block by arithmetic: random access, unlike JPEG.
+The chapter's block: root-mean-square error 8.1 codes (of 255), worst texel 20.4. Fixed-rate blocks mean the GPU can find any texel's block by arithmetic: random access, unlike JPEG.
 
 
 ---
 
 ## Normal maps and tangent space
 
-A normal map stores a tilted normal per texel, in the triangle's own **tangent frame** (T along u, B along v, N out of the surface). The 2×2 grid's triangle (0, 3, 1): `$T = (1, 0, 0)$`, `$B = (0, 0, 1)$`, `$N = (0, 1, 0)$`, handedness −1.
+A normal map stores a tilted normal per texel, in the triangle's own **tangent frame** (T along u, B along v, N out of the surface). The 2×2 grid's triangle (0, 3, 1): `$T = (1, 0, 0)$`, `$B = (0, 0, 1)$`, `$N = (0, 1, 0)$`, handedness −1 (B is −(N × T), not N × T).
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="a texel stores RGB (186, 186, 225)  →  decode c/255·2 − 1  →  (0.459, 0.459, 0.765)  →  normalize  →  tangent-space (0.457, 0.457, 0.762)
 to world:  0.457·T + 0.457·B + 0.762·N  =  (0.457, 0.762, 0.457)">
@@ -66,9 +68,12 @@ Eight-bit codes do not decode to a unit vector exactly (length 1.003 here), so t
 
 Every texture so far was an **image**: stored texels. But sampling only needs a **color for a `(u,v)`**, and a **function** supplies that as well as a lookup table does:
 
+<div class="def"><span class="tag">Definition (procedural texture)</span>
 <div class="tex" style="font-size:0.8em" role="img" aria-label="image texture:       color = imageLookup(u, v)      (read stored texels)
 procedural texture:  color = f(u, v)                (compute from math)">
 \[ \begin{aligned} \text{image texture:} &\quad \text{color} = \text{imageLookup}(u, v) && \text{read stored texels} \\ \text{procedural texture:} &\quad \text{color} = f(u, v) && \text{compute it} \end{aligned} \]
+</div>
+
 </div>
 
 - **no memory** for pixels: just the formula; never blocky
@@ -84,7 +89,7 @@ The placement demo's checker is exactly this: a function of `(u,v)`, the parity 
 
 <img src="../../textbook/figures/tex-cubemap.svg" class="media-shot" style="max-height: 190px;" alt="a direction vector from the center of a cube, hitting the minus-Y face at a marked texel">
 
-Six square faces around the origin; a **direction** picks a face by its largest component, then a texel:
+Six square faces around the origin; a **direction** d picks a face by its largest component `$m_a$`, then a texel from the other two, `$s_c$` and `$t_c$`:
 
 <div class="tex" style="font-size:0.72em" role="img" aria-label="d = (0.303, −0.808, 0.505):   largest |component| is y, negative   →   face −Y
 s, t = (sc / |ma| + 1) / 2, (tc / |ma| + 1) / 2 = (0.688, 0.188)   →   texel (176, 48) of 256
@@ -93,3 +98,4 @@ s, t = (sc / |ma| + 1) / 2, (tc / |ma| + 1) / 2 = (0.688, 0.188)   →   texel (
 </div>
 
 Used for skies, reflections (look up the reflected direction R), and the lighting of image-based and physically based rendering.
+

@@ -53,6 +53,11 @@
   backtick names with underscores. No <small> on math. Paths are relative to the
   lecture page that mounts this topic (lectures/LNN-slug/index.html).
   2026-10-22: display formulas typeset with MathJax (lib/deck-math.js); the ASCII form kept as each block's aria-label.
+  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 section 3b; AU26/planning/course-wide-todo.md): the parent-API code
+  commented line by line in both tracks (one shared turn and one axis named; braces joined to stay within 16
+  lines); theta, phi, psi, beta, alpha, rpm, v and g defined where the formulas use them; the reparenting calls say
+  which keeps the world pose and which the local values. Formula cards (section 3b.7): undo in reverse order, rotation
+  about a pivot, the local transform, the world placement; the worked numbers split into their own blocks outside.
 -->
 
 ### The scene graph and hierarchical modeling
@@ -70,7 +75,7 @@
 | scale `S(sx, sy)` | `(sx·x, sy·y)` | `S(1/sx, 1/sy)` | `S(1, 1)` | no |
 | rotate `R(θ)` | `(x cos θ − y sin θ, x sin θ + y cos θ)` | `R(−θ)` | `R(0)` | yes |
 
-An operator is written **to the left** of the point it acts on: `T V` is "translate `V`".
+An operator is written **to the left** of the point it acts on: `T V` is "translate `V`". θ (theta): the turn angle.
 
 <span class="credit">After K. Sung, CSS 451 slides, ch. 8 (Sung, Shirley, Baer, Essentials of Interactive Computer Graphics)</span>
 
@@ -103,9 +108,16 @@ S(3, 0.5)\, T(-1, -5)\, V:&\quad (3, 8) \xrightarrow{\;T\;} (2, 3) \xrightarrow{
 
 To undo "translate, then scale", undo the **scale first**, then the translation:
 
-<div class="tex" role="img" aria-label="   (S T)⁻¹ = T⁻¹ S⁻¹
-   (6, 1.5)  ─S(1/3, 2)→  (2, 3)  ─T(1, 5)→  (3, 8)          back where it started">
+<div class="thm"><span class="tag">Theorem (undo in reverse order)</span>
+<div class="tex" role="img" aria-label="(S T)⁻¹ = T⁻¹ S⁻¹">
 \[ (S\,T)^{-1} = T^{-1}\, S^{-1} \]
+</div>
+
+- `S`, `T`: any two operators; `⁻¹`: the operator that undoes it
+
+</div>
+
+<div class="tex" role="img" aria-label="   (6, 1.5)  ─S(1/3, 2)→  (2, 3)  ─T(1, 5)→  (3, 8)          back where it started">
 \[ (6, 1.5) \xrightarrow{\;S(1/3,\ 2)\;} (2, 3) \xrightarrow{\;T(1,\ 5)\;} (3, 8) \qquad \text{back where it started} \]
 </div>
 
@@ -120,10 +132,14 @@ Shoes go on after socks and come off before them.
 
 `R(θ)` turns about the **origin**. To turn about a point `pt`, move `pt` to the origin, turn, move back:
 
-<div class="tex" style="font-size:0.7em" role="img" aria-label="   R_pt(θ) = T(pt) R(θ) T(−pt)          p' = pt + R(θ)(p − pt)
-   p = (6, 3), pt = (8, 3), θ = 90°:   (6, 3) ─T(−pt)→ (−2, 0) ─R(90°)→ (0, −2) ─T(pt)→ (8, 1)
-   about the origin instead:           R(90°)(6, 3) = (−3, 6), the object flies off">
+<div class="def"><span class="tag">Definition (rotation about a pivot)</span>
+<div class="tex" style="font-size:0.7em" role="img" aria-label="R_pt(θ) = T(pt) R(θ) T(−pt)          p' = pt + R(θ)(p − pt)">
 \[ R_{p_t}(\theta) = T(p_t)\, R(\theta)\, T(-p_t) \qquad p' = p_t + R(\theta)\,(p - p_t) \]
+</div>
+</div>
+
+<div class="tex" style="font-size:0.7em" role="img" aria-label="   p = (6, 3), pt = (8, 3), θ = 90°:   (6, 3) ─T(−pt)→ (−2, 0) ─R(90°)→ (0, −2) ─T(pt)→ (8, 1)
+   about the origin instead:           R(90°)(6, 3) = (−3, 6), the object flies off">
 \[
 \begin{aligned}
 p = (6, 3),\ p_t = (8, 3),\ \theta = 90^\circ:&\quad (6, 3) \xrightarrow{\;T(-p_t)\;} ({-2}, 0) \xrightarrow{\;R(90^\circ)\;} (0, {-2}) \xrightarrow{\;T(p_t)\;} (8, 1) \\
@@ -132,7 +148,7 @@ p = (6, 3),\ p_t = (8, 3),\ \theta = 90^\circ:&\quad (6, 3) \xrightarrow{\;T(-p_
 \]
 </div>
 
-<img src="../../topics/media/css451/sung-ch09-s16.webp" alt="Sung's figure: a rectangle moved by T(−8,−3) so its corner pr is at the origin, rotated 45 degrees, and moved back by T(8,3), so it turns about its corner" style="height:220px">
+<img src="../../topics/media/css451/sung-ch09-s16.webp" alt="a rectangle moved by T(−8,−3) so its corner pr is at the origin, rotated 45 degrees, and moved back by T(8,3), so it turns about its corner" style="height:220px">
 
 <span class="credit">K. Sung, CSS 451 slides, ch. 9 (Sung, Shirley, Baer, Essentials of Interactive Computer Graphics)</span>
 
@@ -180,10 +196,14 @@ p = (6, 3),\ p_t = (8, 3),\ \theta = 90^\circ:&\quad (6, 3) \xrightarrow{\;T(-p_
 
 Each node stores three things, applied **scale first, then rotate, then translate**:
 
-<div class="tex" role="img" aria-label="   local(p) = t + R(s ⊙ p)                s ⊙ p: each coordinate times its own scale
-   s = (2, 1), R = 90°, t = (3, 0),  p = (1, 1):
-      s ⊙ p = (2, 1)  ─R(90°)→  (−1, 2)  ─+t→  (2, 2)">
+<div class="def"><span class="tag">Definition (local transform)</span>
+<div class="tex" role="img" aria-label="local(p) = t + R(s ⊙ p)                s ⊙ p: each coordinate times its own scale">
 \[ \text{local}(p) = t + R(s \odot p) \qquad s \odot p:\ \text{each coordinate times its own scale} \]
+</div>
+</div>
+
+<div class="tex" role="img" aria-label="   s = (2, 1), R = 90°, t = (3, 0),  p = (1, 1):
+      s ⊙ p = (2, 1)  ─R(90°)→  (−1, 2)  ─+t→  (2, 2)">
 \[
 \begin{aligned}
 &s = (2, 1),\ R = 90^\circ,\ t = (3, 0),\ p = (1, 1): \\
@@ -205,6 +225,7 @@ Each node stores three things, applied **scale first, then rotate, then translat
 
 A point of a node reaches the world through **every ancestor**, nearest first:
 
+<div class="def"><span class="tag">Definition (world placement)</span>
 <div class="tex" role="img" aria-label="   world(p) = world_parent( local(p) )
    base  → world:   local_base(p)
    arm   → world:   local_base( local_arm(p) )
@@ -217,6 +238,7 @@ A point of a node reaches the world through **every ancestor**, nearest first:
 \text{hand} \to \text{world}:&\quad \text{local}_{\text{base}}\Big(\text{local}_{\text{arm}}\big(\text{local}_{\text{hand}}(p)\big)\Big)
 \end{aligned}
 \]
+</div>
 </div>
 
 - each part is authored **once**, in its parent's frame; turn the base and everything below it turns
@@ -253,37 +275,35 @@ Bend the elbow 90°; **nothing else changes**:
 <div class="code-tabs">
 
 ```csharp
-void BuildArm(Transform baseNode, Transform arm, Transform hand)
-{
-    arm.SetParent(baseNode, false);      // false: keep the local values
-    hand.SetParent(arm, false);
-
-    baseNode.localPosition = new Vector3(2f, 0f, 0f);
-    baseNode.localRotation = Quaternion.AngleAxis(90f, Vector3.forward);
-    arm.localPosition = new Vector3(1f, 0f, 0f);
-    arm.localRotation = Quaternion.AngleAxis(90f, Vector3.forward);   // the elbow
-    hand.localPosition = new Vector3(1f, 0f, 0f);
-
-    Vector3 handWorld = hand.position;                         // (1, 1, 0)
+// the worked arm with the elbow bent 90°; baseNode, arm, hand: three GameObjects' Transforms
+void BuildArm(Transform baseNode, Transform arm, Transform hand) {
+    arm.SetParent(baseNode, false);      // arm becomes the base's child; false: keep local values
+    hand.SetParent(arm, false);          // hand becomes the arm's child
+    Quaternion turn = Quaternion.AngleAxis(90f, Vector3.forward);   // 90° about z
+    baseNode.localPosition = new Vector3(2f, 0f, 0f);   // set: (2, 0) in the world
+    baseNode.localRotation = turn;                      // set: the base turned 90°
+    arm.localPosition = new Vector3(1f, 0f, 0f);        // (1, 0) in the base's frame
+    arm.localRotation = turn;                           // the elbow, bent 90°
+    hand.localPosition = new Vector3(1f, 0f, 0f);       // (1, 0) in the arm's frame
+    Vector3 handWorld = hand.position;                         // get: the world position, (1, 1, 0)
     Vector3 tipWorld = hand.TransformPoint(0.5f, 0f, 0f);      // local to world: (0.5, 1, 0)
     Vector3 tipInArm = arm.InverseTransformPoint(tipWorld);    // world to local: (1.5, 0, 0)
 }
 ```
 
 ```javascript
+// the worked arm with the elbow bent 90°; baseNode, arm, hand: three THREE.Object3Ds
 function buildArm(baseNode, arm, hand) {
-  baseNode.add(arm);                       // add: keep the local values
-  arm.add(hand);
-
-  const zAxis = new THREE.Vector3(0, 0, 1);
-  baseNode.position.set(2, 0, 0);
-  baseNode.quaternion.setFromAxisAngle(zAxis, Math.PI / 2);
-  arm.position.set(1, 0, 0);
-  arm.quaternion.setFromAxisAngle(zAxis, Math.PI / 2);      // the elbow
-  hand.position.set(1, 0, 0);
-
-  baseNode.updateMatrixWorld();
-  const handWorld = hand.getWorldPosition(new THREE.Vector3());      // (1, 1, 0)
+  baseNode.add(arm);                       // arm becomes the base's child; add: keep local values
+  arm.add(hand);                           // hand becomes the arm's child
+  const zAxis = new THREE.Vector3(0, 0, 1);                   // the turning axis, z
+  baseNode.position.set(2, 0, 0);                             // (2, 0) in the world
+  baseNode.quaternion.setFromAxisAngle(zAxis, Math.PI / 2);   // the base turned 90°
+  arm.position.set(1, 0, 0);                                  // (1, 0) in the base's frame
+  arm.quaternion.setFromAxisAngle(zAxis, Math.PI / 2);        // the elbow, bent 90°
+  hand.position.set(1, 0, 0);                                 // (1, 0) in the arm's frame
+  baseNode.updateMatrixWorld();            // recompute the world matrices below the base
+  const handWorld = hand.getWorldPosition(new THREE.Vector3());      // fills, returns (1, 1, 0)
   const tipWorld = hand.localToWorld(new THREE.Vector3(0.5, 0, 0));  // local to world: (0.5, 1, 0)
   const tipInArm = arm.worldToLocal(tipWorld.clone());               // world to local: (1.5, 0, 0)
 }
@@ -344,6 +364,8 @@ A camera is one more node: on a tripod in the field, or riding a frame of the ba
 \[ \text{600 rpm: 10 turns a second, } 60^\circ \text{ per frame at 60 frames a second} \]
 </div>
 
+φ (phi): the spin angle; rpm: revolutions per minute; t: seconds since the release.
+
 **Step 3, wobble:** the nose tilts 3° toward a direction ψ that circles twice a second <a href="../../lib/demo.html?demo=football&amp;controls=step:3" target="_blank" rel="noopener">open step 3 ↗</a>
 
 <div class="tex" role="img" aria-label="   a turn by β = 3° about the axis (cos ψ, sin ψ, 0)        Rodrigues, with an axis that moves
@@ -357,6 +379,8 @@ A camera is one more node: on a tripod in the field, or riding a frame of the ba
 \end{aligned}
 \]
 </div>
+
+ψ (psi): the direction the nose leans, turning; β (beta): how far it leans.
 
 
 ---
@@ -387,6 +411,8 @@ A camera is one more node: on a tripod in the field, or riding a frame of the ba
 \]
 </div>
 
+v: the release speed; α (alpha): the release angle; g: gravity's pull; vy, vz: the velocity's y and z parts.
+
 
 ---
 
@@ -396,7 +422,7 @@ A camera is one more node: on a tripod in the field, or riding a frame of the ba
 
 - its world pose must not jump: its new local transform is its current world placement **seen from the cart's frame**
 - afterwards it rides the cart: the cart moves, the ball follows
-- Unity: `ball.SetParent(cart, true)`; three.js: `cart.attach(ball)`
+- Unity: `ball.SetParent(cart, true)`; three.js: `cart.attach(ball)`: both keep the **world** pose (`SetParent(…, false)` and `add` keep the local values instead)
 
 
 ---

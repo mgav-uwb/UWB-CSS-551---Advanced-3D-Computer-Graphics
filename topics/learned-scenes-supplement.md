@@ -128,20 +128,29 @@ One coordinate p through the encoding with L frequencies, counted by k = 0 … L
 
 ## Rendering a field: the volume integral
 
-A pixel is made by **marching a camera ray** `r(s) = o + s·d` through the field and compositing front to back:
+A pixel: **march a camera ray** through the field, compositing front to back.
+
+<div class="def"><span class="tag">Definition (the volume integral)</span>
 
 ```text
-   C(r) = ∫ T(s) · σ(r(s)) · c(r(s), d) ds        T(s) = exp( − ∫ σ(r(u)) du )   (the transmittance:
-          ─────────────────────────────                     ────────────────      how much of the ray survives to depth s)
+   C(r) = ∫ T(s) · σ(r(s)) · c(r(s), d) ds
+   T(s) = exp( − ∫ σ(r(u)) du ),   u from 0 to s
+```
 
-   sampled at points s₁ < … < sN, spacing δ (delta):
+- r(s) = o + s·d: the ray from the camera's position o in direction d; s: the distance along it
+- σ, c: the field's density and color; T(s): the transmittance, the ray left at depth s
+
+</div>
+
+Sampled at points s₁ < … < sN, spacing δ (delta):
+
+```text
    αᵢ = 1 − exp(−σᵢ δᵢ)        Tᵢ = ∏ (1 − αⱼ) over j < i        C = Σ Tᵢ αᵢ cᵢ
 ```
 
-- αᵢ, α (alpha), is the **opacity of the i-th slab**, Tᵢ how much of the ray is **still unblocked** when it gets there, Tᵢαᵢ the slab's **weight** in the pixel
-- this is the **alpha compositing** of the texturing lecture, run front to back; the weights sum to `1 − T(end)`, the rest is background
-- no depth buffer, no sorting of surfaces: **occlusion is a product of transmittances**
-- o: the camera's position; d: the ray's direction; s: the distance along it; u: a distance before s; ∏ (capital pi): a product; Σ (capital sigma): a sum
+- αᵢ, α (alpha): the **opacity of slab i**; Tᵢ: the ray **still unblocked** there; Tᵢαᵢ: its **weight**; ∏ (capital pi): a product; Σ (capital sigma): a sum
+- the texturing lecture's **alpha compositing**, front to back; the weights sum to 1 − T(end), the rest is background
+- no depth buffer, no sorting: **occlusion is a product of transmittances**
 
 
 ---
@@ -506,13 +515,21 @@ A 3D Gaussian projected to the screen is a 2D Gaussian with covariance `Σ′ = 
 
 ---
 
-## Where Σ comes from: a scale and a quaternion
+## Σ from a scale and a quaternion
 
-Gradient descent on nine covariance entries would not keep Σ symmetric positive definite, so each splat stores a **scale** `s` and a **rotation quaternion** `q`:
+Gradient descent on Σ's nine entries could make it an invalid shape, so each splat stores a **scale** s and a **rotation quaternion** q:
+
+<div class="def"><span class="tag">Definition (splat covariance)</span>
 
 ```text
-   Σ = R S Sᵀ Rᵀ,    S = diag(s),  R = R(q)          TRS (translate, rotate, scale) without the T
+   Σ = R S Sᵀ Rᵀ,    S = diag(s),  R = R(q)
+```
 
+- diag(s): s on the diagonal, zeros elsewhere; ᵀ: the transpose; R(q): the quaternion's rotation matrix; TRS (translate, rotate, scale) without the T
+
+</div>
+
+```text
    s = (0.16, 0.04, 0.04), rotated 30° about z:
    R = [ 0.866  −0.5    0 ]      RS columns: (0.1386, 0.08, 0), (−0.02, 0.0346, 0), (0, 0, 0.04)
        [ 0.5     0.866  0 ]
@@ -521,8 +538,7 @@ Gradient descent on nine covariance entries would not keep Σ symmetric positive
                                                [ 0       0       0.0016 ]
 ```
 
-- diag(s): s on the diagonal, zeros elsewhere; ᵀ: the transpose; R(q): the quaternion's rotation matrix
-- eigenvalues 0.16², 0.04², 0.04²; first eigenvector (0.866, 0.5, 0): the covariance remembers the scale and the rotation exactly
+- eigenvalues 0.16², 0.04², 0.04²; first eigenvector (0.866, 0.5, 0): Σ remembers the scale and the rotation exactly
 - the optimizer can move either one without ever producing an invalid shape
 
 
