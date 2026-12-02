@@ -126,7 +126,7 @@
 
 ### Diffusion models I: destroy, learn to undo, sample
 
-<small>(~90 min)</small>
+<small>(~112 min)</small>
 
 
 ---
@@ -295,12 +295,12 @@ Gaussian noises add up to one Gaussian noise, so the whole chain up to level t i
              =  ᾱ_t · 1        +  (1 − ᾱ_t) · 1          =  1
 ```
 
-- Var (variance): the spread squared; for independent parts the variances add, each times its weight **squared**, and the weights squared are `ᾱ_t` and 1 − `ᾱ_t`
+- x₀: clean picture; ε (epsilon): Gaussian noise; x_t: blend at level t; `ᾱ_t`: picture's share at t
+- Var (variance): spread squared; independent parts add variances times weights **squared** (`ᾱ_t` and 1 − `ᾱ_t`)
 
 </div>
 
-- the picture fades out exactly as fast as the noise fades in: the values never **blow up** or **shrink toward zero**, so the network always sees inputs of the same size
-- the course's digits have spread 0.78, not 1: their x_t spread goes from 0.78 at t = 0 to 1.00 at t = 1 (measured), close enough
+- the values never **blow up** or **shrink toward zero**, so the network always sees inputs of the same size (the course's digits: spread 0.78 to 1.00, measured)
 
 <div class="def"><span class="tag">Definition (signal-to-noise ratio)</span>
 
@@ -308,10 +308,11 @@ Gaussian noises add up to one Gaussian noise, so the whole chain up to level t i
    SNR(t)  =  picture's variance / noise's variance  =  ᾱ_t / (1 − ᾱ_t)
 ```
 
+- t: noise level, 0 to 1; `ᾱ_t`: the picture's share at t; 1 − `ᾱ_t`: the noise's share
+
 </div>
 
-- early, ᾱ near 1: SNR high, the picture under a faint layer of grain
-- late, ᾱ near 0: SNR near 0, the picture buried in static; equal at t = 0.5, 0 decibels (dB)
+- early (`ᾱ_t` near 1): high SNR, faint grain; late (`ᾱ_t` near 0): static; equal at t = 0.5, 0 decibels (dB)
 
 
 ---
@@ -613,7 +614,7 @@ for (let k = 0; k < steps; k++) {      // one step, from level ts[k] to ts[k + 1
 <img src="../../textbook/figures/diff-steps-curve.svg" class="media-shot" style="max-height: 210px;" alt="a gray curved path followed in three big steps, each step an arrow: Euler's straight steps (3 calls) drift outside the curve and miss its end by 0.46; Heun's averaged steps (6 calls) stay on it and miss by 0.07">
 
 - **better step rules**: Heun's method averages the directions at both ends of a step; DPM-Solver, built for diffusion, goes further
-- **distillation**: a fast **student** learns where a slow **teacher** lands after many steps; consistency models (2023): one or two steps
+- **straight paths and distillation** cut tens of steps to four or fewer (covered in Diffusion models II)
 
 
 ---
@@ -768,17 +769,6 @@ Keep the weights from ever becoming one-hot: give the softmax a minimum width h 
 
 ---
 
-## Memorization in large models
-
-The exact denoiser memorizes by construction; trained networks mostly do not, but not never:
-
-- Carlini et al. (2023) extracted **more than a thousand** training images from state-of-the-art diffusion models by generating many samples and searching for near-copies
-- duplicated training images were the most likely to come back
-- the course's check is the same idea on digits: the distance from a sample to its **nearest training example**; below 0.06 per pixel (3 % of the range) is a copy
-
-
----
-
 <!-- .slide: class="demo-full" -->
 
 ## Digits nobody wrote, by averaging
@@ -802,8 +792,8 @@ The exact denoiser memorizes by construction; trained networks mostly do not, bu
 | takes t and the class | through `ᾱ_t`, and by keeping only class c's images | as inputs: t as a wave code, the class as a learned code |
 | near the end of sampling | copies the nearest training image: **memorizes** | smooth between examples: **draws new** digits |
 
-- both answer "where was the clean image?", and the network is trained toward the formula's answer
-- the formula is exact; the network trades exactness for **speed** and **new images**
+- both answer "where was the clean image?", and the network trades exactness for **speed** and **new images**
+- large models still memorize duplicated training images (Carlini et al. 2023; measured in Diffusion models II); the demos flag any sample below 0.06 per pixel from a training digit as a copy
 
 
 ---

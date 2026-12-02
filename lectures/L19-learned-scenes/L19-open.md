@@ -14,11 +14,11 @@
   reveal.js: FLAT deck; notes follow "Note:"; plain-unicode math, no KaTeX;
   never two "_" on one markdown line outside a code fence; no "next time".
 
-  Plan (120 min, Tue 5:45-7:45 PM synchronous online; 43 slides before the supplement):
+  Minute plan (120 min, Tue 5:45-7:45 PM synchronous online; 45 slides before the supplement):
     0:00  Opening                                        2 min
-    0:02  Learned scenes (topic, 40 slides)             96 min
-    1:38  Wrap                                           2 min
-    1:40  Questions, HW8 help; buffer                   20 min
+    0:02  Learned scenes (topic, 39 content slides)     96 min
+    1:38  Quick checks (2 slides) and HW8 help          20 min
+    1:58  Wrap                                           2 min
     2:00  end
     After the wrap: the supplement (49 slides), time permitting, or reading.
   CUT 2026-10-08: the three discussion questions; their 6 minutes are questions and buffer.

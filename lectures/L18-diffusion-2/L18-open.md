@@ -15,10 +15,10 @@
   reveal.js: FLAT deck; notes follow "Note:"; plain-unicode math, no KaTeX;
   never two "_" on one markdown line outside a code fence; no "next time".
 
-  Plan (120 min, Thu 5:45-7:45 PM in person):
+  Minute plan (120 min, Thu 5:45-7:45 PM in person):
     0:00  Opening (2 slides)                             2 min
-    0:02  Diffusion models II (topic, 41 slides)       100 min
-    1:42  Questions and buffer                          11 min
+    0:02  Diffusion models II (topic, 39 slides)        95 min
+    1:37  Quick checks (2 slides) and buffer            16 min
     1:53  HW8 walk-through                               5 min
     1:58  Wrap                                           2 min
     2:00  end
@@ -52,9 +52,9 @@
 - **Latents**: the autoencoder; what an 8 × 8 block costs
 - **Text**: cross-attention, attention editing, text encoders
 - **Control**: ControlNet, rendered conditions, inpainting, SDEdit (stochastic differential editing)
-- **Text to 3D**: score distillation, DreamFusion and after
+- **Text to 3D**: score distillation, an image model judging renders of a 3D scene
 - **Judging**: FID (Fréchet inception distance), precision and recall, CLIP (contrastive language-image pretraining) score, memorization
 - the **HW8** (homework 8) walk-through
 
-<small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 3.2 and 5 to 9.</small>
+<small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 3.2, 5, and 7 to 9.</small>
 

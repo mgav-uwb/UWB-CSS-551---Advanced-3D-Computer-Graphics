@@ -697,7 +697,7 @@ Along the pixel row of the figure, at `u = 0.45`, front to back:
    2 blue       e^−0.255 = 0.775  0.7 × 0.775 = 0.542     0.515     0.279        (.20,.45,.90)
    3 yellow     e^−7.03 = 0.001   0.9 × 0.001 = 0.001     0.236     0.000        (.95,.75,.15)
 
-   C = 0.485·red + 0.279·blue + 0·yellow = (0.469, 0.223, 0.348);   T = 0.235 of the pixel shows the background
+   C = 0.485·red + 0.279·blue + 0·yellow = (0.468, 0.223, 0.348);   T = 0.235 of the pixel shows the background
 ```
 
 - `C = Σ Tᵢ αᵢ cᵢ`: the **NeRF march with three samples** instead of hundreds, sorted by depth once per frame

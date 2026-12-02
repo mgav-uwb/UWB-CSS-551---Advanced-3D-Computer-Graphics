@@ -94,13 +94,13 @@ Read the gallery like a renderer would:
 
 ## The merged field
 
-```text
-   generated assets in engines     textures, props, characters from a prompt, then authored on
-   learned rendering of authored   a renderer that is partly a network: denoising, upscaling,
-     scenes                          neural materials, learned lighting, upscaling
-   scenes from photographs         NeRF (neural radiance field) and splats as capture; edited, relit, exported
-   world models                    predict the next frame from an action: a renderer with no scene
-```
+| area | what it is |
+| ---- | ---------- |
+| **generated assets in engines** | textures, props, characters from a prompt, then authored on |
+| **learned rendering of authored scenes** | a renderer partly made of networks: denoising, upscaling, frame generation, neural materials, learned lighting |
+| **scenes from photographs** | NeRF (neural radiance field) and splats as capture; edited, relit, exported |
+| **world models** | predict the next frame from an action: a renderer with no scene |
+| **VR (virtual reality)** | two eyes at 90 Hz: stereo projection, reprojection, foveation |
 
 - every row stands on the pipeline: a camera, a projection, a depth buffer, a loop
 - what changes is **who authors the representation** and **what it is made of**
@@ -116,5 +116,5 @@ Read the gallery like a renderer would:
 | learned rendering | jitter, motion vectors, accumulation, path tracing | antialiasing, ray tracing, light transport |
 | scenes from photographs | poses, rays, compositing, projecting splats | viewing, rasterization, learned scenes |
 | world models | the frame loop, input, latency | interaction, diffusion |
-| VR (virtual reality) | two `V`s, reprojection, foveation | viewing, texture filtering, interaction |
+| VR | two `V`s, reprojection, foveation | viewing, texture filtering, interaction |
 

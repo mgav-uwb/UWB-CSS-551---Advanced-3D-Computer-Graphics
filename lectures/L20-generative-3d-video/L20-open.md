@@ -21,12 +21,12 @@
   reveal.js: FLAT deck; notes follow "Note:"; plain-unicode math, no KaTeX;
   never two "_" on one markdown line outside a code fence; no "next time".
 
-  Plan (120 min, Thu 5:45-7:45 PM in person; 48 slides in the core, 33 in the supplement):
+  Minute plan (120 min, Thu 5:45-7:45 PM in person; 52 slides in the core, 33 in the supplement):
     0:00  Opening                                                    2 min
-    0:02  Generative 3D and video, networks, VR (topic, 37 slides)  86 min
-    1:28  Graphics meets generative models (topic, 8 slides)        14 min
-    1:42  Wrap                                                       2 min
-    1:44  Questions and buffer, or the supplement                   16 min
+    0:02  Generative 3D and video, networks, VR (topic, 38 slides)  88 min
+    1:30  Graphics meets generative models (topic, 8 slides)        14 min
+    1:44  Quick checks (2 slides) and buffer                        14 min
+    1:58  Wrap                                                       2 min
     2:00  end
   CUT 2026-10-08: the six discussion questions; their 18 minutes are questions and buffer.
 -->
@@ -48,11 +48,11 @@
 
 ## Tonight
 
-- **Generative 3D, three routes**: what an engine needs; a 2D image model as critic, and how it fails; views that agree; reconstruction in one pass
+- **Generative 3D, three routes**: engine needs; 2D model as critic; views that agree; one-pass reconstruction
 - **Video**: a time axis, the attention bill, a 3D autoencoder, flicker, render-then-restyle
-- **World models**: the loop, drift, GameNGen and four steps live, noising the context, Genie
-- **Networks inside the renderer**: upscaling, frame generation, jitter and accumulation, radiance caching
-- **Relighting, and VR (virtual reality)**: one number with many answers; the frame budget, latency, reprojection, foveation
+- **World models**: the loop, drift, GameNGen live, noising the context, Genie
+- **Networks inside the renderer & VR (virtual reality)**: upscaling, frame generation, jitter, accumulation; 11 ms headset budget, reprojection, foveation
+- **Relighting**: one number with many answers; separating material from light
 - **Graphics meets generative models**: reading a generated image, data and compute, provenance, the merged field
 
 <small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 8 and 10, and <a href="../../textbook/learned-scenes.html">Learned Scenes</a>, Section 9.</small>

@@ -91,12 +91,13 @@ Everything so far is **forward** rendering: **you build** the geometry and mater
 
 ---
 
-## Where the poses come from: structure from motion
+## Structure from motion: poses first
 
-Before any learning, a **structure-from-motion** program (COLMAP, Schönberger & Frahm 2016) finds the same features in many photos and solves for every camera's position and orientation, plus a sparse cloud of 3D points.
+Before any learning, **structure from motion** (COLMAP, Schönberger & Frahm 2016) matches features across photos to solve for every camera's pose and a sparse 3D point cloud.
 
-- its core step is **triangulation**: two cameras see the same feature, and the 3D point is where their two rays meet
-- a small matching error moves the point: little when the rays meet at a **wide angle**, a lot when they are nearly parallel
+<img src="../L19-learned-scenes/figures/sfm-triangulation.svg" class="media-shot" style="max-height: 195px;" alt="left: wide-baseline cameras intersect at a sharp angle with a tiny uncertainty region; right: narrow-baseline nearly parallel rays produce a long smeared depth error">
+
+- **triangulation**: two cameras see the same feature; the 3D point sits where their rays meet (wide angle = sharp; nearly parallel = smeared)
 - every NeRF and splat scene starts from these poses; bad poses make **blur that no training fixes**
 
 
@@ -315,11 +316,12 @@ Instant-NGP, instant neural graphics primitives (Müller et al. 2022), moves the
 
 ## Aliasing: cones, not rays
 
-A pixel sees a **cone** that widens with distance; NeRF samples an infinitely thin ray, so a scene trained close up **shimmers** when seen from far away.
+A pixel sees a **cone** that widens with distance; NeRF samples an infinitely thin ray, so a scene trained close up **shimmers** from far away.
 
-- Mip-NeRF (Barron et al. 2021; "mip" as in mipmap) encodes a small **region** of space instead of a point
+<img src="../L19-learned-scenes/figures/mip-cone.svg" class="media-shot" style="max-height: 205px;" alt="left: a thin NeRF ray hits a single stripe and shimmers; right: a widening Mip-NeRF pixel cone averages a Gaussian region across the stripes, prefiltering high frequencies">
+
+- **Mip-NeRF** (Barron et al. 2021; "mip" as in mipmap) encodes a small **region** inside the cone instead of a point
 - frequencies finer than the region **fade out** automatically: the antialiasing lecture's prefilter, applied to the network's input
-- the same scene renders without shimmer at every distance
 
 
 ---
@@ -375,9 +377,7 @@ A density field is fog: it has no crisp surface to extract.
 
 ## Projecting a splat: the formulas HW8 uses
 
-Given, not derived: scales s, rotation R, center t = (x, y, z) in camera space with z > 0 in front (HW8's convention), focal length f.
-
-<div class="def"><span class="tag">Definition (splat projection)</span>
+<div class="def"><span class="tag">Definition (splat projection, camera space)</span>
 
 ```text
    Σ  = M Mᵀ,   M = R · diag(s)
@@ -389,9 +389,9 @@ Given, not derived: scales s, rotation R, center t = (x, y, z) in camera space w
    radii √(m + h), then √(m − h);   angle ½ · atan2(2b, a − c)
 ```
 
-- Σ: the 3D shape, a unit sphere scaled, then rotated; J: the pinhole Jacobian at t
-- Σ′: the shape on the screen; m: the average spread; h: how unequal the directions are
-- diag(s): s on the diagonal; ᵀ: transpose; atan2(y, x): the angle of (x, y); long radius first
+- s: scales; R: camera-space rotation (so view rotation `W = I`); t = (x, y, z): center with z > 0 in front (HW8); f: focal length
+- Σ: 3D shape; J: pinhole Jacobian at t; Σ′: 2×2 screen shape with entries a, b, c; m, h: average spread and anisotropy
+- diag(s): s on diagonal; ᵀ: transpose; atan2(y, x): angle of (x, y); long radius first
 
 </div>
 
@@ -421,7 +421,7 @@ Given, not derived: scales s, rotation R, center t = (x, y, z) in camera space w
 
 ## Blending: the march's rule, with splats
 
-<img src="../../textbook/figures/ls-splat.svg" style="width: 181px; height: 170px; object-fit: cover; object-position: right center;" alt="three colored splats along one pixel row, red in front, blue, then yellow, and their front-to-back composite">
+<img src="../L19-learned-scenes/figures/splat-row.svg" class="media-shot" style="max-height: 195px;" alt="three colored splats along one pixel row, red in front, blue, then yellow, and their front-to-back composite marked at u = 0.45">
 
 <div class="def"><span class="tag">Definition (splat blending)</span>
 
@@ -491,12 +491,13 @@ A leaf looks different from different sides. Each splat stores its color as a fe
 
 ## Clone or split
 
-Every few hundred iterations, each Gaussian whose **screen-space position gradient** stays large (the optimizer keeps pulling it) is densified:
+Every few hundred iterations, a Gaussian whose **screen-space position gradient** stays large is densified:
 
-- small means its largest scale is at most 1 % of the scene's size
-- a **small** one is **cloned**: a copy, moved along the pull; the region needs more blobs
-- a **large** one is **split** into two smaller ones: one blob is covering detail it cannot represent
-- either way, a large pull means the Gaussian **cannot fit its region alone**; the count grows from the structure-from-motion points to hundreds of thousands
+<img src="../L19-learned-scenes/figures/clone-split.svg" class="media-shot" style="max-height: 190px;" alt="left: a small Gaussian under a large pull is cloned and shifted along the pull; right: a large Gaussian covering too much detail is split into two smaller Gaussians">
+
+- **small** (scale ≤ 1 % of scene size) → **clone**: copy and move along the pull; the region needs more blobs
+- **large** → **split** into two smaller ones: one blob is covering detail it cannot represent
+- either way, a large pull means one blob **cannot fit its region alone**; count grows into hundreds of thousands
 
 
 ---

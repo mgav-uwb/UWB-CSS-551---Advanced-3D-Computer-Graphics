@@ -8,28 +8,60 @@
   which match textbook/figures/numbers.json.
 -->
 
-### HW8, and the wrap
+### Quick checks, HW8, and the wrap
 
-<small>(~7 min)</small>
+<small>(~12 min)</small>
+
+
+---
+
+## Check 1: raising the guidance weight
+
+Classifier-free guidance uses `x̂₀(∅) + w · (x̂₀(c) − x̂₀(∅))` at each step. What happens when you raise `w` well above 1 (say from 1 to 7)?
+
+<div class="pi-options">
+<div><b>A.</b> Samples match the condition more strongly and vary less; too large a w saturates them.</div>
+<div><b>B.</b> Samples vary more, because two network passes add twice as much random noise.</div>
+<div><b>C.</b> Samples follow the condition less, because the unconditional term grows with w.</div>
+<div><b>D.</b> Nothing changes visually; w only cuts the number of sampling steps needed.</div>
+</div>
+
+
+---
+
+## Check 2: what latent diffusion trades
+
+Stable Diffusion denoises a 64×64×4 latent instead of a 512×512×3 image. What is the main gain, and where does the method fail first?
+
+<div class="pi-options">
+<div><b>A.</b> 48× fewer numbers to denoise; fails first on small text, distant faces and fingers inside 8×8 blocks.</div>
+<div><b>B.</b> No noise schedule is needed in latent space; fails first on large background colors.</div>
+<div><b>C.</b> Exact pixel reconstruction of training images; fails first on memory bandwidth.</div>
+<div><b>D.</b> One-step sampling with no denoiser loop; fails first on captions longer than 77 tokens.</div>
+</div>
 
 
 ---
 
 ## HW8: diffusion and learned scenes
 
-Out tonight, due **Friday December 11, 11:59 PM**, the last day work is accepted (no late token). JavaScript (the WebGL track) or a Python notebook. Six functions, each checked against the text's numbers:
+Due **Fri Dec 11, 11:59 PM** (last day accepted; no late token). JS or Python; six functions checked against the text:
 
-```text
-   denoise(x, t, data)           exact denoiser, spiral, step 15 of 50   x̂₀ = (0.0367, 0.1490)
-   ddimStep(x, x̂₀, tFrom, tTo)   one DDIM step                           (0.8534, 1.0442)
-   sampleDDIM(starts, data, 50)  the sampler, first 60 starts            mean distance 0.0090
-   renderRay(σ, colors, δ)       Lecture 19's 5 samples                  C = (0.791, 0.217, 0.226), T = 0.0672
-   projectSplat(s, 30°, t, f)    Lecture 19's worked splat               radii 40.11, 10.00 px at 30.0°
-   compositeSplats(row, u)       three splats at u = 0.45                C = (0.468, 0.223, 0.348), T = 0.2354
-```
+<div style="font-size: 0.78em;">
 
-- the library's own denoiser and sampler are the **answer key**, not the tool: compare against them, do not call them
-- <a href="../../homework/hw08/index.html">the HW8 page</a> has the skeleton for each track and the tolerances
+| Function | Test case | Expected output |
+| --- | --- | --- |
+| `denoise(x, t, data)` | spiral, step 15 of 50 | `x̂₀ = (0.0367, 0.1490)` |
+| `ddimStep(x, x0hat, t1, t2)` | one DDIM step | `(0.8534, 1.0442)` |
+| `sampleDDIM(starts, data, 50)` | first 60 starts | mean dist `0.0090` |
+| `renderRay(σ, colors, δ)` | L19's 5 samples | `C = (0.791, 0.217, 0.226)`, `T = 0.0672` |
+| `projectSplat(s, 30°, t, f)` | L19's worked splat | radii `40.11, 10.00 px` at `30.0°` |
+| `compositeSplats(row, u)` | 3 splats at `u = 0.45` | `C = (0.468, 0.223, 0.348)`, `T = 0.2354` |
+
+</div>
+
+- σ (sigma): density; δ (delta): step; C: color; T: transmittance left; compare against the library, do not call it
+- <a href="../../homework/hw08/index.html">the HW8 page</a> has the skeletons and tolerances
 
 
 ---
@@ -40,7 +72,7 @@ Out tonight, due **Friday December 11, 11:59 PM**, the last day work is accepted
 - Guidance extrapolates past the conditional estimate: sharper, less varied, clamped at the rail; rescaling, intervals and distillation are its repairs
 - Score distillation turns an image model into a **judge of renders**; with a differentiable renderer it trains a 3D scene, and it averages rather than samples
 
-- **Read**: <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 3.2 and 5 to 9
+- **Read**: <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 3.2, 5, and 7 to 9
 - **Out**: HW8, due Friday December 11, 11:59 PM
 - **Quiz 7**, on Canvas: tonight 8 PM to Sunday December 6, 11:59 PM; Lectures 15 to 17, HW6 and HW7
 

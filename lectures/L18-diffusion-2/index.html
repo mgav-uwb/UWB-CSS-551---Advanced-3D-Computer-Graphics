@@ -33,17 +33,10 @@
        only the on-slide footprint shrinks. */
     [data-demo] { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: center; }
     [data-demo] .demo-controls { flex: 1 1 100%; max-width: 460px; margin: 0 auto; }
-    [data-demo] .demo-viewport { height: 200px !important; overflow: hidden; }
-    [data-demo] canvas { height: 200px !important; width: auto !important; }
+    [data-demo] .demo-viewport { height: 210px !important; overflow: hidden; }
+    [data-demo] canvas { height: 210px !important; width: auto !important; }
     /* fallback shows only when the live demo failed to build */
     .reveal .viz-fallback { font-size: 0.6em; text-align: left; }
-
-    /* Demo embeds (one set of scoped rules for every embed in this lecture):
-       keep viewport and readout side by side, crop the viewport to 210px so a
-       teaser embed stays inside the 700px budget. Full-slide exhibits
-       (section.demo-full) override the crop. */
-    [data-demo] .demo-viewport { height: 210px !important; }
-    [data-demo] canvas { height: 210px !important; }
     [data-demo] .demo-panel .mat-panel { font-size: 12px; }
     [data-demo] .demo-panel .mat-panel td { padding: 1.5px 6px; }
     [data-demo] .demo-panel .demo-hint { font-size: 10px !important; margin: 6px 0 0 !important; }
@@ -60,6 +53,8 @@
     .reveal .credit { display: block; font-size: 12px; color: #8b93a7; margin-top: 4px; }
     .reveal .two { display: flex; gap: 18px; align-items: flex-start; }
     .reveal .two > div { flex: 1 1 0; min-width: 0; }
+    /* quick check questions: four options in two columns */
+    .reveal .pi-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em 1.4em; font-size: 0.84em; margin-top: 0.5em; text-align: left; }
   </style>
 </head>
 <body>
@@ -68,17 +63,17 @@
       <!-- One section per file, in order: the lecture opening (L18-open.md),
            one or more ../../topics/*.md, then discussion and wrap (L18-discuss.md),
            then the topic's supplement (time permitting, or reading). -->
-      <section data-markdown="L18-open.md?v=20261130a"
+      <section data-markdown="L18-open.md?v=20261201g"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">
       </section>
-      <section data-markdown="../../topics/diffusion-2.md?v=20261130c"
+      <section data-markdown="../../topics/diffusion-2.md?v=20261201g"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">
       </section>
-      <section data-markdown="L18-discuss.md?v=20261130a"
+      <section data-markdown="L18-discuss.md?v=20261201g"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">

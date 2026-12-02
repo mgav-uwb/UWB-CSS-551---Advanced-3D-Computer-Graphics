@@ -67,7 +67,7 @@
 
 ### Diffusion models II: conditioning, guidance, latents, control, text to 3D
 
-<small>(~100 min)</small>
+<small>(~95 min)</small>
 
 
 ---
@@ -77,14 +77,14 @@
 <div class="def"><span class="tag">Definition (forward process and DDIM step)</span>
 
 ```text
-   forward:   x_t    = √ᾱ·x₀ + √(1 − ᾱ)·ε
-   guess:     x̂₀     = net(x_t, t)
-   implied:   ε̂      = (x_t − √ᾱ·x̂₀) / √(1 − ᾱ)
-   DDIM:      x_next = √ᾱ′·x̂₀ + √(1 − ᾱ′)·ε̂
+   forward:   x_t   = √ᾱ_t·x₀ + √(1 − ᾱ_t)·ε
+   guess:     x̂₀    = net(x_t, t, c)
+   implied:   ε̂     = (x_t − √ᾱ_t·x̂₀) / √(1 − ᾱ_t)
+   DDIM:      x_t′  = √ᾱ_t′·x̂₀ + √(1 − ᾱ_t′)·ε̂
 ```
 
-- x₀: the clean image; x_t: it at noise level t, from 0 (clean) to 1 (all noise); ε (epsilon): the drawn noise
-- ᾱ (alpha-bar): the schedule, the picture's share at t; ᾱ′: at the next, lower level; hats mark guesses
+- x₀: clean image; x_t: it at noise level t (0 clean to 1 all noise); ε (epsilon): drawn noise; c: condition, or none
+- `ᾱ_t`, `ᾱ_t′` (alpha-bar): the picture's share at t and at the next, lower level t′; hats mark guesses
 
 </div>
 
@@ -132,7 +132,7 @@ The course's digit network (1,002,064 weights) reads one long input vector:
 The noise level becomes **64 numbers**: sines and cosines of the time at 32 frequencies, from fast to slow.
 
 - fast waves tell **neighboring steps** apart; slow waves say roughly **where** in the run a step is
-- the same idea as a transformer's position encoding and the positional encoding of NeRF (neural radiance fields): hand a small network a range of frequencies
+- the same idea as a transformer's position encoding and the coordinate-network Fourier features from earlier (and next week's learned scenes): hand a small network a range of frequencies
 - these 64 numbers fill the time slot of the input on the last slide
 
 
@@ -343,12 +343,13 @@ The chapter's sampler table: the same exact denoiser on the spiral, mean distanc
 
 ---
 
-## Crossing paths, and why reflow straightens them
+## Crossing paths, and reflow
 
-- pair images with noises **at random** and the straight segments **cross**
-- at a crossing the network sees one point on two paths, learns their average direction, and the sampled path **bends**
-- **rectified flow** (Liu et al. 2022): run the trained model once, pair each noise with the image it produced, and train again on those pairs
-- the model's own paths never cross, so the new paths are **straighter**: fewer steps for the same accuracy, the route to samplers of one to four steps
+<img src="../L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 215px;" alt="left: random pairing between data and noise creates crossing straight lines so the learned average path bends; right: reflow re-pairs along the model's non-crossing paths so the lines stay straight">
+
+- random pairings **cross**: at a crossing the network averages both directions, so the sampled path **bends**
+- **rectified flow** (Liu et al. 2022): sample the trained model once, pair each noise with its output, and train again
+- the model's own paths never cross, so the new paths are **straighter**: the route to samplers of one to four steps
 
 
 ---
@@ -414,7 +415,7 @@ The chapter's sampler table: the same exact denoiser on the spiral, mean distanc
 
 ## The autoencoder behind the latent
 
-A **variational autoencoder** (VAE; Kingma & Welling 2014) sits between the image and the latent:
+A **variational autoencoder** (VAE; Kingma & Welling 2013) sits between the image and the latent:
 
 - the **encoder** maps an image not to one latent but to a small **cloud** around it: a center and a spread for every latent number
 - the **decoder** is trained on points drawn from that cloud, so it learns to decode a **neighborhood**, not a single point
@@ -426,13 +427,9 @@ A **variational autoencoder** (VAE; Kingma & Welling 2014) sits between the imag
 
 ## What eight-fold downsampling costs
 
-Each latent cell stands for an **8×8 block** of pixels. The decoder, not the diffusion model, decides everything inside a block.
+Each latent cell stands for an **8×8 block** of pixels (4,096 cells for a 512×512 image). The decoder, not the diffusion model, decides everything inside a block.
 
-```text
-   a 12-pixel-tall letter:   12 / 8 = 1.5 latent cells tall
-   a 32-pixel face:          32 / 8 = 4 cells across: eyes, nose and mouth share 16 cells
-   a 512×512 image:          64 × 64 = 4,096 cells in all
-```
+<img src="../L18-diffusion-2/figures/latent-blocks.svg" class="media-shot" style="max-height: 225px;" alt="left: a 12-pixel-tall letter A spanning 1.5 latent cells of 8 by 8 pixels; right: a 32-pixel face spanning 4 by 4 = 16 latent cells, with eyes, nose and mouth sharing a few cells">
 
 - small text, distant faces and fingers are drawn **mostly by the decoder**, from a handful of numbers: that is where latent models fail first
 - the fixes at scale: more latent channels (16 instead of 4 in later models) and higher resolutions
@@ -442,15 +439,14 @@ Each latent cell stands for an **8×8 block** of pixels. The decoder, not the di
 
 ## Scaling the condition
 
-<div class="problem-card"><b>The class slot</b><p>a learned vector of 64 numbers per digit</p><p>beside the noisy image on the network's input</p></div>
+<div class="problem-card"><b>The class slot</b><p>64 numbers per digit</p><p>beside the noisy image</p></div>
 
-The digit network's class vector becomes the caption's **word vectors**, read by **cross-attention** in every layer:
+The class vector becomes the caption's **word vectors**, read by **cross-attention** in every layer:
 
-- each image region asks a question (its **query**); each caption word offers a **key** and a **value**
-- a region takes a weighted mix of the words' values, weighted by how well each key matches its query: a region showing the cube listens mostly to "cube"
-- different regions weigh the same caption differently: that is how a caption says **what goes where**
-- the word vectors come from **CLIP**'s text encoder, trained so an image and its caption embed near each other
-- captions are cut at **77 tokens**: words past the limit never reach the image
+<img src="../L18-diffusion-2/figures/cross-attention.svg" class="media-shot" style="max-height: 205px;" alt="image regions on the left send queries to caption words on the right: region q1 weighs red and cube heavily, region q2 weighs blue and sphere heavily">
+
+- each image region asks a **query**; each caption word offers a **key** and **value**: different regions listen to different words, which is how a caption says **what goes where**
+- word vectors come from **CLIP**'s text encoder (cut at **77 tokens**: words past the limit never reach the image)
 
 
 ---
@@ -602,7 +598,7 @@ SDEdit (stochastic differential editing; Meng et al. 2021, arXiv:2108.01073): no
 
 ## Text to 3D: score distillation
 
-Optimize a 3D scene (a NeRF, or 3D Gaussians) so that **its renders look right** to a frozen, text-conditioned image model (DreamFusion, Poole et al. 2022):
+Optimize a 3D scene (a neural field or 3D blobs, next week's topic) so that **its renders look right** to a frozen, text-conditioned image model (DreamFusion, Poole et al. 2022):
 
 ```text
    repeat:
@@ -621,44 +617,11 @@ Optimize a 3D scene (a NeRF, or 3D Gaussians) so that **its renders look right**
 
 ## What score distillation converges to
 
-<img src="../L18-diffusion-2/figures/sds-toy.svg" class="media-shot" style="max-height: 240px;" alt="left: twelve points pulled by score distillation from scattered starts to one clump near the spiral's center; right: DDIM carries the same twelve starts onto twelve different places on the spiral">
+<img src="../L18-diffusion-2/figures/sds-toy.svg" class="media-shot" style="max-height: 230px;" alt="left: twelve points pulled by score distillation from scattered starts to one clump near the spiral's center; right: DDIM carries the same twelve starts onto twelve different places on the spiral">
 
 - twelve starts, one image model: score distillation pulls all twelve to **one point**, **off the data**; DDIM carries them to twelve points **on** it
 - at high noise the model's guess is the data's **average**, and every noise level pulls toward it: it **averages**, it does not sample
-- hence smooth, over-simple results; the very high guidance it needs **saturates** the colors
-
-
----
-
-## DreamFusion, by the numbers
-
-From the paper (Poole et al. 2022, arXiv:2209.14988):
-
-```text
-   image model:       Imagen's 64×64 base model, frozen            renders:  64×64
-   noise levels:      drawn evenly from 0.02 to 0.98              (the extremes are numerically unstable)
-   guidance weight:   w = 100                                     (image sampling uses 5 to 30)
-   optimization:      15,000 iterations, about 1.5 hours on a TPU (tensor processing unit) v4 machine with 4 chips
-   view prompts:      elevation above 60°: append "overhead view";
-                      otherwise a weighted mix of "front view", "side view", "back view" by azimuth
-```
-
-- the view prompts are a **patch for the extra-face problem**: they tell the judge which side it is looking at
-- 64×64 renders explain the soft look of the results; the successors add resolution
-
-
----
-
-## After DreamFusion
-
-| paper | what it changed |
-| ----- | --------------- |
-| Magic3D (Lin et al. 2022, arXiv:2211.10440) | coarse NeRF first, then a **mesh** refined with a latent diffusion model at high resolution |
-| ProlificDreamer (Wang et al. 2023, arXiv:2305.16213) | **variational** score distillation: treats the 3D scene as a random variable, works at ordinary guidance, less saturation |
-| Zero-1-to-3 (Liu et al. 2023, arXiv:2303.11328) | an image model conditioned on a **relative camera change**: the step to the multi-view route |
-
-- all three keep the core loop: render, noise, ask a frozen image model, backpropagate through the renderer
-- the generative 3D topic takes the multi-view route further
+- hence smooth, over-simple shapes and extreme guidance (`w = 100` in DreamFusion) that **saturates** colors; the generative-3D lecture takes DreamFusion and its successors further
 
 
 ---
@@ -685,20 +648,14 @@ A generator's samples are supposed to be new, so there is no reference image. Co
 
 ---
 
-## Precision and recall: quality and coverage apart
+## Precision and recall
 
-Kynkäänniemi et al. (2019, arXiv:1904.06991) ask two questions with nearest-neighbor balls: are the samples **on** the data (precision), and does the data get **covered** (recall)?
+Kynkäänniemi et al. (2019, arXiv:1904.06991) ask two questions with nearest-neighbor balls: are samples **on** the data (precision), and is the data **covered** (recall)?
 
-```text
-   real points   0, 1, 2, 3, 4          each real ball: radius to its nearest real neighbor = 1
-   generated     0.4, 1.2, 3.1, 6       each generated ball: radius to its nearest generated neighbor
+<img src="../L18-diffusion-2/figures/precision-recall.svg" class="media-shot" style="max-height: 195px;" alt="real points 0, 1, 2, 3, 4 with radius-1 balls and generated samples 0.4, 1.2, 3.1, 6: three of four samples fall inside real balls (precision 0.75) and all five real points fall inside sample balls (recall 1.00)">
 
-   precision:  samples inside some real ball:        0.4 ✓   1.2 ✓   3.1 ✓   6 ✗        3/4 = 0.75
-   recall:     real points inside some sample ball:  0 ✓ 1 ✓ 2 ✓ 3 ✓ 4 ✓                   5/5 = 1.00
-```
-
-- heavy guidance raises precision (typical samples) and lowers recall (less variety); one FID number mixes the two
-- the toy's balls reach the **nearest** neighbor (`k = 1`); in practice the points are image embeddings and the balls reach the `k`-th nearest, `k = 3`
+- heavy guidance raises precision (typical samples) and lowers recall (less variety); FID mixes both
+- the toy uses the nearest neighbor (`k = 1`); in practice, image embeddings use `k = 3`
 
 
 ---
@@ -730,15 +687,14 @@ Carlini et al. (2023, arXiv:2301.13188) extracted **over a thousand training ima
 
 ---
 
-## What still breaks, and what the pipeline supplies
+## What image diffusion still breaks
 
-| failure of a diffusion model | why | what graphics has instead |
-| ---------------------------- | --- | ------------------------- |
-| the cup changes between frames | no object persists between samples | a scene graph: the cup is one node |
-| hands with six fingers, text that does not spell | fine structure drawn by the decoder from a few latent cells | geometry and glyphs, drawn exactly |
-| cannot move the camera an inch | no camera exists | the view matrix `V`, recomputed per frame |
-| an edit changes everything | every sample re-rolls the whole picture | edit a node, re-render |
-| physics is only plausible | nothing integrates motion | a simulation step |
+| failure of an image diffusion model | why | what graphics has instead |
+| ----------------------------------- | --- | ------------------------- |
+| hands with six fingers, misspelled text | fine structure invented by the decoder from a few latent cells | geometry and glyphs, drawn exactly |
+| cannot move the camera an inch | no 3D camera exists | the view matrix `V`, recomputed per frame |
+| an edit changes everything | every sample re-rolls the whole picture | edit one scene-graph node, re-render |
+| lighting and shadows can contradict | no light source or physics simulation | a scene with explicit lights and laws |
 
 - the merged field uses each for what it is good at: the pipeline for **structure and control**, the model for **appearance**
 
@@ -749,7 +705,7 @@ Carlini et al. (2023, arXiv:2301.13188) extracted **over a thousand training ima
 
 | Year | Paper | What it added |
 | ---- | ----- | ------------- |
-| 2014 | Kingma & Welling, VAE | the autoencoder behind latent diffusion |
+| 2013 | Kingma & Welling, VAE | the autoencoder behind latent diffusion |
 | 2017 | Heusel et al. | the Fréchet inception distance |
 | 2021 | Radford et al., CLIP | text and images in one space |
 | 2022 | Ho & Salimans | classifier-free guidance |

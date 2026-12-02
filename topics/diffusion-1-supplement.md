@@ -15,8 +15,7 @@
   Euler's method is Δt.
   reveal.js: FLAT; notes follow "Note:"; plain-unicode math and ```text fences (no KaTeX); never two
   "_" on one markdown line outside a code fence or code span.
-EDIT 2026-12-01: "Digits on the shell, live" (diffusion-path view:shell, built by css551-demos at Marcel's request: the
-  core's thin-shell figure with a t slider, hover and a class filter) mounted before "The walk, measured, live".
+  EDIT 2026-12-01: "Digits on the shell, live" (diffusion-path view:shell) moved to the core topic (diffusion-1.md).
 -->
 
 ### Supplement: diffusion models I, further
