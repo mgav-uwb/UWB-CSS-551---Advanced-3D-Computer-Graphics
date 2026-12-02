@@ -1,0 +1,360 @@
+<!doctype html>
+<!-- CSS 551 SKETCH: Diffusion Models (Part I, Problem-First Restructuring).
+     Draft companion to sketch/L17-diffusion-1/index.html. Uses the shared textbook.css,
+     MathJax, and the course's computed figures and numbers. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diffusion Models (Restructured Sketch) - CSS 551</title>
+    <script>
+      window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="../../textbook/textbook.css" />
+    <style>
+      .sketch-banner {
+        border: 1px solid #d8b4fe; border-left: 4px solid #7c3aed; border-radius: 8px;
+        background: #f5f0ff; padding: 13px 16px; margin: 0 0 22px;
+        font-family: system-ui, -apple-system, Segoe UI, sans-serif; font-size: 14px; color: #2e1065;
+      }
+      .sketch-banner a { color: #6d28d9; font-weight: 600; }
+      .sketch-banner .tag { color: #7c3aed; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="sketch-banner">
+        <span class="tag">Draft Sketch · Problem-First Order</span>
+        Companion chapter to the <a href="../L17-diffusion-1/index.html">L17 Problem-First Sketch Deck</a>.
+        Compare against the <a href="../../textbook/diffusion-models.html">current live chapter</a> or return to <a href="../index.html">/sketch/</a>.
+        <details>
+          <summary>What changed from the current chapter order?</summary>
+          <table>
+            <tr><th>Current chapter (bottom-up)</th><th>This sketch (problem-first)</th><th>Why move it?</th></tr>
+            <tr><td>1. Forward process, Gaussian noise, schedules, thin shells</td><td>1. Why one denoising step fails (the blur dilemma)</td><td>Students see the goal and feel why many small steps are needed in the first 3 minutes.</td></tr>
+            <tr><td>2. Exact denoiser (4 parameterizations)</td><td>2. Sampling as small nudges (geometry first, then DDIM/DDPM)</td><td>"Nudge partway toward a blurry guess" prevents the "why re-noise?" confusion.</td></tr>
+            <tr><td>3. Training &amp; loss</td><td>3. Training, and why Gaussian noise, schedules &amp; square roots exist</td><td>Every formula in the forward process now answers a question raised by line 5 of the training loop.</td></tr>
+            <tr><td>4. Sampling &amp; ODEs</td><td>4. Exact lookup denoiser vs. trained network</td><td>The memorization-vs-generalization punchline lands with full force right after training.</td></tr>
+            <tr><td>5. Flow matching &nbsp; 6. Network</td><td>5. Thin shells and starting noise (slerp, off-shell bugs)</td><td>High-dimensional geometry arrives right when it explains real interpolation and brightness bugs.</td></tr>
+            <tr><td>(Family taxonomy at start of L17)</td><td>6. Error diagnosis &amp; generative model families</td><td>Every row of VAE / GAN / AR / Flow / Diffusion makes concrete sense once diffusion is lived.</td></tr>
+          </table>
+        </details>
+      </div>
+
+      <h1>Diffusion Models <span class="era">Part I Sketch</span></h1>
+      <blockquote class="epigraph">
+        &ldquo;The essential idea, inspired by non-equilibrium statistical physics, is to systematically and slowly destroy structure in a data distribution through an iterative forward diffusion process. We then learn a reverse diffusion process that restores structure in data, yielding a highly flexible and tractable generative model of the data.&rdquo;
+        <cite>Sohl-Dickstein, Weiss, Maheswaranathan and Ganguli, 2015, arXiv:1503.03585</cite>
+      </blockquote>
+
+      <p class="lead">
+        Try to turn pure static into a sharp photograph in a single neural-network pass and squared error gives you a gray blur. Ask a network to clean up only a tiny bit of noise, and the task becomes easy. Diffusion bridges the two with a staircase of small denoising steps: destroy structure gradually with fixed arithmetic, train a network by plain regression to undo it, and walk fresh noise down the staircase a little at a time.
+      </p>
+
+      <div class="toc">
+        <strong>Contents (Part I: Mechanism, matching L17)</strong>
+        <ol>
+          <li><a href="#why-not-one-step">Why one denoising step fails</a></li>
+          <li><a href="#sampling">Sampling as small nudges (DDIM and DDPM)</a></li>
+          <li><a href="#training-and-forward">Training, and why Gaussian noise, schedules and square roots exist</a></li>
+          <li><a href="#lookup-to-network">From lookup table to generator: exact denoiser vs. trained network</a></li>
+          <li><a href="#thin-shells">Thin shells: why the starting noise matters</a></li>
+          <li><a href="#landscape">Three sources of error, and where diffusion sits</a></li>
+        </ol>
+      </div>
+
+<!-- ============================================================ -->
+      <h2 id="why-not-one-step">1 &middot; Why one denoising step fails</h2>
+      <p>
+        Before writing any equation, watch what the finished system does. A three-layer perceptron of 1,002,064 weights, trained for fifteen minutes on a laptop processor on 60,000 handwritten digits, turns pure static into twelve crisp, distinct digits nobody ever wrote.
+      </p>
+      <div class="demo">
+        <span class="tag">Live demo</span>
+        Open <a href="../../lib/demo.html?demo=diffusion-net">The Trained Digit Denoiser</a>. Pick a digit (say 3) and leave <em>steps</em> at 30. Every sample starts as independent Gaussian static and walks to a new handwritten 3 whose distance to the nearest training digit is about 0.47 per pixel.
+      </div>
+      <p>
+        Why did that demo take <strong>thirty</strong> passes through the network instead of one? Imagine trying the simplest possible generator first: feed pure static into a neural network and train it with squared error to output a clean digit in a single jump.
+      </p>
+      <p>
+        The attempt fails for a fundamental reason. Pure static carries no hint of which digit it came from; it could equally well have come from a 0, a 3, or a 7. Whenever many answers are equally plausible, the guess that minimizes squared error is their <strong>average</strong>. On a dataset of handwritten digits, that average is a gray blur. On the smallest possible dataset of two numbers, \(\{-1, +1\}\), the exact best guess under heavy noise sits flat near \(0\), right in the gap where no data exists.
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-1d-denoiser.svg" alt="The exact denoiser on two data values, minus 1 and plus 1, at four noise levels: flat near 0 at heavy noise, sharp step at light noise." />
+        <figcaption>
+          The best squared-error denoiser for a two-point dataset \(\{-1, +1\}\) at four noise levels. At heavy noise (shallow curve) every observation maps near the average \(0\), off the data. At light noise (steep step) every observation snaps cleanly to \(-1\) or \(+1\).
+        </figcaption>
+      </figure>
+      <p>
+        Now flip the question. What if an image has only a <em>tiny</em> layer of grain? Look at the sharpest curve in the figure: near \(t = 0\), only one clean image can plausibly explain the noisy input, so predicting the clean image is unambiguous and easy for a small network to learn.
+      </p>
+      <div class="demo">
+        <span class="tag">Live demo</span>
+        Open <a href="../../lib/demo.html?demo=diffusion-path&amp;controls=view:cloud">How the Sampler Finds Its Way</a> on a 2D spiral dataset. Click <strong>one big step</strong> first: jumping straight from static to the best clean guess lands at \((-0.014, 0.095)\), the spiral&rsquo;s center of mass, 0.127 away from any real point. Now run <strong>30 steps</strong>: the particle stays inside the shrinking cloud and lands within 0.01 of an arm.
+      </div>
+      <p>
+        That contrast is the entire idea of diffusion models (Sohl-Dickstein et al., 2015; made practical at scale by Ho, Jain and Abbeel, 2020, DDPM): bridge pure static to clean images with a <strong>staircase of small noise levels</strong>.
+      </p>
+      <div class="def">
+        <span class="tag">Definition (the three-line recipe)</span>
+        <ul>
+          <li><strong>Destroy:</strong> walk clean images into pure noise step by step on a fixed schedule (nothing is learned).</li>
+          <li><strong>Learn:</strong> train one network by plain squared-error regression to guess the clean image from any noisy level.</li>
+          <li><strong>Sample:</strong> start from fresh noise and a condition (a class or caption), nudge slightly toward the guess, and repeat until clean.</li>
+        </ul>
+      </div>
+      <p>
+        Notice the roles of the two inputs: the <strong>condition</strong> says <em>what</em> to draw (a 3, a cat), and the <strong>starting noise</strong> supplies the thousands of arbitrary choices the condition leaves open (which slant, which pose, which lighting). Why cannot we skip the staircase and simply draw every pixel independently from its histogram? Because strokes and objects live in the <em>joint</em> correlations among pixels: even for a \(20 \times 20\) black-and-white digit, a table of the joint distribution would need \(2^{400}\) entries. The staircase represents that joint distribution without the table.
+      </p>
+
+<!-- ============================================================ -->
+      <h2 id="sampling">2 &middot; Sampling as small nudges (DDIM and DDPM)</h2>
+      <p>
+        To see sampling happen in front of you, pretend an image has only two pixels. Then a whole dataset is 400 dots in a plane, arranged on a spiral. The spiral plays the role of natural images; the empty plane around it is static.
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-spiral-forward.svg" alt="400 spiral points dissolving into a standard 2D Gaussian cloud as t goes from 0 to 1." />
+        <figcaption>
+          Four hundred 2-pixel &ldquo;images&rdquo; on a spiral dissolved into Gaussian noise as the noise level \(t\) runs from 0 (clean) to 1 (pure noise). Any shape (a ring, two moons, or a million photographs) dissolves into the same standard Gaussian at \(t = 1\), giving sampling a universal starting point.
+        </figcaption>
+      </figure>
+
+      <h3 id="geometric-nudge">2.1 Don&rsquo;t jump to the blur: follow the arrows partway</h3>
+      <p>
+        At every noise level \(t\), the denoiser takes any point \(\mathbf{x}_t\) in the plane and outputs its best guess \(\hat{\mathbf{x}}_0\) of where the clean point came from. Draw an arrow from each point toward its guess across four noise levels:
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-score-fields.svg" alt="Arrows from noisy grid points toward the exact denoiser's guesses at t = 0.8, 0.5, 0.2 and 0.01." />
+        <figcaption>
+          The denoiser as a field of arrows at four noise levels. At \(t = 0.8\) (heavy noise), every arrow points to the middle and the guesses cluster in a tiny blob (spread 0.04). At \(t = 0.5\) and \(0.2\), the guesses spread out toward the arms (0.15 and 0.45). At \(t = 0.01\), every guess sits directly on a training point.
+        </figcaption>
+      </figure>
+      <p>
+        Read the four panels from left to right. If you stand at \(t = 0.8\) and jump <em>all the way</em> to \(\hat{\mathbf{x}}_0\), you land in the gray middle. Instead, you trust that blurry guess only a little: you take a <strong>small nudge</strong> along the arrow to a slightly lower noise level \(t' &lt; t\), and ask the denoiser again from your new position. Each small nudge shrinks the ambiguity; by \(t = 0.5\) the particle leans toward one arm, by \(t = 0.2\) it is committed to a neighborhood, and by \(t = 0\) it lands crisply on the spiral.
+      </p>
+      <div class="demo">
+        <span class="tag">Live demo</span>
+        Open <a href="../../lib/demo.html?demo=diffusion-2d">2D Diffusion on the Spiral</a>. Run at 20 steps and watch the cloud contract toward the center before resolving into crisp arms. Drag <em>steps</em> to 5 (points stall between the arms, mean distance 0.103) and to 50 (crisp, 0.009). Toggle <em>stochastic</em> to compare repeatable DDIM walks against noisy DDPM walks.
+      </div>
+
+      <h3 id="ddim-rule">2.2 Writing the nudge as a rule: DDIM and DDPM</h3>
+      <p>
+        Let \(\bar\alpha_t\) (alpha-bar) denote the share of the clean picture present at noise level \(t\) (from \(1\) at \(t = 0\) down to \(0\) at \(t = 1\); Section 3 defines it from the schedule). Moving a noisy point \(\mathbf{x}_t\) partway toward its clean guess \(\hat{\mathbf{x}}_0\) so that it lands cleanly at the next, lower noise level \(t'\) takes three lines:
+      </p>
+      <div class="def">
+        <span class="tag">Definition (the DDIM step)</span>
+        \[
+          \hat{\mathbf{x}}_0 = \operatorname{denoise}(\mathbf{x}_t, t), \qquad
+          \hat{\boldsymbol\epsilon} = \frac{\mathbf{x}_t - \sqrt{\bar\alpha_t}\,\hat{\mathbf{x}}_0}{\sqrt{1 - \bar\alpha_t}}, \qquad
+          \mathbf{x}_{t'} = \sqrt{\bar\alpha_{t'}}\,\hat{\mathbf{x}}_0 + \sqrt{1 - \bar\alpha_{t'}}\,\hat{\boldsymbol\epsilon}.
+        \]
+        Here \(\hat{\boldsymbol\epsilon}\) is the noise that \(\hat{\mathbf{x}}_0\) implies is currently inside \(\mathbf{x}_t\). The third line re-mixes the guess with slightly less of that same noise (\(\bar\alpha_{t'} &gt; \bar\alpha_t\)).
+      </div>
+      <p>
+        This deterministic rule is <strong>DDIM</strong> (denoising diffusion implicit models; Song, Meng and Ermon, 2021, arXiv:2010.02502), and it is the function <code>ddimStep</code> in Homework 8. Because it reuses the implied noise \(\hat{\boldsymbol\epsilon}\) without drawing any fresh randomness, one starting noise always maps to the same finished image. <strong>DDPM</strong> (Ho, Jain and Abbeel, 2020) swaps part of \(\hat{\boldsymbol\epsilon}\) for fresh Gaussian noise \(\sigma \mathbf{z}\) at every step, trading repeatability for run-to-run variety while landing equally accurately. At the final step \(t' = 0\), \(\bar\alpha_0 = 1\) and both samplers return \(\hat{\mathbf{x}}_0\) directly.
+      </p>
+
+      <div class="ex">
+        <span class="tag">Worked example (HW8 check: one DDIM step on the spiral)</span>
+        Step 15 of 50, from \(t = 0.6993\) (\(\sqrt{\bar\alpha_t} = 0.4517\), \(\sqrt{1-\bar\alpha_t} = 0.8922\)) to \(t' = 0.6793\) (\(\sqrt{\bar\alpha_{t'}} = 0.4792\), \(\sqrt{1-\bar\alpha_{t'}} = 0.8777\)), starting at \(\mathbf{x}_t = (0.8662, 1.0562)\):
+        <ol>
+          <li>Exact denoiser guess: \(\hat{\mathbf{x}}_0 = (0.0367, 0.1490)\) (still close to the spiral&rsquo;s center).</li>
+          <li>Implied noise: \(\hat{\boldsymbol\epsilon} = (\mathbf{x}_t - 0.4517\,\hat{\mathbf{x}}_0) / 0.8922 = (0.9523, 1.1084)\).</li>
+          <li>Re-mix at \(t'\): \(\mathbf{x}_{t'} = 0.4792\,\hat{\mathbf{x}}_0 + 0.8777\,\hat{\boldsymbol\epsilon} = (0.8534, 1.0442)\).</li>
+        </ol>
+        A modest nudge of \((-0.013, -0.012)\) toward the estimate; fifty such steps carry the particle cleanly onto the spiral.
+      </div>
+
+      <h3 id="step-cost">2.3 Steps are the cost, and why DDIM is invertible</h3>
+      <p>
+        A classifier runs its network once; a diffusion sampler runs its network <strong>once per step</strong>. Deterministically stepping along the arrow field solves a smooth curve (the probability-flow ordinary differential equation), and DDIM is <strong>Euler&rsquo;s method</strong> on that curve. Just as in physics simulation, big straight steps drift outside a tight curve while smaller steps or second-order solvers (such as Heun&rsquo;s method or DPM-Solver) stay on track with far fewer calls.
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-steps-curve.svg" alt="Euler (DDIM) in 3 calls misses a curve by 0.46; Heun in 6 calls misses by 0.07." />
+        <figcaption>
+          Three large straight steps (Euler / DDIM) drift outside a curved trajectory and miss the endpoint by 0.46. Averaging the directions at both ends of each step (Heun) cuts the miss to 0.07 (and beats 6 Euler steps, which still miss by 0.22).
+        </figcaption>
+      </figure>
+      <table>
+        <tr><th>Mean distance to spiral (300 particles)</th><th>5 steps</th><th>10 steps</th><th>20 steps</th><th>50 steps</th><th>100 steps</th></tr>
+        <tr><td>DDIM (deterministic)</td><td>0.103</td><td>0.064</td><td>0.020</td><td>0.009</td><td>0.008</td></tr>
+        <tr><td>DDPM (fresh noise)</td><td>0.096</td><td>0.067</td><td>0.020</td><td>0.009</td><td>0.008</td></tr>
+      </table>
+      <p>
+        Determinism gives DDIM one bonus DDPM lacks: <strong>DDIM inversion</strong>. Running the step rule backward maps a real photograph to the starting noise that regenerates it; changing the text caption before running forward edits the picture while preserving its layout and pose.
+      </p>
+
+<!-- ============================================================ -->
+      <h2 id="training-and-forward">3 &middot; Training, and why the forward plumbing exists</h2>
+      <p>
+        Now that we know what the denoiser must do at sampling time, training is almost anticlimactically simple. There is no adversary to balance as in a GAN: we take a clean training image, corrupt it to a random noise level \(t\), ask the network to predict the clean image, and step the weights downhill on squared error:
+      </p>
+      <pre>for step in range(N):
+    x0  = random_batch(images)                          # clean images and labels
+    t   = uniform(0, 1, size=batch)                     # random noise level per image
+    eps = normal(0, 1, shape=x0.shape)                  # fresh Gaussian noise per pixel
+    xt  = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps  # jump straight to level t
+    loss = mean((net(xt, t, label) - x0) ** 2)          # plain squared-error regression
+    loss.backward(); optimizer.step()                   # Adam step</pre>
+      <p>
+        Look closely at lines 4 and 5. They immediately raise three natural engineering questions: <em>Why must the noise be Gaussian? What is <code>abar(t)</code>? And why are there square roots on both weights?</em> The forward process answers all three.
+      </p>
+
+      <h3 id="forward-chain">3.1 The forward chain and the shortcut we need</h3>
+      <p>
+        Conceptually, destroying a picture \(\mathbf{x}_0\) happens in a chain of small steps \(k = 1, \dots, T\): shrink the current image slightly and add a little fresh noise \(\boldsymbol\epsilon_k\),
+        \[
+          \mathbf{x}_k = \sqrt{1 - \beta_k}\,\mathbf{x}_{k-1} + \sqrt{\beta_k}\,\boldsymbol\epsilon_k,
+        \]
+        where \(\beta_k \in (0, 1)\) is the noise added at step \(k\). Fine detail drowns first, coarse strokes survive longest, and by the final step nothing of the picture remains.
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-noise-steps.svg" alt="A handwritten 7 noised in ten steps, with per-step beta and cumulative picture share alpha-bar." />
+        <figcaption>
+          A digit 7 dissolved in ten steps, each computed from the previous image. Red: per-step noise \(\beta_k\). Blue: cumulative remaining picture share \(\bar\alpha_k\). DDPM used \(T = 1{,}000\) steps; simulating all 1,000 inside every training step would waste almost all compute.
+        </figcaption>
+      </figure>
+
+      <h3 id="why-gaussian">3.2 Answer 1: why Gaussian noise?</h3>
+      <p>
+        A standard Gaussian noise image draws every pixel independently from the bell curve \(\mathcal{N}(0, 1)\) (mean 0, spread 1; 68 % within 1, 95 % within 2). Unlike uniform noise (flat histogram) or salt-and-pepper noise (a few ruined pixels), Gaussian noise has one decisive algebraic property:
+      </p>
+      <div class="thm">
+        <span class="tag">Theorem (Gaussian noises add to a Gaussian noise)</span>
+        If \(a \sim \mathcal{N}(0, \sigma_1^2)\) and \(b \sim \mathcal{N}(0, \sigma_2^2)\) are independent, then \(a + b \sim \mathcal{N}(0, \sigma_1^2 + \sigma_2^2)\). Variances add, and the sum stays Gaussian.
+      </div>
+      <figure>
+        <img src="../../textbook/figures/diff-noise-kinds.svg" alt="Gaussian, uniform and salt-and-pepper noise beside a real digit, with histograms and neighbor correlations." />
+        <figcaption>
+          Three noises with the same mean (0) and spread (1), beside a real digit. Neighboring pixels correlate 0.80 in digits and 0.00 in every noise. Only Gaussian noise stays inside its own family when small steps are added together.
+        </figcaption>
+      </figure>
+      <p>
+        Because independent Gaussians add to one wider Gaussian, a chain of 1,000 small noise steps collapses into <strong>one single draw</strong>. That is why line 5 of the training loop can jump from \(\mathbf{x}_0\) to any noise level \(t\) in one calculation without ever simulating the chain. (As a bonus, small nudges of <em>any</em> shape converge to a bell curve by the central limit theorem, and a Gaussian cloud is rotationally symmetric in image space.)
+      </p>
+
+      <h3 id="schedule-and-roots">3.3 Answers 2 and 3: the schedule and why the square roots</h3>
+      <div class="def">
+        <span class="tag">Definition (the schedule and the forward jump)</span>
+        Define the cumulative picture share \(\bar\alpha_k = (1 - \beta_1)(1 - \beta_2)\cdots(1 - \beta_k)\), written continuously as \(\bar\alpha_t\) for \(t = k / T \in [0, 1]\). Then any step \(t\) is reached directly by
+        \[
+          \mathbf{x}_t = \sqrt{\bar\alpha_t}\,\mathbf{x}_0 + \sqrt{1 - \bar\alpha_t}\,\boldsymbol\epsilon, \qquad \boldsymbol\epsilon \sim \mathcal{N}(0, I).
+        \]
+      </div>
+      <p>
+        Why \(\sqrt{\bar\alpha_t}\) and \(\sqrt{1 - \bar\alpha_t}\) instead of plain fractions? Because variances scale by the <em>square</em> of each weight:
+      </p>
+      <div class="thm">
+        <span class="tag">Theorem (the spread stays constant)</span>
+        If clean pixels have variance 1, then at every noise level \(t\),
+        \[
+          \mathrm{Var}(\mathbf{x}_t) = \bar\alpha_t\,\mathrm{Var}(\mathbf{x}_0) + (1 - \bar\alpha_t)\,\mathrm{Var}(\boldsymbol\epsilon) = \bar\alpha_t \cdot 1 + (1 - \bar\alpha_t) \cdot 1 = 1.
+        \]
+        The picture fades out at the exact rate the noise fades in, so network inputs never blow up or collapse toward zero. The <strong>signal-to-noise ratio</strong> is simply \(\mathrm{SNR}(t) = \bar\alpha_t / (1 - \bar\alpha_t)\).
+      </div>
+      <figure>
+        <img src="../../textbook/figures/diff-schedules.svg" alt="Cosine schedule vs DDPM linear beta schedule." />
+        <figcaption>
+          Choosing the schedule sets the network&rsquo;s curriculum. DDPM&rsquo;s original linear \(\beta\) schedule dropped \(\bar\alpha\) to 0.079 by \(t = 0.5\), wasting half of training on near-static. Nichol and Dhariwal&rsquo;s (2021) cosine schedule keeps \(\bar\alpha \approx 0.5\) (SNR 0 dB) at \(t = 0.5\).
+        </figcaption>
+      </figure>
+      <div class="demo">
+        <span class="tag">Live demo</span>
+        Open <a href="../../lib/demo.html?demo=diffusion-image">A Real Picture, Dissolving</a>. Drag \(t\) across the Cornell box (49,152 numbers) and watch SNR cross 0 dB at \(t = 0.5\) where signal and noise have equal variance.
+      </div>
+
+      <h3 id="targets-and-floor">3.4 What the network predicts, and why the loss never reaches zero</h3>
+      <p>
+        Because \(\mathbf{x}_t = \sqrt{\bar\alpha_t}\,\mathbf{x}_0 + \sqrt{1 - \bar\alpha_t}\,\boldsymbol\epsilon\), predicting the clean image \(\hat{\mathbf{x}}_0\) (the course&rsquo;s network), predicting <em>all</em> the noise \(\hat{\boldsymbol\epsilon}\) (DDPM, Stable Diffusion 1), predicting the score \(\nabla\log p_t = -\hat{\boldsymbol\epsilon}/\sqrt{1-\bar\alpha_t}\), or predicting the velocity \(\hat{\mathbf{v}} = \sqrt{\bar\alpha_t}\,\hat{\boldsymbol\epsilon} - \sqrt{1-\bar\alpha_t}\,\hat{\mathbf{x}}_0\) (Stable Diffusion 2) carry the exact same information in different numerical units.
+      </p>
+      <div class="pitfall">
+        <span class="tag">Pitfall (the training loss never reaches zero)</span>
+        At heavy noise, many distinct clean digits could have generated the same \(\mathbf{x}_t\). Even the theoretically optimal denoiser incurs the posterior variance as its squared error. A diffusion training curve averaged over random \(t\) therefore plateaus well above zero; that floor is irreducible data uncertainty, not a bug.
+      </div>
+
+<!-- ============================================================ -->
+      <h2 id="lookup-to-network">4 &middot; From lookup table to generator</h2>
+      <p>
+        Here is the deepest surprise in diffusion models. Suppose we did not approximate the denoiser with a neural network at all, and instead solved for the <em>exact</em> minimizer of the training loss over our finite dataset \(\{\mathbf{x}^{(1)}, \dots, \mathbf{x}^{(N)}\}\). By Bayes&rsquo; rule, the exact posterior mean is a softmax-weighted average of the training images:
+      </p>
+      <div class="def">
+        <span class="tag">Definition (the exact denoiser for a finite dataset; HW8 <code>denoise</code>)</span>
+        \[
+          d_i = \lVert \mathbf{x}_t - \sqrt{\bar\alpha_t}\,\mathbf{x}^{(i)} \rVert, \qquad
+          w_i = \operatorname{softmax}\!\left(-\frac{d_i^2}{2(1 - \bar\alpha_t)}\right), \qquad
+          \hat{\mathbf{x}}_0 = \sum_{i=1}^{N} w_i\,\mathbf{x}^{(i)}.
+        \]
+        With a class label \(c\), restrict the sum to class \(c\)&rsquo;s images (\(\mathbb{E}[\mathbf{x}_0 \mid \mathbf{x}_t, c]\)). Subtract the maximum logit before exponentiating so low-noise terms do not underflow to \(0 / 0\).
+      </div>
+      <p>
+        At heavy noise (\(1 - \bar\alpha_t \approx 1\)), all distances divide by a large variance, the weights flatten, and \(\hat{\mathbf{x}}_0\) returns the blurry average of the dataset. At light noise (\(1 - \bar\alpha_t \to 0\)), the single nearest training image takes weight 1.000: <strong>the exact denoiser can only memorize and return the training set</strong>.
+      </p>
+      <div class="demo">
+        <span class="tag">Live demo</span>
+        Open <a href="../../lib/demo.html?demo=diffusion-digits">Digits, the Exact Denoiser</a>. Every sample lands at distance <strong>0.000</strong> from a training digit. Drag <em>smooth</em> (a hand-made minimum bandwidth \(h\) that keeps weights from collapsing to one-hot): at \(h = 3\) samples become new but mushy blends (distance 0.29); at \(h = 5\) every sample collapses to the same gray blur (0.43).
+      </div>
+      <figure>
+        <img class="pix" src="../../textbook/figures/diff-digits-bandwidth.png" alt="Twelve digit samples at bandwidths 0, 1.5, 3 and 5." />
+        <figcaption>
+          No hand-made bandwidth yields digits that are both crisp and new: an average can only copy or mix existing strokes, never invent one.
+        </figcaption>
+      </figure>
+      <p>
+        Now compare the exact formula with the course&rsquo;s 1,002,064-weight MLP trained on 60,000 digits (with 15 % of labels swapped to a &ldquo;no class&rdquo; token for guidance in Lecture 18). A million weights cannot store 60,000 digits verbatim; minimizing squared error forces the network to compress shared strokes and shapes into a <strong>smooth function</strong> between training examples. That smoothness breaks the lookup table&rsquo;s ceiling:
+      </p>
+      <figure>
+        <img class="pix" src="../../textbook/figures/diff-net-samples.png" alt="One hundred novel digits drawn by the course's trained network, ten per class." />
+        <figcaption>
+          One hundred digits drawn by the course&rsquo;s network in 30 DDIM steps. Mean distance to the nearest training digit is 0.47 per pixel (closest of all 100 is 0.18), matching how far training digits sit from one another (0.49). Large models can still memorize duplicated training images (Carlini et al., 2023), which Part II measures explicitly.
+        </figcaption>
+      </figure>
+
+<!-- ============================================================ -->
+      <h2 id="thin-shells">5 &middot; Thin shells: why the starting noise matters</h2>
+      <p>
+        One geometric quirk of high dimensions catches almost everyone who builds a diffusion pipeline. In two pixels, Gaussian noise is a blob centered on the origin. In 400 pixels, the squared length \(\lVert\boldsymbol\epsilon\rVert^2 = \sum_{j=1}^{400} \epsilon_j^2\) is a sum of 400 independent draws of mean 1, so by the same law of averages that puts 400 coin flips near 200 heads, almost every noise image lands on a <strong>thin spherical shell</strong> of radius \(\sqrt{400} = 20\), give or take \(0.7\). Virtually none lands near the origin.
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-shell-rings.svg" alt="400 noise draws at their distance from zero in 2, 20, and 400 dimensions: blob, ring, thin shell at radius 20." />
+        <figcaption>
+          Every noise image the network ever saw during training sat on a thin shell of radius \(\sqrt{d}\) (20 for a 400-pixel digit; 887 for a \(512 \times 512\) RGB photograph). Open <a href="../../lib/demo.html?demo=diffusion-path&amp;controls=view:shell,lock">Digits on the Shell</a> to watch clean digits (radius 18.5, separated by direction) dissolve into that exact gray ring at \(t = 1\).
+        </figcaption>
+      </figure>
+      <p>
+        Two real bugs follow straight from the shell:
+      </p>
+      <ul>
+        <li><strong>Linear noise interpolation leaves the shell.</strong> Two independent noises \(\boldsymbol\epsilon_1, \boldsymbol\epsilon_2\) of length 20 are nearly perpendicular, so their midpoint \((\boldsymbol\epsilon_1 + \boldsymbol\epsilon_2)/2\) has length \(20 / \sqrt{2} \approx 14.1\), far inside the shell where the network was never trained, producing pale, thin images. Morphing between two samples therefore uses <strong>spherical linear interpolation (slerp)</strong> along the shell, the same quaternion slerp from the Rotation chapter.</li>
+        <li><strong>Off-shell starts and terminal SNR mismatch.</strong> Starting with noise 3&times; too long produces garbage strokes; 0.7&times; too short produces faint digits; and a training schedule whose noisiest step keeps a tiny trace of the clean image (\(\bar\alpha_1 &gt; 0\)) teaches the network to read average brightness from that trace, preventing early Stable Diffusion models from generating solid black or pure white scenes (Lin et al., 2023).</li>
+      </ul>
+
+<!-- ============================================================ -->
+      <h2 id="landscape">6 &middot; Three sources of error, and where diffusion sits</h2>
+      <p>
+        Whenever a generated sample looks wrong, it comes from one of three places: <strong>step error</strong> (too few sampler steps, isolated by our 2D spiral table), <strong>denoiser error</strong> (the network only approximates the ideal weighted average), or <strong>data limits</strong> (finite coverage or duplicated training images).
+      </p>
+      <p>
+        Having built the whole mechanism, you can now read the five generative model families concretely:
+      </p>
+      <table>
+        <tr><th>Family</th><th>How a sample is made</th><th>Strength</th><th>Weakness</th></tr>
+        <tr><td>VAE (2013)</td><td>Decode a random code</td><td>One pass</td><td>Blurry</td></tr>
+        <tr><td>GAN (2014)</td><td>Generator trained against a critic</td><td>Sharp, one pass</td><td>Unstable, drops modes</td></tr>
+        <tr><td>Autoregressive (2016)</td><td>One pixel or token at a time</td><td>Exact likelihood</td><td>One step per pixel/token</td></tr>
+        <tr><td>Flow (2016)</td><td>Invertible network on noise</td><td>Exact likelihood</td><td>Restricted architectures</td></tr>
+        <tr><td><strong>Diffusion (2015 / 2020)</strong></td><td>Many small denoising steps</td><td>Stable, sharp, diverse</td><td>Many network calls</td></tr>
+      </table>
+      <p>
+        Diffusion&rsquo;s trade is clear: it pays tens of network calls at sampling time in exchange for the easiest training objective of the five, plain squared-error regression against a target it constructs itself.
+      </p>
+      <div class="aside">
+        <span class="tag">Part II (Lecture 18, unchanged in live chapter)</span>
+        With the core mechanism in place, <a href="../../textbook/diffusion-models.html#flow">Sections 5 and 7 to 10 of the live chapter</a> cover what turns this digit recipe into production systems: straight-line flow matching and distillation to cut step count, classifier-free guidance, latent autoencoders, text cross-attention, ControlNet on rendered depth/normals, score distillation to 3D, and evaluation (FID, precision/recall, CLIP score, memorization).
+      </div>
+
+      <footer>
+        CSS 551 Draft Sketch &middot; Problem-First Diffusion Models (Part I) &middot; <a href="../index.html">/sketch/</a> &middot; <a href="../L17-diffusion-1/index.html">L17 Sketch Deck</a> &middot; <a href="../../textbook/diffusion-models.html">Current Live Chapter</a>
+      </footer>
+    </div>
+  </body>
+</html>

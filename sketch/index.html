@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSS 551 · Sketch Studio (Restructured Prototypes)</title>
+  <style>
+    :root {
+      --bg: #fcf8ff; --panel: #ffffff; --line: #e9def8; --ink: #2d2640; --dim: #6c6584;
+      --accent: #1c8766; --accent2: #7c3aed; --pillbg: #f3e8ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: var(--ink);
+      background:
+        radial-gradient(900px 520px at 8% -6%, #ffe3ef 0%, transparent 60%),
+        radial-gradient(760px 480px at 96% 4%, #dff4ff 0%, transparent 62%),
+        radial-gradient(900px 700px at 50% 108%, #e8fbef 0%, transparent 60%),
+        #fcf8ff;
+      background-attachment: fixed;
+      font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 40px clamp(16px, 4vw, 56px) 72px;
+      max-width: 980px; margin: 0 auto;
+    }
+    header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
+    .pill {
+      display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--accent2); background: var(--pillbg);
+      border: 1px solid #d8b4fe; border-radius: 999px; padding: 2px 10px; margin-bottom: 8px;
+    }
+    h1 { font-size: 28px; margin: 0 0 6px; }
+    .sub { color: var(--dim); margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin: 20px 0 28px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      padding: 18px 20px; box-shadow: 0 2px 10px rgba(45, 38, 64, 0.04);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card h2 { font-size: 19px; margin: 0 0 8px; color: var(--ink); }
+    .card p { margin: 0 0 14px; color: #433b59; font-size: 14.5px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-block; text-decoration: none; font-weight: 600; font-size: 14px;
+      padding: 7px 14px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+    }
+    .btn.alt { background: #fff; color: var(--accent2); border: 1px solid #d8b4fe; }
+    table { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 10px; overflow: hidden; font-size: 14px; margin: 14px 0; }
+    th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+    th { background: #f4edff; }
+    h3 { margin: 26px 0 8px; font-size: 17px; }
+    footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--dim); }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="pill">Unlisted Sketch Area · Draft Prototypes</span>
+    <h1>CSS 551 · Concept Presentation Sketches</h1>
+    <p class="sub">Experimental problem-first restructurings of lecture decks and companion textbook chapters, side by side with the current AU26 versions.</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h2>L17 Sketch Deck: Diffusion Models I</h2>
+        <p><strong>42 slides (~92 min) · Problem-first order.</strong> Opens with the live trained digit generator and the failed 1-step denoiser, introduces sampling as geometric small nudges before DDIM algebra, and brings in Gaussian noise, schedules, square roots, thin shells and the family taxonomy only when a concrete question demands them.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="L17-diffusion-1/index.html">Open L17 Sketch Deck</a>
+        <a class="btn alt" href="../lectures/L17-diffusion-1/index.html">Current Live L17</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <h2>Textbook Chapter Sketch: Diffusion Models (Part I)</h2>
+        <p><strong>6 sections matching the L17 sketch deck.</strong> Same figures, MathJax typography, worked HW8 numbers, and live demo links, reorganized around the 1-step blur dilemma so every equation answers a question the reader is already asking.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="textbook/diffusion-models.html">Open Chapter Sketch</a>
+        <a class="btn alt" href="../textbook/diffusion-models.html">Current Live Chapter</a>
+      </div>
+    </div>
+  </div>
+
+  <h3>L17 Narrative Shift at a Glance</h3>
+  <table>
+    <tr><th>Act</th><th>Question the student is asking</th><th>What lands here</th></tr>
+    <tr><td><strong>Act 1</strong> (~12 min)</td><td>Why not denoise pure static in one jump?</td><td>Live <code>diffusion-net</code> teaser, 1D blur failure, live 1-step vs. 30-step spiral, the 3-line staircase recipe.</td></tr>
+    <tr><td><strong>Act 2</strong> (~20 min)</td><td>How do small steps walk static onto data?</td><td>2D spiral, 4-level arrow field, geometric "nudge partway" intuition, live <code>diffusion-2d</code>, DDIM/DDPM rule, code, Euler vs. Heun, inversion.</td></tr>
+    <tr><td><strong>Act 3</strong> (~20 min)</td><td>How do we train for any noise level cheaply?</td><td>8-line training loop, forward chain, <em>why Gaussian noise</em> (1,000 steps collapse to 1 jump), schedule &amp; square roots, cosine vs. linear, live Cornell dissolve, loss floor.</td></tr>
+    <tr><td><strong>Act 4</strong> (~18 min)</td><td>Why doesn&rsquo;t diffusion just copy its dataset?</td><td>Exact softmax posterior mean (HW8 <code>denoise</code>), live memorization demo, bandwidth ceiling, trained MLP smoothness &amp; 100 novel digits.</td></tr>
+    <tr><td><strong>Act 5</strong> (~10 min)</td><td>Why does starting noise have to be standard Gaussian?</td><td>Thin shells in 400D, live <code>view:shell</code>, linear midpoint vs. slerp, off-shell &amp; terminal-SNR bugs.</td></tr>
+    <tr><td><strong>Act 6</strong> (~10 min)</td><td>How does diffusion compare to GANs, VAEs, flows?</td><td>3 sources of error, 5-family generative taxonomy (now earned!), 3-line summary card, wrap.</td></tr>
+  </table>
+
+  <footer>
+    Unlisted draft workspace at <code>/sketch/</code> (not linked from the course hub). <a href="../index.html">Course hub</a>.
+  </footer>
+</body>
+</html>
