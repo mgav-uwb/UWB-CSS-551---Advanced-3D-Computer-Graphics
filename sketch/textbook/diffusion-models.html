@@ -571,9 +571,9 @@
       </p>
       <table>
         <tr><th>Mechanism</th><th>How it works</th><th>Where it is used</th></tr>
-        <tr><td><strong>Embedding added</strong></td><td>Map a class index to a learned vector added into hidden states (e.g., 64 numbers in our digit MLP).</td><td>Class-conditional models, time embeddings</td></tr>
+        <tr><td><strong>Embedding added</strong></td><td>Map a class index to a learned vector added into hidden states.</td><td>Class-conditional models, time embeddings</td></tr>
         <tr><td><strong>Cross-attention</strong></td><td>Image regions send queries to caption word keys and values at every layer.</td><td>Stable Diffusion, Imagen, SD3</td></tr>
-        <tr><td><strong>Concatenation</strong></td><td>Stack spatial maps (mask, masked image, low-res frame) onto \(x_t\) as extra input channels.</td><td>Inpainting, super-resolution, image-to-video</td></tr>
+        <tr><td><strong>Concatenation</strong></td><td>Stack spatial maps (mask, masked image, low-res frame) onto \(x_t\) as extra input channels. Our digit MLP concatenates its 64-number class code onto the input the same way.</td><td>Inpainting, super-resolution, image-to-video</td></tr>
         <tr><td><strong>Adapter</strong></td><td>A trainable encoder copy reads depth, normals, or edges and adds features into a frozen backbone.</td><td>ControlNet</td></tr>
         <tr><td><strong>Guidance</strong></td><td>Extrapolate past the conditional estimate away from the unconditional estimate at sampling time.</td><td>Stacks on top of all four above</td></tr>
       </table>
@@ -589,9 +589,9 @@
           \hat{x}_0 \;\leftarrow\; \hat{x}_0(\varnothing) \;+\; w \cdot \bigl(\hat{x}_0(c) - \hat{x}_0(\varnothing)\bigr)
         \]
         <ul>
-          <li>\(w = 0\) ignores \(c\); \(w = 1\) is plain conditioning; \(w &gt; 1\) exaggerates \(c\) (Stable Diffusion&rsquo;s &ldquo;guidance scale&rdquo; is this \(w\); Ho &amp; Salimans write \(w - 1\)).</li>
+          <li>\(w = 0\) ignores \(c\); \(w = 1\) is plain conditioning; \(w &gt; 1\) exaggerates \(c\) (Stable Diffusion&rsquo;s &ldquo;guidance scale&rdquo; is this \(w\); Ho &amp; Salimans&rsquo;s weight is this \(w - 1\)).</li>
           <li>Guiding \(\hat{x}_0\) or \(\hat{\epsilon}\) produces the identical DDIM step.</li>
-          <li><strong>Negative prompts:</strong> put a caption describing undesired traits (&ldquo;blurry, extra fingers&rdquo;) into the \(\varnothing\) slot so the step points toward \(c\) and away from the negative caption at zero extra cost.</li>
+          <li><strong>Negative prompts:</strong> put a caption describing undesired traits (&ldquo;blurry, extra fingers&rdquo;) into the \(\varnothing\) slot so the step points toward \(c\) and away from the negative caption, with the same two passes as plain CFG.</li>
         </ul>
       </div>
       <figure>
@@ -665,7 +665,7 @@
 <!-- ============================================================ -->
       <h2 id="flow-speed">9 &middot; Faster sampling: flow matching, reflow, and distillation</h2>
       <p>
-        Standard diffusion paths curve because signal and noise weights evolve nonlinearly, forcing samplers to take 20 to 50 steps to limit Euler drift. <strong>Flow matching</strong> (Lipman et al., 2022; Liu et al., 2022) joins each clean image \(x_0\) and noise \(z\) with a straight segment \(x_t = (1-t)x_0 + t z\) and trains the network by plain MSE to predict the constant velocity \(z - x_0\). Along a straight line, Euler steps are exact: on the 2D spiral, flow matching cuts mean error nearly in half at interactive budgets (\(0.0342\) vs. \(0.0641\) at 10 steps; \(0.0099\) vs. \(0.0197\) at 20 steps).
+        Standard diffusion paths curve because signal and noise weights evolve nonlinearly, forcing samplers to take 20 to 50 steps to limit Euler drift. <strong>Flow matching</strong> (Lipman et al., 2022; Liu et al., 2022) joins each clean image \(x_0\) and noise \(z\) (Part I&rsquo;s \(\epsilon\)) with a straight segment \(x_t = (1-t)x_0 + t z\) and trains the network by plain MSE to predict the constant velocity \(z - x_0\). Euler steps are exact along one straight line, and the learned field is close to straight: on the 2D spiral, flow matching cuts mean error nearly in half at interactive budgets (\(0.0342\) vs. \(0.0641\) at 10 steps; \(0.0099\) vs. \(0.0197\) at 20 steps).
       </p>
       <figure>
         <img src="../../textbook/figures/diff-flow-paths.svg" alt="Six starts sampled under curved DDIM vs straighter flow matching." />
@@ -689,7 +689,7 @@
         </figcaption>
       </figure>
       <p>
-        Finally, <strong>progressive distillation</strong> (Salimans &amp; Ho, 2022) trains a student to match two teacher steps in one, halving 1,024 steps down to 4 in 8 rounds while folding CFG into a single pass (cutting a guided 50-step sampler from 100 evaluations to 4, a <strong>25&times;</strong> speedup). <strong>Consistency models</strong> (Song et al., 2023) push all the way to 1 to 2 steps by mapping every point along an ODE trajectory straight to \(x_0\).
+        Finally, <strong>progressive distillation</strong> (Salimans &amp; Ho, 2022) trains a student to match two teacher steps in one, halving 1,024 steps down to 4 in 8 rounds and guidance distillation (Meng et al., 2023) folds CFG into a single pass (cutting a guided 50-step sampler from 100 evaluations to 4, a <strong>25&times;</strong> speedup). <strong>Consistency models</strong> (Song et al., 2023) push all the way to 1 to 2 steps by mapping every point along an ODE trajectory straight to \(x_0\).
       </p>
 
 <!-- ============================================================ -->
