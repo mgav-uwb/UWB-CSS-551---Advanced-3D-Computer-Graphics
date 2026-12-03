@@ -336,7 +336,7 @@ Note: Drag t across the Cornell box (49,152 pixels). At t = 0.3 grainy but clear
 
 Pretend an image has two pixels: 400 points on a spiral in the plane.
 
-<img src="../../textbook/figures/diff-spiral-forward.svg" class="media-shot" style="max-height: 240px;" alt="400 spiral points walked forward from clean spiral at t = 0 to standard Gaussian at t = 1">
+<img src="../../textbook/figures/diff-spiral-forward6.svg" class="media-shot" style="max-height: 200px;" alt="400 spiral points walked forward at t = 0, 0.05, 0.1, 0.3, 0.6 and 1: already blurred at 0.1, a standard Gaussian at 1">
 
 - forward diffusion dissolves the spiral into a standard 2D Gaussian by `t = 1` (the exact same cloud for a ring, moons, or a million photos)
 - to **generate** a new point, we start from that Gaussian cloud and **walk backward** from `t = 1` to `t = 0`
@@ -383,11 +383,11 @@ Note: The same question the denoiser answers, measured on the course's digits. T
 
 At each noise level, arrows from every noisy point toward its denoised guess `x̂₀`:
 
-<img src="../../textbook/figures/diff-score-fields.svg" class="media-shot" style="max-height: 265px;" alt="arrows from noisy points toward denoiser guesses at t = 0.8, 0.5, 0.2 and 0.01">
+<img src="../../textbook/figures/diff-score-fields6.svg" class="media-shot" style="max-height: 265px;" alt="arrows from noisy points toward denoiser guesses at t = 0.8, 0.5, 0.2, 0.1, 0.05 and 0.01">
 
 - at `t = 0.8`: guesses sit near the **average** in the middle; do **not** jump straight there
 - instead, take a **small nudge** toward `x̂₀` down to a slightly lower noise level `t′`, and ask again
-- as `t` falls (`0.8 → 0.5 → 0.2 → 0.01`), the arrows sharpen from the center onto the spiral's arms (**the score field**)
+- as `t` falls (`0.8 → 0.5 → 0.2 → 0.1 → 0.05 → 0.01`), the arrows sharpen from the center onto the spiral's arms (**the score field**)
 
 Note: This connects the physics picture directly to the reverse sampler. Because the high-noise guess is blurry, you move only partway toward it, lowering the noise level one notch, and let the next, slightly less noisy step resolve more structure.
 
@@ -667,6 +667,19 @@ Note: Dropping the class 15% of the time trains the exact same network to be BOT
   - **nonzero terminal SNR**: if training's noisiest step keeps a trace of mean brightness, early models cannot generate pure black or white images (Lin et al. 2023)
 
 Note: Connects the thin-shell geometry straight to editability (smooth morphing via slerp) and real-world brightness bugs.
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## Other starts, live
+
+<div class="cockpit" data-demo="diffusion-path" data-controls="view:starts,lock"><pre class="viz-fallback">  the start: Gaussian noise or something else, optionally prescaled; both denoisers walk 30 steps from it
+  exact lookup: always ends on a training digit (from a training digit, that same digit)
+  trained network from Gaussian noise: ends 6.1 to 14.8 from the nearest training digit
+  smooth noise at mean 0, variance 1: 17.6 away; all white: 19.0 away (prescaling fixes length, not structure)</pre></div>
+
+Note: Why sampling starts from Gaussian noise, tested. Pick a start: uniform or salt-and-pepper noise at length 20 lands about as well as Gaussian noise, because the first steps see only its length and its lack of structure. Smooth noise and a flat image do not: prescaling gives them the right length but not the right structure, and the network ends 17.6 and 19.0 from any digit. The exact lookup always ends on a training digit, whatever the start. Built by css551-demos (diffusion-path, view:starts).
 
 ---
 
