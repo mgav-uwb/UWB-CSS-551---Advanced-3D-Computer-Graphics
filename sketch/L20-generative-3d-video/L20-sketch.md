@@ -1,11 +1,14 @@
 <!--
-  CSS 551 · L20 SKETCH v2 (Function-First Restructuring): Generative 3D, Video, Neural Rendering & VR.
+  CSS 551 · L20 SKETCH v2 (Function-First Restructuring, Full 43-slide pacing):
+  Generative 3D, Video, Neural Rendering & VR: featuring DeepMind / Google Research's GameNGen (playable Gen-AI DOOM).
   Same conceptual lens as L17-L19 Sketch v2:
     1. End goals, desirable properties, and vivid real examples (gallery + generated wind video & edits)
-    2. Problem 1 (Generative 3D): what function maps prompt/photo -> engine-ready 3D asset? (3 routes & tradeoffs)
-    3. Problem 2 (Video & World Models): adding time without a scene (n² attention bill, 3D VAE, flicker, drift, GameNGen, live demo)
-    4. Problem 3 (Networks INSIDE the renderer): upscaling, frame gen, jitter, accumulation, NRC, relighting, VR budgets
-    5. Stepping back: scale & compute, provenance, the merged field mapped to CSS 551, Quick Checks, Quarter Wrap
+    2. Problem 1 (Generative 3D): engine reality check + 3 routes & tradeoffs (DreamFusion/successors, Multi-view/epipolar, 1-pass LRM/LGM)
+    3. Problem 2 (Video & World Models): n² attention bill, factorizing & 3D VAE, flicker & render-then-restyle,
+       world model loop & drift, Google/DeepMind's GameNGen (Gen-AI DOOM deep dive), Genie, live 4-step demo
+    4. Problem 3 (Networks INSIDE the renderer): upscaling/denoising, frame gen/disocclusion, Halton jitter & accumulation,
+       Neural Radiance Caching, Lambert relighting ambiguity, VR budgets / motion-to-photon / reprojection / foveation
+    5. Stepping back: scale & compute, provenance (C2PA, SynthID), the merged field mapped to CSS 551, Quick Checks, Quarter Wrap
 
   reveal.js: FLAT deck ("---" only); Note: speaker notes; plain unicode math;
   zero em-dashes or en-dashes; never two "_" on one line outside code/backticks.
@@ -23,21 +26,21 @@
 
 <small>Autumn 2026 · Thu 5:45 to 7:45 PM (in person) · Dr. Marcel Gavriliu · <a href="../index.html">Sketch Studio</a> · <a href="../textbook/generative-3d-video.html">Chapter Sketch</a></small>
 
-Note: Final lecture of the quarter, framed with the exact same lens as L17 through L19: start from the goals, desirable properties, and real examples (gallery and generated videos) so students see consistency break before we diagnose how Generative 3D, Video/World Models, Neural Rendering, Relighting, and VR solve or avoid it.
+Note: Final lecture of the quarter, framed with the exact same lens as L17 through L19: start from the goals, desirable properties, and real examples (gallery and generated videos) so students see consistency break before we diagnose how Generative 3D, Video/World Models (including DeepMind/Google Research's playable Gen-AI DOOM engine GameNGen), Neural Rendering, Relighting, and VR solve or avoid it.
 
 ---
 
 ## Tonight's arc: merging graphics and generative AI
 
 1. **Goals, properties & real examples**: gallery & generated video read with a renderer's eye
-2. **Generative 3D**: what function maps a prompt or photo to an engine-ready 3D asset? (3 routes)
-3. **Generative video & world models**: the `n²` attention bill, flicker, compounding drift, GameNGen, live demo
-4. **Networks *inside* the renderer**: upscaling, frame generation, jitter, accumulation, relighting, VR budgets
+2. **Generative 3D**: engine needs + 3 routes from a prompt or photo to a 3D asset
+3. **Generative video & world models**: the `n²` attention bill, flicker, drift, **DeepMind/Google's Gen-AI DOOM (GameNGen)**, Genie, and live 4-step demo
+4. **Networks *inside* the renderer**: upscaling, frame generation, Halton jitter, radiance caching, relighting, and VR budgets
 5. **Stepping back**: data & compute, provenance (C2PA, SynthID), and the merged field mapped to CSS 551
 
 <small>Reading: <a href="../textbook/generative-3d-video.html">Generative 3D, Video &amp; Neural Rendering (Sketch v2)</a> · Live comparison: <a href="../../lectures/L20-generative-3d-video/index.html">current L20</a></small>
 
-Note: Emphasize the unifying frame: the first half puts 3D/time into generative models; the second half puts small neural networks inside our real-time rendering pipeline.
+Note: Emphasize the unifying frame: the first half pushes 3D and time into generative models; the second half embeds fast neural networks inside our real-time rendering pipeline.
 
 ---
 
@@ -45,7 +48,7 @@ Note: Emphasize the unifying frame: the first half puts 3D/time into generative 
 
 <small>(~12 min)</small>
 
-Note: Open with the four properties that separate pretty AI pictures from real interactive graphics, then look closely at real generated images and video clips to feel what breaks when there is no 3D scene.
+Note: Open with the four properties that separate pretty AI pictures from real interactive graphics, then inspect real generated images and video clips to see what breaks when there is no 3D scene.
 
 ---
 
@@ -111,82 +114,132 @@ Note: Photorealism hides small inconsistencies behind texture and motion blur; a
 
 ### 2. Generative 3D: prompt or photo to 3D asset
 
-<small>(~18 min)</small>
+<small>(~20 min)</small>
 
 Note: First frontier problem: what function or pipeline maps a prompt or single photograph to a usable 3D asset?
 
 ---
 
-## Reality check: what a game engine needs, and three generative routes
+## Reality check: what a game engine needs from an asset
 
-A raw NeRF or splat cloud is **not** yet an engine asset: engines want a **triangle mesh + UV coordinates**, **PBR material maps** (albedo, normal, roughness, metallic), **LODs**, and a collision shape (extracted via marching cubes, UV unwrapping, simplification, and baking).
+A generated NeRF or splat cloud is **not** yet a usable engine asset. A real engine expects:
 
-Three routes generate the 3D shape and appearance:
+- a **triangle mesh** with clean **UV texture coordinates** (the rasterizer's native primitive, L11)
+- **PBR material maps**: separate **albedo, normal, roughness, metallic** so the asset can be lit and relit (L12)
+- **levels of detail (LODs)**: simplified meshes for distant copies (L11 edge collapse)
+- a pivot, real-world scale, and a collision hull
+- **division of labor**: the generative model supplies **shape & look**; classical pipeline tools (marching cubes, UV unwrapping, simplification, baking) make it **engine-ready**!
 
-| route | how it works | time / asset | weak point |
+Note: Every production generative-3D pipeline ends in classical CSS 551 mesh and material stages.
+
+---
+
+## Prompt or photo to 3D: three routes
+
+| route | what runs | time per asset | the weak point |
 | --- | --- | --- | --- |
-| **1. Optimize per asset** | frozen 2D diffusion critic judges renders of a scene (SDS) | minutes to hours | averaging, saturation, extra faces |
-| **2. Multi-view -> reconstruct** | generate several consistent views jointly; fit NeRF or 3DGS | seconds + fit | views that disagree -> floaters |
-| **3. One-pass reconstructor** | network trained on ~1M 3D objects outputs splats directly | **~5 seconds** | limited to 3D training distribution |
+| **1. Optimize per asset** | frozen 2D diffusion critic judges renders of a NeRF/3DGS (SDS) | minutes to hours | mode averaging, saturation, extra faces |
+| **2. Multi-view -> reconstruct** | generate several camera-conditioned views jointly; fit NeRF or 3DGS | seconds + fit | views that disagree -> blur & floaters |
+| **3. One-pass reconstructor** | network trained on ~1M 3D objects maps images straight to splats | **~5 seconds** | needs massive 3D training datasets |
 
-Note: All three routes share L19's differentiable 3D renderer; they differ in where the 3D knowledge lives and whether you pay the cost per asset or once during training.
+- all three share L19's **differentiable 3D renderer**; they differ in **where 3D knowledge lives** and **when you pay the compute**
 
----
-
-## Route 1: frozen 2D critic (DreamFusion)
-
-**DreamFusion** (Poole et al. 2022) needs **zero 3D data**: render a NeRF from a random camera, noise it, ask a frozen 2D diffusion model to denoise it, and nudge the NeRF (~15,000 steps, **1.5 h** on 4 TPUs).
-
-<img src="../../lectures/L18-diffusion-2/figures/sds-toy.svg" class="media-shot" style="max-height: 135px;" alt="score distillation pulling 12 spiral starts to one clump off the data vs DDIM landing them on the spiral">
-
-- **three failures**: (1) **averaging** off the manifold (plasticky shapes), (2) extreme guidance (`w = 100` -> **saturated** color), (3) **Janus extra faces** (each view scored alone grows a front face!)
-- **fixes**: **Magic3D** (coarse NeRF -> refined mesh), **ProlificDreamer** (variational SDS at normal `w`), **Zero-1-to-3** (relative camera condition -> Route 2)
-
-Note: Directly recalls L18's score-distillation toy and shows how each successor attacked one specific failure mode.
+Note: Walk the three routes in order next, noting how each directly resolves the previous route's bottleneck.
 
 ---
 
-## Route 2: multi-view generation, then reconstruct
+## Route 1: a 2D image model as critic (DreamFusion)
+
+**DreamFusion** (Poole et al. 2022) builds a 3D NeRF from text with **zero 3D training data**: render from a random camera, noise the render, ask a frozen 2D diffusion model to denoise it, and nudge the NeRF toward that guess (~15,000 steps, **1.5 h** on 4 TPUs).
+
+<img src="../../lectures/L18-diffusion-2/figures/sds-toy.svg" class="media-shot" style="max-height: 130px;" alt="score distillation pulling 12 spiral starts to one clump off the data vs DDIM landing them on the spiral">
+
+- **failure 1 (averaging)**: pulls all 12 spiral starts to one clump off the data -> smooth, plasticky 3D shapes
+- **failure 2 (saturation)**: forces extreme guidance (`w = 100`) to stay recognizable -> oversaturated colors
+- **failure 3 (Janus extra faces)**: each view is judged alone, so every side of a head grows a front face!
+
+Note: Directly recalls L18's score-distillation toy and explains why early text-to-3D assets looked smooth, neon, and multi-faced.
+
+---
+
+## Route 1 successors: attacking each failure mode
+
+| paper | what it changed | failure attacked |
+| --- | --- | --- |
+| **DreamFusion** (Poole et al. 2022) | frozen 64×64 Imagen, `w = 100`, view-dependent prompts ("front / side / back") | first text-to-3D via SDS |
+| **Magic3D** (Lin et al. 2022) | coarse NeRF first, then extract **mesh** and refine at high resolution with latent diffusion | 64×64 blurriness |
+| **ProlificDreamer** (Wang et al. 2023) | **variational** score distillation: optimizes a distribution of scenes at normal guidance | averaging & saturation |
+| **Zero-1-to-3** (Liu et al. 2023) | conditions a 2D image model on a **relative camera change** | view-blindness -> **bridge to Route 2!** |
+
+- all four keep the differentiable-renderer loop, trading minutes-to-hours per asset for zero 3D-generation bias
+
+Note: Each successor cleanly targets one of the three failure modes from the previous slide.
+
+---
+
+## Route 2: generate consistent views jointly (epipolar geometry)
 
 Condition diffusion on **camera poses** (e.g. 4 `lookAt` cameras on a ring) and let all views' tokens attend **across views**:
 
-<img src="../../lectures/L20-generative-3d-video/figures/epipolar-views.svg" class="media-shot" style="max-height: 155px;" alt="ray from camera 0 projects onto an epipolar line in camera 90">
+<img src="../../lectures/L20-generative-3d-video/figures/epipolar-views.svg" class="media-shot" style="max-height: 175px;" alt="ray from camera 0 projects onto an epipolar line in camera 90">
 
-- **consistency**: one 3D point must project (`V, P`) to matching pixels along the other camera's **epipolar line**
-- **joint cross-view attention** costs **4×** the scores of 4 separate views; every extra score enforces agreement
-- **weakness**: 4 to 12 generated views vs. 200 real photos; slight view disagreement turns into **blur or floaters**!
+- **consistency defined**: wherever one 3D point projects (`V, P`) in each view, those pixels must show the **same surface** (candidates along Camera 0's ray fall on Camera 90's **epipolar line**)
+- **joint cross-view attention** costs **4×** the scores of 4 separate views; every extra score enforces agreement across cameras
 
-Note: Zero-1-to-3 conditioned on relative camera pose one view at a time (views drifted); joint multi-view diffusion attends across all views simultaneously.
+Note: The model is never handed explicit 3D ray intersections; cross-view attention has to learn what V and P compute directly from data.
 
 ---
 
-## Route 3: one-pass feed-forward 3D reconstruction
+## Route 2 tradeoffs: single-view drift and sparse-view floaters
 
-Train a large network **once** on ~1 million 3D objects to map input image pixels straight to **one Gaussian splat per pixel** in a single forward pass:
+- **Zero-1-to-3** (Liu et al. 2023) takes **one photo + relative camera rotation** to draw a novel view (trained on synthetic 3D renders), but generating views **one by one** lets neighboring views drift apart -> why Route 2 moved to **joint** multi-view generation
+- **few views ≠ 200 photographs**:
+  - a real L19 capture has **100 to 300** photos; a multi-view generator outputs **4 to 12** views
+  - regions seen in only one view stay unconstrained (**floaters**); tiny disagreements between generated views become **blur or ghosting** in NeRF/3DGS reconstruction!
+- that gap motivates **Route 3**: train a reconstructor on a million 3D objects so it knows 3D priors up front
 
-- pixel `(u, v)` fixes the camera ray; the network predicts **depth** along the ray plus scale, rotation, opacity, color (`3` RGB inputs -> **`14`** splat unknowns, filled in by the learned 3D prior!)
-- 4 views at `256 × 256` -> `262,144` splats (bonsai size!), drawn immediately in real time; trained **through the differentiable splat renderer** against held-out views
+Note: The reconstruction averages any cross-view disagreement it cannot reconcile, motivating feed-forward 3D priors.
 
-| model | input -> output | headline specs |
+---
+
+## Route 3: one-pass reconstruction (one Gaussian per pixel)
+
+A network trained on ~1 million 3D objects maps input images straight to **one 3D Gaussian per input pixel** in a single forward pass:
+
+- each pixel `(u, v)` fixes a **3D camera ray** (L09 unprojection); the network predicts **depth** along that ray plus scale, rotation, opacity, and color
+- `4 views × 256 × 256` -> **`262,144` splats** (same size as L19's bonsai capture!), immediately rasterizable in real time!
+- **learned 3D prior**: every pixel supplies **`3`** input numbers (RGB) and asks for **`14`** splat parameters; the network fills the missing 11 numbers from what it learned across a million objects
+- trained **end-to-end through the differentiable splat renderer** against held-out camera views
+
+Note: Notice how camera geometry stays exact (pixel ray) while the neural net predicts only depth and local Gaussian attributes.
+
+---
+
+## Route 3 in practice: LRM and LGM
+
+| model | input -> output | headline specs (from abstracts) |
 | --- | --- | --- |
-| **LRM** (Hong et al. 2023) | 1 image -> NeRF | 500M-param transformer, ~1M objects, 3D asset in **5 seconds** (~1,000× faster than DreamFusion!) |
-| **LGM** (Tang et al. 2024) | 4 generated views -> 3D Gaussians | chains Route 2's multi-view diffusion directly into Route 3's fast splat predictor |
+| **LRM** (Large Reconstruction Model; Hong et al. 2023) | 1 image -> NeRF | 500M-parameter transformer, ~1M 3D objects, 3D model in **5 seconds** |
+| **LGM** (Large Multi-View Gaussian Model; Tang et al. 2024) | 4 generated views -> 3D Gaussians | chains Route 2's multi-view diffusion directly into Route 3's fast splat predictor |
 
-Note: Classic ML tradeoff: pay once during large-scale 3D training so inference takes 5 seconds instead of 1.5 hours, at the cost of needing a million 3D training objects.
+- **1,000× faster inference**: DreamFusion takes ~1.5 hours per asset; LRM takes **5 seconds**!
+- **classic ML tradeoff**: pay compute **once** during massive 3D pretraining, answer instantly at test time, at the cost of needing a million-object 3D dataset
+
+Note: Comparing Route 1 (1.5 hours, 0 3D data) vs Route 3 (5 seconds, 1M 3D objects) is one of the clearest compute-vs-data tradeoffs in modern graphics.
 
 ---
 
 ### 3. Generative video & world models: adding time without a scene
 
-<small>(~22 min)</small>
+<small>(~24 min)</small>
 
-Note: Second frontier problem: extend 2D image diffusion along a time axis for video clips and interactive frame-by-frame world models.
+Note: Second frontier problem: extend 2D image diffusion along a time axis for video clips and interactive frame-by-frame world models, culminating in Google Research / DeepMind's playable Gen-AI DOOM engine (GameNGen)!
 
 ---
 
 ## Video diffusion and the quadratic attention bill
 
-A video is simply a **3D block of latents** (`frames × H × W × C`), denoised with the L17/L18 recipe plus **temporal attention** across frames (Ho et al. 2022).
+A video is a **3D block of latents** (`frames × H × W × C`), denoised with the L17/L18 recipe plus **temporal attention** across frames (Ho et al. 2022).
 
 <img src="../../media/generative/video-strip.jpg" class="media-shot" style="max-height: 95px;" alt="six frames of a generated white dragon in snow"><small class="credit">Lumi's AI Dreams · Public domain · via Wikimedia Commons</small>
 
@@ -220,7 +273,7 @@ Two architectural tricks make multi-second video diffusion affordable:
 - **factorized attention**: run spatial attention within each frame, then temporal attention at each `(x, y)` -> **16× fewer** scores (price: one layer cannot compare distant locations across frames under fast motion)
 - **3D causal VAE** (**CogVideoX**, Yang et al. 2024): compress **4× in time** AND `8×8` in space
   - `160 frames` (10 s at 16 fps) become `40 latent frames` -> **`16×` fewer** attention scores!
-  - **causal**: each latent depends only on current and earlier frames, so clips can be extended
+  - **causal**: each latent depends only on current and earlier frames, so clips can be extended chunk by chunk
 
 Note: Compressing time by 4 cuts quadratic attention scores by 16 immediately, just like 8x8 spatial compression unlocked image latent diffusion in L18.
 
@@ -240,13 +293,13 @@ Note: Render-then-restyle is the most practical production hybrid for VFX and an
 
 ## World models: a frame loop with NO scene state
 
-A **world model** predicts the next frame directly from the last few frames and controller input:
+What if a diffusion model replaces the **entire game engine**? A **world model** predicts the next frame directly from the last few frames and controller input:
 
 ```js
 let frames = [first];                                  // the only "state" (no 3D scene!)
 while (true) {
   const action = readController();                     // player input (L03)
-  const ctx    = frames.slice(-8);                     // 8-frame memory window
+  const ctx    = frames.slice(-64);                    // rolling frame history = entire "memory"
   const next   = sample(model, ctx, action, steps);    // conditional diffusion step
   frames.push(next); display(next);
 }
@@ -254,19 +307,68 @@ while (true) {
 
 <img src="../../lectures/L20-generative-3d-video/figures/drift.svg" class="media-shot" style="max-height: 125px;" alt="thrown ball height over 60 frames: exact renderer arc vs predictor with 1 percent velocity bias drifting 7x too high">
 
-- **compounding drift**: a **1 %** velocity bias grows to **7×** height error by frame 60, and objects leaving the 8-frame window are **forgotten**!
+- **compounding drift**: a **1 %** velocity bias grows to **7×** height error by frame 60, and objects leaving the history window are **forgotten**!
 
-Note: Contrast this loop directly with CSS 551's classical game loop (read input -> update explicit physics state -> render). Without explicit state, errors compound and object permanence breaks.
+Note: Contrast directly with CSS 551's classical engine loop (read input -> update explicit physics state -> render). Without explicit state, errors compound and object permanence breaks.
 
 ---
 
-## GameNGen, fighting drift, and Genie
+## Case study: DeepMind / Google's Gen-AI DOOM (GameNGen)
 
-- **GameNGen** (Valevski et al. 2024): playable **DOOM** generated purely by diffusion at **20 fps** on 1 TPU using just **4 DDIM steps** per frame (human raters barely beat chance on short clips; trained on RL play logs of real DOOM)
-- **how it fights drift**: during training, **add noise to the past context frames** (and pass the noise level) so the model learns to correct imperfect histories instead of compounding them -> jumps from seconds of stability to **multi-minute** play!
-- **Genie** (Bruce et al. 2024): 11B-parameter world model trained on **unlabeled** internet videos; a latent-action module infers discrete actions (left, right, jump) from consecutive frame pairs without controller logs!
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 56%; font-size:0.78em;">
 
-Note: Notice the recurring diffusion idea inside GameNGen: corrupt your inputs during training so test-time imperfections look like ordinary noise to remove. Next, test what 4 DDIM steps can and cannot do live!
+**GameNGen** (Valevski, Leviathan, Arar & Fruchter; Google Research & Google DeepMind, 2024, `arXiv:2408.14837`): the first real-time neural game engine simulating **DOOM** interactively with **zero game code running at play time**!
+
+- runs at **20 fps** on a single TPU using modified **Stable Diffusion v1.4** in just **4 DDIM steps** per frame (`50 ms` budget)
+- next-frame **PSNR = 29.4 dB** (lossy JPEG quality); human raters barely beat chance telling short clips from real DOOM
+- live clips & details: <a href="https://gamengen.github.io" target="_blank">gamengen.github.io</a>
+
+</div><div style="flex:1 1 44%; text-align:center;">
+<img src="../../media/history/game-doom.png" class="media-shot" style="width:100%; max-height:245px;" alt="Screenshot of classic 1993 DOOM corridor and bottom HUD status bar">
+<small class="credit">Doom (1993), id Software · fair use for teaching (reference game simulated by GameNGen)</small>
+</div></div>
+
+Note: Highlight how stunning this milestone is: a diffusion U-Net is literally hallucinating corridors, enemies, weapon recoil, health, and ammo numbers at 20 frames per second in direct response to keyboard input, with no BSP tree, no raycaster, and no C code running!
+
+---
+
+## Inside GameNGen: two-phase training (900M frames)
+
+1. **Phase 1 (RL agent data)**: a PPO reinforcement-learning agent plays real DOOM, recording **~900 million** `(frame, key-press)` pairs (no manual gameplay capture needed)
+2. **Phase 2 (action-conditioned Stable Diffusion v1.4)**:
+   - drop the text encoder completely
+   - feed the **last 64 frames (~3.2 s)** + **64 learned action embeddings** into the U-Net (trained on 128 TPU v5e chips)
+   - sample the next frame's latent in **4 DDIM steps** (`50 ms` per frame -> **20 fps**!)
+- **honest limit**: memory fades past ~3.2 s (rooms can change if you turn away), and all rules, maps, and art came from the real DOOM engine
+
+Note: Notice how clean the two-phase pipeline is: an RL agent solves data collection at scale, and an ordinary Stable Diffusion v1.4 backbone becomes an interactive game renderer once conditioned on past frames and actions.
+
+---
+
+## GameNGen's two CSS 551 fixes: drift and the HUD
+
+Running naive next-frame diffusion on DOOM immediately hits **two failures we already diagnosed** in Lectures 18 and 20:
+
+- **Fix 1 (fighting drift via noise augmentation)**:
+  - trained only on clean histories, the model collapses within seconds on its own flawed predictions
+  - during training, corrupt context latents with random Gaussian noise and pass the noise level -> the U-Net learns to **repair its own roll-out errors**, yielding **multi-minute** stable play!
+- **Fix 2 (fixing DOOM's HUD via VAE decoder fine-tuning)**:
+  - remember L18's **8×8 latent block** artifact! Standard SD v1.4's VAE garbled DOOM's crisp bottom ammo and health digits
+  - fine-tuning **only the VAE decoder** with MSE loss restored sharp HUD text without retraining the U-Net!
+
+Note: Look how cleanly GameNGen connects L17 (DDIM), L18 (SD v1.4 + 8x8 VAE HUD artifact), and L20 (drift + noise augmentation)!
+
+---
+
+## Beyond recorded games: DeepMind's Genie (unlabeled actions)
+
+GameNGen needed recorded controller logs from real DOOM. **Genie** (Bruce et al., Google DeepMind 2024, `arXiv:2402.15391`) removes even the action labels:
+
+- an **11-billion-parameter** foundation world model trained purely on **unlabeled** internet platformer videos
+- a **latent action model** looks at consecutive frame pairs `(frame_t, frame_t+1)` and discovers a small discrete vocabulary of invisible "actions" (left, right, jump) explaining the motion
+- at play time, prompt it with a **text, sketch, or photograph**, and steer frame by frame using those learned latent actions!
+
+Note: Genie and its successors (Genie 2 / 3) generalize world models from memorizing one specific game (GameNGen) to synthesizing interactive playable environments from any starting image.
 
 ---
 
@@ -276,9 +378,9 @@ Note: Notice the recurring diffusion idea inside GameNGen: corrupt your inputs d
 
 <div class="cockpit" data-demo="diffusion-2d" data-controls="steps,stochastic"><pre class="viz-fallback">  exact denoiser on the 2D spiral sampled from pure noise with DDIM
   set steps = 4 (GameNGen's budget): particles stop between arms (mean dist 0.098 vs 0.009 at 50 steps)
-  from pure noise 4 steps fail; GameNGen works because 8 context frames + action pin down almost the entire next frame</pre></div>
+  from pure noise 4 steps fail; GameNGen works because 64 context frames + action pin down almost the entire next frame</pre></div>
 
-Note: Drag steps down to 4: from pure static, 4 DDIM steps stop far off the spiral (0.098 vs 0.009). GameNGen hits 20 fps with 4 steps because its 8 previous frames and controller action already constrain almost every pixel of the next frame!
+Note: Drag steps down to 4: from pure static, 4 DDIM steps stop far off the spiral (0.098 vs 0.009). GameNGen hits 20 fps with 4 steps because its 64 previous frames and controller action already constrain almost every pixel of the next frame!
 
 ---
 
@@ -292,14 +394,20 @@ Note: Now flip the direction completely: instead of replacing the engine with a 
 
 ## Neural accelerators inside the frame loop
 
-Modern GPUs wire small networks directly into the engine's exact G-buffers (depth, normals, motion vectors):
+<div style="display:flex; gap:16px; align-items:center;"><div style="flex:0 0 56%; font-size:0.78em;">
+
+Modern GPUs wire small networks directly into the engine's exact G-buffers (**depth, normals, motion vectors**):
 
 - **temporal upscaling (DLSS / FSR / XeSS)**: shade only **1/4** of pixels (`960×540` for `1080p`); a network reconstructs full resolution from history
-- **path-tracing denoising**: Monte Carlo noise falls only as `1/√N` (cutting noise 4× costs **16×** samples); a learned denoiser cleans **1 to 4 spp** in real time
-- **neural radiance caching** (Müller et al. 2021): tiny MLP **trained online while rendering** (~`2.6 ms` at 1080p, 16 % of a 60 fps frame) predicts indirect light so paths stop after 1 to 2 bounces
-- scene, camera, and lighting remain **authored and exact**!
+- **path-tracing denoising**: Monte Carlo noise falls only as `1/√N` (4× less noise costs **16×** samples); a learned denoiser cleans **1 to 4 spp** in real time
+- scene, camera, and lights remain **authored and exact**!
 
-Note: These networks act as learned data structures and reconstructors inside an authored engine, not replacements for it.
+</div><div style="flex:1 1 44%; text-align:center;">
+<img src="../../media/history/game-cyberpunk-rt.jpg" class="media-shot" style="width:100%; max-height:230px;" alt="Cyberpunk 2077 real-time path tracing rendered with neural denoising and upscaling">
+<small class="credit">Cyberpunk 2077 RT Overdrive · CD Projekt / NVIDIA · fair use for teaching</small>
+</div></div>
+
+Note: Every shipping real-time path-traced game relies on this exact trio: low-spp path tracing + neural denoiser + temporal upscaler reading exact engine buffers.
 
 ---
 
@@ -312,7 +420,7 @@ Between real rendered frames A and B, **frame generation** places each pixel hal
 - engine **depth** identifies which strip was uncovered (only in B) vs. covered (only in A); a small network fills what neither frame saw
 - **latency caveat**: frame generation makes motion look smoother, but does **not** reduce input latency (still waits for frame B!)
 
-Note: Look at disocclusion.svg: depth + motion vectors tell the frame generator which strip was uncovered vs covered; a small network inpaints only what neither real frame saw.
+Note: Without exact depth and motion vectors from the engine, edges around moving foreground objects shimmer badly.
 
 ---
 
@@ -344,6 +452,22 @@ Note: Connects L10 stratified sampling directly to temporal antialiasing (TAA), 
 
 ---
 
+## Neural radiance caching: a network as a data structure
+
+**Neural radiance caching** (Müller et al. 2021, `arXiv:2106.12372`): a tiny MLP **trained online while the game is running** predicts indirect light arriving at any 3D point, so path tracing stops after 1 to 2 bounces and queries the cache for the rest!
+
+```text
+   cache overhead (1920 × 1080):     ~2.6 ms per frame
+   60 fps frame budget:              16.7 ms          (cache costs ~16 % of the frame!)
+```
+
+- **zero pretraining**: adapts live as doors open, characters move, and lamps switch on by self-training on the renderer's own short paths
+- the clearest example of a neural network acting as a **learned acceleration structure** inside a physically based renderer, never replacing it!
+
+Note: Connects L13 path tracing and L19 neural fields into a real-time lighting cache.
+
+---
+
 ## Relighting: the open inverse problem
 
 <div class="def"><span class="tag">Definition (Lambert shading)</span>
@@ -370,9 +494,11 @@ Note: Cleanly ties L12 PBR illumination back to L19 learned scenes and explains 
 
 ---
 
-## VR budgets: where every reuse trick becomes mandatory
+## VR: two eyes, 90 Hz, and motion-to-photon lag
 
-A headset (Meta Quest 3: `2064 × 2208` **per eye** at **90 Hz**) pushes **6.6×** the pixels/sec of 1080p60 inside an **`11.1 ms`** budget (`8.3 ms` at 120 Hz), yet still only ~**20 px/deg** (vs. 60 px/deg human acuity -> shimmer hurts!).
+<div style="display:flex; gap:16px; align-items:center;"><div style="flex:0 0 60%; font-size:0.78em;">
+
+Where every reuse trick becomes **mandatory**: a Meta Quest 3 drives `2064 × 2208` **per eye** at **90 Hz** (**6.6×** the pixels/sec of 1080p60) inside an **`11.1 ms`** budget (`8.3 ms` at 120 Hz), yet only ~**20 px/deg** (vs. 60 px/deg human acuity -> shimmer hurts!).
 
 <div class="def"><span class="tag">Definition (motion-to-photon lag)</span>
 
@@ -380,20 +506,33 @@ A headset (Meta Quest 3: `2064 × 2208` **per eye** at **90 Hz**) pushes **6.6×
    lag  =  head speed  ×  latency
 ```
 
-- target latency **< 20 ms**: at `200°/s` head turn, `20 ms` = **`4°` = 80 pixels** of visual drag (nausea!)
+- latency must stay **< 20 ms**: at `200°/s` turn, `20 ms` = **`4°` = 80 px** of drag (nausea!)
 
 </div>
 
+</div><div style="flex:1 1 40%; text-align:center;">
+<img src="../../media/overview/vr-headset.jpg" class="media-shot" style="width:100%; max-height:220px;" alt="Person wearing a VR headset">
+<small class="credit">MIKI Yoshihito · CC BY 2.0 · via Wikimedia Commons</small>
+</div></div>
+
+Note: Dropping a frame on a monitor is a hitch; dropping a frame in a headset causes physical discomfort.
+
+---
+
+## VR solutions: reprojection and foveated rendering
+
 <div style="display:flex; gap:16px; align-items:center;"><div style="flex:0 0 54%; font-size:0.78em;">
 
-- **reprojection**: right before scan-out, warp the rendered frame by the latest head **rotation** (needs **no depth**; `<1 ms`!); also synthesizes late frames
+- **reprojection**: right before scan-out, re-read the head pose and **warp** the finished frame by the latest **rotation**
+  - pure camera rotation needs **no depth** (every pixel shifts identically; `<1 ms`!)
+  - also covers missed frames by synthesizing every other frame via motion vectors (moving objects can wobble slightly)
 - **foveated rendering**: render the `20°` gaze center at full rate (4 % area) and `96 %` periphery at quarter rate -> **`28 %`** of full shading cost!
 
 </div><div style="flex:1 1 46%;">
-<img src="../../lectures/L20-generative-3d-video/figures/foveation.svg" class="media-shot" style="width:100%; max-height:175px;" alt="100 degree field of view with 20 degree full-rate center and quarter-rate periphery totaling 28 percent shading">
+<img src="../../lectures/L20-generative-3d-video/figures/foveation.svg" class="media-shot" style="width:100%; max-height:225px;" alt="100 degree field of view with 20 degree full-rate center and quarter-rate periphery totaling 28 percent shading">
 </div></div>
 
-Note: Every single optimization from the quarter (stereo V matrices, mipmaps, motion vectors, variable-rate shading) converges inside a VR headset.
+Note: Foveated rendering is mipmapping applied to the human retina: never shade detail the peripheral eye cannot resolve.
 
 ---
 
@@ -405,18 +544,30 @@ Note: Zoom out to the ecosystem: how big are the datasets and compute, how do we
 
 ---
 
-## Scale, compute, and provenance
+## The data and the compute
 
-**Same recipe across seven orders of magnitude** (only data and compute separate our laptop demo from a product):
-- **course digit net**: `60,000` digits · **15 min** on 1 CPU
-- **Stable Diffusion v1**: **LAION-5B** (`5.85B` web image-text pairs; 2.32B English) · `32 × 8` A100 GPUs · **150,000 GPU-hours** (open legal questions: licensing, consent, memorization)
+The exact same diffusion recipe scales across **seven orders of magnitude**:
 
-**Provenance: marking what was made**
-- **C2PA Content Credentials** (Adobe, BBC, Intel, Microsoft, Arm, Truepic): **tamper-evident metadata** logging origin/edits (lost if stripped)
-- **invisible watermarks (SynthID, 2023)**: signal inside pixels surviving crops/resizes (probabilistic, attackable)
-- **honest limit**: neither proves an unmarked file is real
+- **course digit network**: `60,000` digits · **15 minutes** on 1 CPU
+- **Stable Diffusion v1**: **LAION-5B** (`5.85 billion` web image-text pairs; `2.32 billion` in English; Schuhmann et al. 2022) · `32 × 8` A100 GPUs · **150,000 GPU-hours**
+- **GameNGen (DOOM)**: **~900 million** RL-generated frames · `128` TPU v5e chips
 
-Note: Keep both the engineering scale and the legal/provenance realities clear and factual.
+- what separates our laptop demo from a frontier product is **data and compute**, not a secret mathematical trick
+- web-scraped training sets leave **licensing, consent, and memorization** actively litigated, open questions
+
+Note: Ground the scale in verified published figures and state the unresolved legal and ethical questions plainly.
+
+---
+
+## Provenance: marking what was made
+
+Two complementary mechanisms try to track whether an image or video was generated:
+
+- **C2PA Content Credentials** (Coalition for Content Provenance and Authenticity; Adobe, Arm, BBC, Intel, Microsoft, Truepic): attaches **tamper-evident metadata** recording origin and edit history (breaks if platforms strip metadata)
+- **invisible watermarks (SynthID, Google DeepMind 2023)**: embeds a statistical pattern directly inside the pixels so a detector survives resizing, cropping, or compression (probabilistic confidence, can be attacked)
+- **honest limit**: neither proves an unmarked image is real!
+
+Note: Metadata is cryptographic but fragile; pixel watermarks are resilient but probabilistic.
 
 ---
 
@@ -427,7 +578,7 @@ Note: Keep both the engineering scale and the legal/provenance realities clear a
 | **generated 3D assets** | prompt/photo -> shape & look, then authored on | meshes, UVs, PBR materials, LODs (L11, L12) |
 | **learned rendering** | upscaling, frame gen, denoising, radiance cache | jitter, motion vectors, accumulation, path tracing (L10, L13) |
 | **captured scenes** | NeRF & 3DGS from photos -> editable/relightable | poses, rays, compositing, splat projection (L09, L19) |
-| **world models** | next frame from history + controller | the frame loop, input, latency (L03, L17) |
+| **world models** | next frame from history + controller (GameNGen, Genie) | the frame loop, input, latency (L03, L17, L18) |
 | **VR headsets** | 2 eyes at 90 Hz under 20 ms lag | stereo `V` matrices, reprojection, foveation (L09, L10) |
 
 - **every row stands on the pipeline you built this quarter**: what changes is *who authors the representation* and *what it is made of*!
@@ -451,26 +602,26 @@ Note: Answer: A. Full attention scales as n²: 7.5² = 56.25× more scores, whic
 
 ---
 
-## Quick check 2: why world models noise their context
+## Quick check 2: why GameNGen noises its context frames
 
-During training, GameNGen adds noise to the past context frames it feeds the model. Why?
+During training, GameNGen adds Gaussian noise to the past 64 context frames it feeds the U-Net. Why?
 
 <div class="pi-options">
-<div><b>A.</b> To compress the context frames so more of them fit in GPU memory.</div>
-<div><b>B.</b> To keep the model from memorizing the game's graphics instead of its rules.</div>
-<div><b>C.</b> So the model learns to correct imperfect past frames instead of compounding its own drift.</div>
-<div><b>D.</b> To generate more varied levels than the original game contained.</div>
+<div><b>A.</b> To compress the context frames so more of them fit in TPU memory.</div>
+<div><b>B.</b> To keep the model from memorizing DOOM's graphics instead of its rules.</div>
+<div><b>C.</b> So the model learns to repair imperfect past frames instead of compounding its own drift.</div>
+<div><b>D.</b> To generate brand-new levels that were not in the original DOOM game.</div>
 </div>
 
-Note: Answer: C. At play time the model feeds its own slightly imperfect outputs back in; training on noisy context teaches it to denoise its own drift instead of amplifying it.
+Note: Answer: C. At play time GameNGen feeds its own slightly imperfect outputs back in; training on noisy context teaches it to denoise its own drift instead of amplifying it.
 
 ---
 
 ## Course wrap
 
 - **Generative 3D and video** are **consistency problems**: across views of one object and frames of one clip; our classical pipeline supplies consistency for free while generative models must learn or borrow it
-- **Neural networks inside the renderer** (upscaling, denoising, frame gen, radiance caching) and **VR** (reprojection, foveation) exploit exact engine buffers to meet interactive budgets
-- **The field is merging from both sides**: generators that lean on cameras and renderers, and renderers with networks in the loop
+- **World models (GameNGen, Genie)** and **networks inside the renderer** (upscaling, denoising, frame gen, radiance caching, VR reprojection/foveation) show both sides of the merge
+- **Every frontier row stands on the pipeline**: cameras, projections, depth buffers, materials, and frame loops
 
 - **Read**: <a href="../textbook/generative-3d-video.html">Generative 3D, Video &amp; Neural Rendering (Sketch v2)</a>
 - **Due**: HW8, tomorrow Fri Dec 11, 11:59 PM · **Quiz 8**: tonight to Sun Dec 13 · **Final exam**: Thu Dec 17, 5:45 PM, UW2-305 (cumulative)

@@ -176,12 +176,28 @@
           A classical renderer computes frame 60 from exact physics state; a next-frame predictor compounds its own errors with no state to correct against.
         </figcaption>
       </figure>
+      <h3>Case study: Google Research / DeepMind&rsquo;s Gen-AI DOOM (GameNGen)</h3>
       <p>
-        <strong>GameNGen</strong> (Valevski et al., 2024) demonstrated playable DOOM at <strong>20 fps</strong> on a single TPU using just <strong>4 DDIM steps</strong> per frame. Its decisive anti-drift trick: during training, <strong>add noise to the past context frames</strong> (and pass the noise level), teaching the model to treat its own slight roll-out mistakes as noise to clean up rather than truth to extend, turning seconds of play into multi-minute stability. In parallel, <strong>Genie</strong> (Bruce et al., 2024; 11B parameters) learns a discrete latent action vocabulary from unlabeled internet videos alone.
+        <strong>GameNGen</strong> (Valevski, Leviathan, Arar &amp; Fruchter; Google Research and Google DeepMind, 2024, arXiv:2408.14837, <a href="https://gamengen.github.io" target="_blank">gamengen.github.io</a>) demonstrated the first real-time neural game engine simulating classic 1993 <strong>DOOM</strong> interactively at <strong>20 fps</strong> on a single TPU with zero game code running at play time (achieving next-frame <strong>PSNR = 29.4 dB</strong>, roughly lossy JPEG quality, with human raters barely beating chance on short clips). Its architecture ties directly back to every lesson from Lectures 17 and 18:
+      </p>
+      <figure>
+        <img src="../../media/history/game-doom.png" alt="Classic 1993 DOOM corridor and bottom HUD status bar." />
+        <figcaption>
+          Classic 1993 DOOM (id Software, fair use for teaching): the exact game environment GameNGen simulates pixel-by-pixel using a fine-tuned Stable Diffusion v1.4 U-Net in 4 DDIM steps per frame.
+        </figcaption>
+      </figure>
+      <ol>
+        <li><strong>Phase 1 (RL agent data):</strong> a PPO reinforcement-learning agent plays DOOM, recording roughly <strong>900 million</strong> \(( \text{frame}, \text{key-press} )\) pairs without manual human gameplay capture.</li>
+        <li><strong>Phase 2 (action-conditioned Stable Diffusion v1.4):</strong> drop the text encoder and condition the U-Net on the past <strong>64 frames (~3.2 seconds)</strong> plus 64 learned action embeddings (trained across 128 TPU v5e accelerators), sampling the next frame in just <strong>4 DDIM steps</strong> (50 ms budget).</li>
+        <li><strong>Fix 1 (noise augmentation against drift):</strong> during training, corrupt past context latents with varying Gaussian noise and pass the noise level into the U-Net. The network learns to treat its own roll-out mistakes as noise to clean up rather than truth to extend, turning seconds of collapse into <strong>multi-minute</strong> stable play.</li>
+        <li><strong>Fix 2 (VAE decoder fine-tuning for the HUD):</strong> remembering Lecture 18&rsquo;s \(8 \times 8\) latent-block artifact, standard Stable Diffusion v1.4&rsquo;s VAE garbled DOOM&rsquo;s bottom health and ammo digits. Fine-tuning <em>only</em> the latent decoder with MSE loss restored crisp HUD text without retraining the diffusion backbone.</li>
+      </ol>
+      <p>
+        Two honest limitations remain: object permanence still fades beyond the ~3.2-second (64-frame) history window, and all level geometry, enemy rules, and artwork came from recording the real DOOM engine. In parallel, DeepMind&rsquo;s <strong>Genie</strong> (Bruce et al., 2024; 11B parameters) removes controller labels altogether by learning a discrete latent action vocabulary from unlabeled internet videos.
       </p>
       <div class="demo">
         <span class="tag">Live demo (the 4-step budget)</span>
-        Open <a href="../../lib/demo.html?demo=diffusion-2d&amp;controls=steps,stochastic">2D Spiral Reverse Sampling</a> and set <em>steps</em> to 4: from pure static, particles stall between arms (mean distance \(0.098\) vs. \(0.009\) at 50 steps). GameNGen succeeds in 4 steps because its 8 context frames and action already pin down nearly the entire next frame.
+        Open <a href="../../lib/demo.html?demo=diffusion-2d&amp;controls=steps,stochastic">2D Spiral Reverse Sampling</a> and set <em>steps</em> to 4: from pure static, particles stall between arms (mean distance \(0.098\) vs. \(0.009\) at 50 steps). GameNGen succeeds in 4 steps because its 64 context frames and action already pin down nearly the entire next frame.
       </div>
 
 <!-- ============================================================ -->
