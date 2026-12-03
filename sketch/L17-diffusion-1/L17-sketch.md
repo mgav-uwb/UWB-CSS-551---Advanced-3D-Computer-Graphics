@@ -174,15 +174,15 @@ Note: This is the pivot of the whole lecture. One giant jump from pure noise to 
 
 ---
 
-<!-- .slide: class="demo-full" -->
+## One big jump vs. many small steps
 
-## One big jump vs. many small steps, live
+<img src="../../textbook/figures/diff-big-jump.svg" class="media-shot" style="max-height: 330px;" alt="300 starting noises on the spiral: one big jump plus 5 more steps ends all 300 on one training point; 30 small steps end them on 179 different training points">
 
-<div class="cockpit" data-demo="diffusion-path" data-controls="view:cloud"><pre class="viz-fallback">  the spiral; shaded: the noised-data cloud at the current step; arrows: the denoiser's pull
-  one big step from pure noise lands at the data's mean (-0.014, 0.095), 0.127 from any data point
-  30 small steps stay inside the cloud and land about 0.01 from the spiral</pre></div>
+- one big jump sends **every** start to the same guess, the average of the data: their spread is 0.0002
+- later steps cannot undo it: the differences between the starts are **gone**, so 5 more steps snap all 300 onto **one** training point
+- 30 small steps keep the starts apart: they end on **179** different training points
 
-Note: Click "one big step" first: jumping straight from noise lands at the spiral's center of mass, off the data (the 2-pixel version of gray blur). Then run 30 small steps: the point stays inside the cloud and lands crisply on the spiral. That proves the answer to our central question: don't approximate one giant jump; approximate a local denoiser and apply it in a sequence of small steps.
+Note: The demo's single path showed where one jump lands; this shows why it cannot be repaired. Take 300 different starting noises. One big jump from pure noise to the denoiser's guess lands every one of them at the same place, the average of the data, because at that noise level the guess is the same for every input. Whatever comes after starts from 300 copies of one point, so it ends in one place: five more denoising steps snap all 300 onto the same training point. Variety is not lost at the end; it is lost at the first step, when the information that made the starts different was thrown away. Thirty small steps never throw it away: each step keeps most of the current point, and the 300 starts land on 179 different training points. Figure: tools/gen-lecture-figures-score.mjs (exact denoiser on the spiral). The live view is still available as diffusion-path, view cloud, preset "one big step".
 
 ---
 
