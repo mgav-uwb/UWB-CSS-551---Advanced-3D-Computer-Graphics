@@ -321,11 +321,11 @@ Note: Contrast directly with CSS 551's classical engine loop (read input -> upda
 
 - runs at **20 fps** on a single TPU using modified **Stable Diffusion v1.4** in just **4 DDIM steps** per frame (`50 ms` budget)
 - next-frame **PSNR = 29.4 dB** (lossy JPEG quality); human raters barely beat chance telling short clips from real DOOM
-- live clips & details: <a href="https://gamengen.github.io" target="_blank">gamengen.github.io</a>
+- **watch live gameplay**: <a href="https://www.youtube.com/watch?v=O3616ZFGpqw" target="_blank">GameNGen DOOM demo (YouTube)</a> · <a href="https://gamengen.github.io" target="_blank">gamengen.github.io</a>
 
 </div><div style="flex:1 1 44%; text-align:center;">
-<img src="../../media/history/game-doom.png" class="media-shot" style="width:100%; max-height:245px;" alt="Screenshot of classic 1993 DOOM corridor and bottom HUD status bar">
-<small class="credit">Doom (1993), id Software · fair use for teaching (reference game simulated by GameNGen)</small>
+<a href="https://www.youtube.com/watch?v=O3616ZFGpqw" target="_blank" title="Watch GameNGen DOOM demo on YouTube"><img src="../../media/history/game-doom.png" class="media-shot" style="width:100%; max-height:245px;" alt="Screenshot of classic 1993 DOOM corridor and bottom HUD status bar"></a>
+<small class="credit">Doom (1993), id Software · fair use for teaching (click image to watch GameNGen demo)</small>
 </div></div>
 
 Note: Highlight how stunning this milestone is: a diffusion U-Net is literally hallucinating corridors, enemies, weapon recoil, health, and ammo numbers at 20 frames per second in direct response to keyboard input, with no BSP tree, no raycaster, and no C code running!
@@ -347,14 +347,13 @@ Note: Notice how clean the two-phase pipeline is: an RL agent solves data collec
 
 ## GameNGen's two CSS 551 fixes: drift and the HUD
 
-Running naive next-frame diffusion on DOOM immediately hits **two failures we already diagnosed** in Lectures 18 and 20:
-
 - **Fix 1 (fighting drift via noise augmentation)**:
-  - trained only on clean histories, the model collapses within seconds on its own flawed predictions
-  - during training, corrupt context latents with random Gaussian noise and pass the noise level -> the U-Net learns to **repair its own roll-out errors**, yielding **multi-minute** stable play!
+  - trained on clean histories, rollout errors collapse gameplay within seconds
+  - corrupting context latents with random Gaussian noise (and passing the noise level) teaches the U-Net to **repair its own errors** -> **multi-minute** play!
 - **Fix 2 (fixing DOOM's HUD via VAE decoder fine-tuning)**:
-  - remember L18's **8×8 latent block** artifact! Standard SD v1.4's VAE garbled DOOM's crisp bottom ammo and health digits
-  - fine-tuning **only the VAE decoder** with MSE loss restored sharp HUD text without retraining the U-Net!
+  - L18's **8×8 latent block** artifact garbled DOOM's crisp ammo and health digits
+  - fine-tuning **only the VAE decoder** with MSE restored sharp UI text without retraining the U-Net!
+- **watch, then play**: <a href="https://www.youtube.com/watch?v=O3616ZFGpqw" target="_blank">GameNGen DOOM on YouTube</a> -> next slide: our own WebGL2 **GameNGen-Pong**!
 
 Note: Look how cleanly GameNGen connects L17 (DDIM), L18 (SD v1.4 + 8x8 VAE HUD artifact), and L20 (drift + noise augmentation)!
 
