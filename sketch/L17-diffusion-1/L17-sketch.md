@@ -176,13 +176,13 @@ Note: This is the pivot of the whole lecture. One giant jump from pure noise to 
 
 ## One big jump vs. many small steps
 
-<img src="../../textbook/figures/diff-big-jump.svg" class="media-shot" style="max-height: 330px;" alt="300 starting noises on the spiral: one big jump plus 5 more steps ends all 300 on one training point; 30 small steps end them on 179 different training points">
+<img src="../../textbook/figures/diff-big-jump.svg" class="media-shot" style="max-height: 360px;" alt="300 starting noises on the spiral: one big jump sends all of them to a small cloud at the center, and the small steps after it end on 44 training points near the center; 31 small steps end them on 193 training points spread over the whole spiral">
 
-- one big jump sends **every** start to the same guess, the average of the data: their spread is 0.0002
-- later steps cannot undo it: the differences between the starts are **gone**, so 5 more steps snap all 300 onto **one** training point
-- 30 small steps keep the starts apart: they end on **179** different training points
+- at heavy noise every guess is the data's **average**, so one big jump sends all 300 starts into a small cloud at the center
+- the small steps after it can only reach training points **near** the center: 44, all on the inner coil
+- small steps all the way keep the starts apart: they end on **193** points over the whole spiral
 
-Note: The demo's single path showed where one jump lands; this shows why it cannot be repaired. Take 300 different starting noises. One big jump from pure noise to the denoiser's guess lands every one of them at the same place, the average of the data, because at that noise level the guess is the same for every input. Whatever comes after starts from 300 copies of one point, so it ends in one place: five more denoising steps snap all 300 onto the same training point. Variety is not lost at the end; it is lost at the first step, when the information that made the starts different was thrown away. Thirty small steps never throw it away: each step keeps most of the current point, and the 300 starts land on 179 different training points. Figure: tools/gen-lecture-figures-score.mjs (exact denoiser on the spiral). The live view is still available as diffusion-path, view cloud, preset "one big step".
+Note: Same exact denoiser, same deterministic DDIM step, same 300 starts; only the schedule differs. Left: one step from t = 0.999 to t = 0.03, then 15 small steps. At t = 0.999 the guess is the data's mean for every input, and the step keeps only sqrt(1 − ᾱ(0.03)), about 0.25, of each start's noise, so every start lands within 0.25 of the center (pink). The later steps are good steps, but they start from a tiny cloud, so they only find training points within about 0.28 of the center. Variety is lost at the first step and nothing afterwards brings it back. Right: 31 small steps from the same starts end on 193 training points spread over the whole spiral. Black lines: the paths of 8 starts. Figure: tools/gen-lecture-figures-score.mjs. The live view is diffusion-path, view cloud, preset "one big step".
 
 ---
 

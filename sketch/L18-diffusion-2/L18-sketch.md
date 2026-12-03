@@ -30,7 +30,7 @@ Note: L18 Sketch v2 applies the exact same conceptual lens as L17 Sketch v2. Tue
 
 ## Tonight's arc: from the digit model to a production tool
 
-0. **Recap** of L17 (5-minute break after part 3)
+0. **Recap**: the big ideas of L17 (5-minute break after part 3)
 1. **Goals, properties & examples**: what turns a 20×20 digit denoiser into a production tool?
 2. **Guidance**: how does `f(x_t, t, c)` listen to a condition, and what does forcing it cost?
 3. **Space & scale**: compressed latents, captions via attention, DiT
@@ -44,69 +44,77 @@ Note: State the unifying thesis right away: every modern production upgrade leav
 
 ---
 
-### 0. Recap: L17 in five slides
+### 0. Recap: the big ideas of L17
 
 <small>(~8 min)</small>
 
-Note: Five slides, one idea each: destroy, the shell, the denoiser, small steps, the sampler. Ask the room for each before revealing it.
+Note: Five slides, one big idea each: the goal, the thermodynamic idea, the exact denoiser, training, sampling. Ask the room for each before revealing it.
 
 ---
 
-## Recap 1: destroy a picture in jumps
+## Recap 1: the goal is novel images
 
-<div style="text-align:center;"><img src="../../textbook/figures/diff-spiral-forward6.svg" class="media-shot" style="max-height:230px;" alt="spiral data points spreading into a Gaussian cloud at t = 0, 0.05, 0.1, 0.3, 0.6 and 1"></div>
+- **goal**: draw new images that look like the training set, without copying it
+- examples: new digits, faces, textures, renders
+- the training set is a cloud of points in pixel space (a 20×20 digit is one point in 400 dimensions); a new image is a new point **near** that cloud
+- copying a training image is easy and worthless; drawing a plausible new one is the problem
 
-<div class="def"><span class="tag">Definition (forward jump)</span>
+Note: Everything below serves this goal. The two ways to fail are blur (an average of images) and memorization (a copy of one).
+
+---
+
+## Recap 2: the idea comes from thermodynamics
+
+<div style="text-align:center;"><img src="../../textbook/figures/diff-spiral-forward6.svg" class="media-shot" style="max-height:200px;" alt="spiral data points spreading into a Gaussian cloud at t = 0, 0.05, 0.1, 0.3, 0.6 and 1"></div>
+
+- **forward** (easy, no learning): destroy structure by adding Gaussian noise until only noise is left, like ink diffusing in water
+- **reverse** (the hard part): undo it in many small steps; each small step is a simple denoising problem
+- the network learns to approximate the **exact denoiser**, the best possible answer to each small step
+
+Note: Sohl-Dickstein et al. 2015 took the idea from non-equilibrium statistical physics: a slow diffusion process destroys structure, and if each step is small, the reverse of each step is simple enough to learn.
+
+---
+
+## Recap 3: the forward jump and the exact denoiser
+
+<div class="def"><span class="tag">Definition (forward jump and exact denoiser)</span>
 
 ```text
-   x_t = √ᾱ_t · x₀ + √(1 − ᾱ_t) · ε
+   forward:   x_t = √ᾱ_t · x₀ + √(1 − ᾱ_t) · ε
+   weights:   wᵢ  = softmax( −‖x_t − √ᾱ_t · x⁽ⁱ⁾‖² / (2(1 − ᾱ_t)) )
+   denoiser:  x̂₀  = Σᵢ wᵢ x⁽ⁱ⁾  =  E[x₀ | x_t, c]
 ```
 
-- ε (epsilon): Gaussian noise, independent per pixel; `ᾱ_t` (alpha-bar): the picture's share of the variance at level t, set by the **schedule** (1 at t = 0, 0 at t = 1)
+- ε (epsilon): Gaussian noise; `ᾱ_t` (alpha-bar): the picture's share at level t, set by the schedule; x⁽ⁱ⁾: training image i; x̂₀: the best guess of the clean image
 
 </div>
 
-- the square roots keep total variance at 1, so every level has the same overall size
+- the exact denoiser is a weighted **average of training images**: an average at high noise, the nearest image at low noise
+- run exactly, it only reproduces training images: it **memorizes**
 
-Note: The forward process has no learning in it. One formula jumps to any level directly.
-
----
-
-## Recap 2: heavy noise lives on a thin shell
-
-<div style="text-align:center;"><img src="../../textbook/figures/diff-shell-digits.svg" class="media-shot" style="max-height:300px;" alt="digits and pure noise plotted by distance from the origin: noise on a thin shell, digits at their own radii"></div>
-
-- in 400 dimensions, Gaussian noise has length close to √400 = 20, almost always
-- the sampler starts on that shell; the network only has to work where training put `x_t`
-
-Note: This is why starting off the shell fails, the consequence slide from Tuesday.
+Note: The exact formula is the ideal answer to "which clean image produced x_t?" over the training set. Its flaw is the goal's flaw: it can only return training images or blends of them.
 
 ---
 
-## Recap 3: the denoiser is an average, drawn as arrows
+## Recap 4: training data and training
 
-<div style="text-align:center;"><img src="../../textbook/figures/diff-score-fields6.svg" class="media-shot" style="max-height:250px;" alt="arrows from noisy points toward denoiser guesses at t = 0.8, 0.5, 0.2, 0.15, 0.1 and 0.05"></div>
+```text
+   x0, c = random_batch(images)                  # clean images and their classes
+   t     = uniform(0, 1)                         # a random noise level
+   eps   = normal(0, 1, shape=x0.shape)          # fresh Gaussian noise
+   xt    = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps     # the training input
+   loss  = mean((net(xt, t, c) - x0)**2)         # plain regression toward x0
+```
 
-- the best guess `x̂₀` is the **conditional mean** of the clean pictures that could have made `x_t` (given class c)
-- high t: every arrow points at the data's average; low t: at the nearest training point
-- the exact formula **memorizes**; the network `net(x_t, t, c)`, a smooth approximation, **draws** new samples
+- training pairs are free: every draw of `(x₀, t, ε)` makes a new input `x_t` with a known answer `x₀`
+- minimizing squared error makes `net(x_t, t, c)` approximate the exact denoiser's average
+- the network is **smooth**, so it cannot store the lookup exactly: between training images it **draws** new ones
 
-Note: The exact denoiser is a lookup over the training set; the network generalizes because it cannot represent that lookup exactly.
-
----
-
-## Recap 4: why many small steps
-
-<div style="text-align:center;"><img src="../../textbook/figures/diff-big-jump.svg" class="media-shot" style="max-height:300px;" alt="300 starting noises on the spiral: one big jump plus 5 more steps ends all 300 on one training point; 30 small steps end them on 179 different training points"></div>
-
-- one big jump sends every start to the same guess; later steps cannot restore the lost variety
-- small steps keep each start's differences, so the results spread over the data
-
-Note: Sets up tonight's speed section: we want fewer steps without paying this price.
+Note: This is why diffusion generalizes: the regression target is the exact denoiser, but the network's approximation of it is what produces novel images.
 
 ---
 
-## Recap 5: the sampler (unchanged tonight)
+## Recap 5: sampling (unchanged tonight)
 
 <div class="def"><span class="tag">Definition (L17's forward jump and DDIM reverse step)</span>
 
@@ -122,7 +130,7 @@ Note: Sets up tonight's speed section: we want fewer steps without paying this p
 
 </div>
 
-- DDIM (denoising diffusion implicit models) adds **no fresh noise**: one start gives one result
+- start from pure noise; guess `x̂₀`, then re-noise to a slightly lower level; repeat
 - tonight's thesis: every method changes **what goes into `x̂₀`**, **where `x` lives**, or **the path shape**; the engine stays
 
 Note: One clean recap slide anchoring everything to L17 and HW8.
