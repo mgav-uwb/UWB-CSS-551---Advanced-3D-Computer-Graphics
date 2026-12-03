@@ -358,13 +358,13 @@
       </div>
       <div class="worked">
         <span class="tag">Worked check (HW8 reverse step)</span>
-        On the 2D spiral with \(x_t = (0.8662,\, 1.0562)\), clean guess \(\hat{x}_0 = (0.3712,\, 0.5618)\), \(\bar\alpha_t = 0.494\), \(\bar\alpha_s = 0.520\), and \(\sigma = 0\) (DDIM):
+        On the 2D spiral, step 15 of 50: \(x_t = (0.8662,\, 1.0562)\), clean guess \(\hat{x}_0 = (0.0367,\, 0.1490)\), \(\bar\alpha_t = 0.2040\), \(\bar\alpha_s = 0.2297\), and \(\sigma = 0\) (DDIM):
         <br />
-        1. Implied noise: \(\hat{\epsilon} = \dfrac{x_t - \sqrt{0.494}\,\hat{x}_0}{\sqrt{0.506}} = (0.8508,\, 0.9296)\).
+        1. Implied noise: \(\hat{\epsilon} = \dfrac{x_t - \sqrt{0.2040}\,\hat{x}_0}{\sqrt{0.7960}} = (0.9523,\, 1.1084)\).
         <br />
-        2. Re-mix at \(s\): \(x_s = \sqrt{0.520}\,\hat{x}_0 + \sqrt{0.480}\,\hat{\epsilon} = (0.8572,\, 1.0491)\).
+        2. Re-mix at \(s\): \(x_s = \sqrt{0.2297}\,\hat{x}_0 + \sqrt{0.7703}\,\hat{\epsilon} = (0.8534,\, 1.0442)\), HW8&rsquo;s expected <code>ddimStep</code> output.
         <br />
-        The particle moved only \((-0.0090,\, -0.0071)\) toward the arm, staying inside the level-\(s\) data cloud instead of jumping into the empty center.
+        The particle moved only \((-0.0128,\, -0.0120)\), staying inside the level-\(s\) data cloud instead of jumping into the empty center.
       </div>
       <p>
         Two practical advantages of DDIM connect directly back to our Section 1 goals:
