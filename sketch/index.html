@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CSS 551 · Sketch Studio (L17 to L20 Function-First Prototypes)</title>
+  <title>CSS 551 · Sketch Studio (L19 to L20 Function-First Prototypes)</title>
   <style>
     :root {
       --bg: #fcf8ff; --panel: #ffffff; --line: #e9def8; --ink: #2d2640; --dim: #6c6584;
@@ -57,36 +57,12 @@
 <body>
   <header>
     <span class="pill">Unlisted Sketch Area · Sketch v2 (Function-First Series)</span>
-    <h1>CSS 551 · Concept Presentation Sketches (L17 to L20)</h1>
+    <h1>CSS 551 · Concept Presentation Sketches (L19 to L20)</h1>
     <p class="sub">Experimental restructurings of the neural-era lectures and companion textbook chapters using one unified lens: <em>end goals &amp; rubric &rarr; real examples &rarr; what function / representation to learn &rarr; foundations interleaved with math &rarr; tradeoffs, training &amp; evaluation &rarr; stepping back</em>.</p>
   </header>
 
   <h2 class="section-label">Restructured Lecture Decks (Sketch v2)</h2>
   <div class="grid">
-    <div class="card">
-      <div>
-        <div class="meta">L17 · 46 slides · ~96 min</div>
-        <h3>Diffusion Models I</h3>
-        <p>Guided synthesis goals, 5-property rubric, live <code>diffusion-net</code> demo, neural nets as function approximators (&ldquo;what function?&rdquo;), non-equilibrium thermodynamics interleaved with Gaussian noise, schedules and DDIM/DDPM, exact denoiser tradeoffs, promptless training, thin shells, and evaluation.</p>
-      </div>
-      <div class="actions">
-        <a class="btn" href="L17-diffusion-1/index.html">Open L17 Sketch</a>
-        <a class="btn alt" href="../lectures/L17-diffusion-1/index.html">Live L17</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <div>
-        <div class="meta">L18 · 43 slides · ~100 min</div>
-        <h3>Diffusion Models II</h3>
-        <p>Closes L17&rsquo;s four gaps without changing the core engine: conditioning &amp; CFG (live demos + rescaling/interval repairs), latent diffusion &amp; cross-attention/DiT, flow matching/reflow/distillation (1,000 to 4 steps), ControlNet &amp; depth pitfall, SDEdit, SDS, production evaluation (FID, P/R, CLIP), and HW8.</p>
-      </div>
-      <div class="actions">
-        <a class="btn" href="L18-diffusion-2/index.html">Open L18 Sketch</a>
-        <a class="btn alt" href="../lectures/L18-diffusion-2/index.html">Live L18</a>
-      </div>
-    </div>
-
     <div class="card">
       <div>
         <div class="meta">L19 · 43 slides · ~98 min</div>
@@ -129,18 +105,6 @@
   <div class="grid">
     <div class="card">
       <div>
-        <div class="meta">L17 + L18 · 11 sections</div>
-        <h3>Diffusion Models (Parts I &amp; II)</h3>
-        <p>Unifies L17 (Sections 1 to 6: goals, function framing, thermodynamics + Gaussian math, exact denoiser, training &amp; shells) and L18 (Sections 7 to 11: CFG, latents/text/DiT, flow matching, ControlNet/SDS, production evaluation).</p>
-      </div>
-      <div class="actions">
-        <a class="btn" href="textbook/diffusion-models.html">Open Chapter Sketch</a>
-        <a class="btn alt" href="../textbook/diffusion-models.html">Live Chapter</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <div>
         <div class="meta">L19 · 6 sections</div>
         <h3>Learned Scenes</h3>
         <p>Mirrors L19 Sketch v2: inverse-rendering rubric and live bonsai demo, SfM poses, NeRF as a 3D scene function, volume compositing math (HW8), NeRF follow-ups, 3D Gaussian Splatting (HW8), marching cubes/2DGS, and paired evaluation.</p>
@@ -167,8 +131,6 @@
   <h2 class="section-label">The Shared Lens Across All Four Lectures</h2>
   <table>
     <tr><th>Lecture</th><th>Opening goal &amp; live/media anchor</th><th>Central function / representation question</th><th>Core tradeoff &amp; evaluation</th></tr>
-    <tr><td><strong>L17</strong></td><td>Guided image synthesis + live <code>diffusion-net</code> &amp; hair edit</td><td>What function can a smooth net approximate without averaging to blur? &rarr; <strong>local denoiser</strong></td><td>Exact posterior mean memorizes (0.000); smooth MLP invents novel digits (0.47), yet distance &ne; quality.</td></tr>
-    <tr><td><strong>L18</strong></td><td>Closing L17&rsquo;s 4 gaps + CFG strip &amp; ControlNet depth</td><td>How do we condition, compress space (VAE), and straighten paths (Flow Matching) without breaking L17?</td><td>CFG trades variety for prompt fit; 8&times;8 latent blocks limit small text/fingers; FID + P/R + CLIP + extraction.</td></tr>
     <tr><td><strong>L19</strong></td><td>Inverse rendering + live 240k-splat <code>gsplat</code> bonsai</td><td>What function IS a 3D scene without triangles? &rarr; <strong>NeRF <code>F(p, d)</code></strong>, then flip to <strong>3D Gaussians</strong></td><td>NeRF 0.06 fps vs. 3DGS 134 fps (0.48 dB gap, 734 MB, popping, baked lighting); paired PSNR/SSIM/LPIPS.</td></tr>
     <tr><td><strong>L20</strong></td><td>Merging both worlds + gallery checklist &amp; Gemini wind video/edits</td><td>How do we synthesize consistent 3D/video, or put fast networks <em>inside</em> an exact renderer?</td><td>3D speed vs. data; quadratic <code>n&sup2;</code> attention &amp; drift vs. context noise; exact buffers buy 11.1 ms VR &amp; 28% foveation.</td></tr>
   </table>
