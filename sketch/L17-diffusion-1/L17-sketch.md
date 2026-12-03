@@ -383,11 +383,11 @@ Note: The same question the denoiser answers, measured on the course's digits. T
 
 At each noise level, arrows from every noisy point toward its denoised guess `x̂₀`:
 
-<img src="../../textbook/figures/diff-score-fields6.svg" class="media-shot" style="max-height: 265px;" alt="arrows from noisy points toward denoiser guesses at t = 0.8, 0.5, 0.2, 0.1, 0.05 and 0.01">
+<img src="../../textbook/figures/diff-score-fields6.svg" class="media-shot" style="max-height: 265px;" alt="arrows from noisy points toward denoiser guesses at t = 0.8, 0.5, 0.2, 0.15, 0.1 and 0.05">
 
 - at `t = 0.8`: guesses sit near the **average** in the middle; do **not** jump straight there
 - instead, take a **small nudge** toward `x̂₀` down to a slightly lower noise level `t′`, and ask again
-- as `t` falls (`0.8 → 0.5 → 0.2 → 0.1 → 0.05 → 0.01`), the arrows sharpen from the center onto the spiral's arms (**the score field**)
+- as `t` falls (`0.8 → 0.5 → 0.2 → 0.15 → 0.1 → 0.05`), the arrows sharpen from the center onto the spiral's arms (**the score field**)
 
 Note: This connects the physics picture directly to the reverse sampler. Because the high-noise guess is blurry, you move only partway toward it, lowering the noise level one notch, and let the next, slightly less noisy step resolve more structure.
 
