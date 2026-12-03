@@ -360,6 +360,16 @@ Note: Look how cleanly GameNGen connects L17 (DDIM), L18 (SD v1.4 + 8x8 VAE HUD 
 
 ---
 
+## Try it live: GameNGen-Pong (WebGL2 GLSL shaders)
+
+<iframe src="../pong/index.html?embed=1" style="width: 100%; height: 485px; border: 1px solid #283449; border-radius: 10px; background: #0d121a;" title="GameNGen-Pong WebGL2 Diffusion World Model"></iframe>
+
+<small>Zero game variables: a 159.6K-weight CoordConv U-Net (312 KB fp16) running 4 DDIM steps in WebGL2 shaders · <a href="../pong/index.html" target="_blank">open standalone</a></small>
+
+Note: Live interactive world-model prototype built with the exact GameNGen recipe! Click into the panel or use W/S / Up/Down to play the right paddle (or leave Auto-Play ON). First let it rally cleanly with Noise-Aug ON, then flip to Noise-Aug OFF mid-rally so students watch autoregressive drift melt the ball and court in real time, then flip back to Noise-Aug ON! Also try the DDIM steps slider (1 vs 4) and Inject Context Noise slider to test self-healing.
+
+---
+
 ## Beyond recorded games: DeepMind's Genie (unlabeled actions)
 
 GameNGen needed recorded controller logs from real DOOM. **Genie** (Bruce et al., Google DeepMind 2024, `arXiv:2402.15391`) removes even the action labels:

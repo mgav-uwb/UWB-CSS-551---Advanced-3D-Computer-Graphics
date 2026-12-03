@@ -101,13 +101,26 @@
 
     <div class="card">
       <div>
-        <div class="meta">L20 · 41 slides · ~98 min</div>
+        <div class="meta">L20 · 42 slides · ~100 min</div>
         <h3>Generative 3D, Video, Neural Rendering &amp; VR</h3>
-        <p>Opens with gallery checks and generated video/edits exposing missing 3D meshes, then tackles three frontier problems: 3 routes to generative 3D, video/world models (<code>n&sup2;</code> attention bill, 3D VAE, drift, <strong>DeepMind/Google&rsquo;s Gen-AI DOOM GameNGen</strong> deep dive, Genie, live 4-step demo), networks <em>inside</em> the renderer (upscaling, frame gen, Halton jitter, radiance caching, relighting, VR budgets), and the merged field.</p>
+        <p>Opens with gallery checks and generated video/edits exposing missing 3D meshes, then tackles three frontier problems: 3 routes to generative 3D, video/world models (<code>n&sup2;</code> attention bill, 3D VAE, drift, <strong>DeepMind/Google&rsquo;s Gen-AI DOOM GameNGen</strong> + live <strong>WebGL2 GameNGen-Pong</strong>, Genie, 4-step demo), networks <em>inside</em> the renderer (upscaling, frame gen, Halton jitter, radiance caching, relighting, VR budgets), and the merged field.</p>
       </div>
       <div class="actions">
         <a class="btn" href="L20-generative-3d-video/index.html">Open L20 Sketch</a>
+        <a class="btn alt" href="pong/index.html">Play WebGL2 Neural Pong</a>
         <a class="btn alt" href="../lectures/L20-generative-3d-video/index.html">Live L20</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="meta">Interactive Prototype · WebGL2 GLSL · 312 KB fp16</div>
+        <h3>GameNGen-Pong (Zero-State World Model)</h3>
+        <p>Playable 32&times;24 Pong with score pips where zero game variables run at play time: a 159.6K-weight CoordConv U-Net runs 4 DDIM steps per frame in WebGL2 fragment shaders. Toggle <strong>Noise-Aug ON vs. OFF</strong> mid-rally to witness GameNGen&rsquo;s anti-drift fix live.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="pong/index.html">Play GameNGen-Pong</a>
+        <a class="btn alt" href="L20-generative-3d-video/index.html">In L20 Sketch</a>
       </div>
     </div>
   </div>

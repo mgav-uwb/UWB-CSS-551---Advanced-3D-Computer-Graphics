@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSS 551 · GameNGen-Pong (WebGL2 Diffusion World Model)</title>
+  <style>
+    :root {
+      --bg: #0f141d; --panel: #171f2c; --line: #283449; --ink: #eaf2f8; --dim: #8da0b8;
+      --accent: #00d285; --warn: #f59e0b; --danger: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column; align-items: center; padding: 14px 16px 24px;
+    }
+    body.embed { padding: 4px 6px; background: #0d121a; overflow: hidden; }
+    body.embed canvas { max-width: 480px; }
+    body.embed .status-strip, body.embed .zero-state { max-width: 480px; }
+    body.embed .panel { padding: 9px 10px; gap: 7px; }
+    body.embed button { padding: 5px 8px; font-size: 12px; }
+    .wrap { width: 100%; max-width: 900px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    body.embed header { display: none; }
+    h1 { font-size: 20px; margin: 0; }
+    .badge {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 2px 9px; border-radius: 999px; background: #13382c; color: var(--accent); border: 1px solid #1f6b51;
+    }
+    .stage {
+      display: grid; grid-template-columns: minmax(0, 1fr) 265px; gap: 14px; align-items: start;
+    }
+    @media (max-width: 720px) { .stage { grid-template-columns: 1fr; } }
+    .screen-card {
+      background: #090d14; border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    canvas {
+      width: 100%; max-width: 576px; aspect-ratio: 4 / 3;
+      border-radius: 8px; display: block; background: #090d14;
+      box-shadow: 0 0 0 1px #243044, 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .status-strip {
+      width: 100%; max-width: 576px; display: flex; justify-content: space-between; flex-wrap: wrap;
+      gap: 6px; margin-top: 8px; font-size: 12px; color: var(--dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .status-strip b { color: var(--ink); }
+    .zero-state {
+      width: 100%; max-width: 576px; margin-top: 7px; padding: 6px 10px; border-radius: 7px;
+      font-size: 12px; background: #112621; border: 1px solid #1c5443; color: #b7f5db;
+    }
+    .zero-state.naive { background: #2c151c; border-color: #78233a; color: #fecdd3; }
+    .zero-state.classic { background: #182334; border-color: #304565; color: #cbd5e1; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .group label { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); margin-bottom: 5px; }
+    .btn-col { display: flex; flex-direction: column; gap: 5px; }
+    .btn-row { display: flex; gap: 6px; }
+    button {
+      cursor: pointer; border: 1px solid var(--line); background: #212c3e; color: var(--ink);
+      border-radius: 7px; padding: 7px 10px; font-size: 12.5px; font-weight: 600; text-align: left;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover { background: #2a384f; }
+    button.active { background: #113a2d; border-color: var(--accent); color: #d1fae5; }
+    button.active.naive { background: #3b1822; border-color: var(--danger); color: #ffe4e6; }
+    button.active.classic { background: #1c2e4a; border-color: #60a5fa; color: #dbeafe; }
+    button.center { text-align: center; flex: 1; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .val-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 2px; }
+    .val-row b { color: var(--ink); font-family: ui-monospace, monospace; }
+    .hint { font-size: 11.5px; color: var(--dim); margin: 0; }
+    a { color: #67e8f9; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <span class="badge">WebGL2 GLSL Diffusion World Model</span>
+        <h1>GameNGen-Pong: Zero Game State, 100% Pixels</h1>
+      </div>
+      <div style="font-size:12.5px;"><a href="../L20-generative-3d-video/index.html">Back to L20 Sketch</a> &middot; <a href="../index.html">/sketch/</a></div>
+    </header>
+
+    <div class="stage">
+      <div class="screen-card">
+        <canvas id="pongCanvas" width="512" height="384"></canvas>
+        <div class="status-strip">
+          <span>mode: <b id="stMode">loading...</b></span>
+          <span>step time: <b id="stMs">--</b> ms</span>
+          <span>frame: <b id="stFrame">0</b></span>
+          <span>weights: <b>159.6K fp16 (312 KB)</b></span>
+        </div>
+        <div id="stBanner" class="zero-state">
+          Loading WebGL2 CoordConv U-Net checkpoints (312 KB each)...
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="group">
+          <label>Engine Mode</label>
+          <div class="btn-col">
+            <button id="btnAug" class="active">1. Neural: Noise-Aug ON (GameNGen)</button>
+            <button id="btnClean">2. Neural: Noise-Aug OFF (Drifts!)</button>
+            <button id="btnClassic">3. Classic Engine (30-line state)</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <label>DDIM Sampling Steps</label>
+          <input id="slSteps" type="range" min="1" max="8" step="1" value="4">
+          <div class="val-row"><span>1 (blurry) to 8</span><b id="valSteps">4 steps</b></div>
+        </div>
+
+        <div class="group">
+          <label>Inject Context Noise (Test Self-Healing)</label>
+          <input id="slNoise" type="range" min="0" max="0.40" step="0.05" value="0">
+          <div class="val-row"><span>clean to corrupted</span><b id="valNoise">0.00</b></div>
+        </div>
+
+        <div class="group">
+          <label>Right Paddle Control (W/S or &uarr;/&darr;)</label>
+          <div class="btn-row">
+            <button id="btnUp" class="center">&uarr; Up</button>
+            <button id="btnDown" class="center">&darr; Down</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button id="btnAuto" class="center active">Auto-Play: ON</button>
+            <button id="btnReset" class="center">Serve / Reset</button>
+          </div>
+        </div>
+
+        <p class="hint">
+          Top amber pips = score (0 to 4). Toggle <b>Noise-Aug OFF</b> mid-rally to watch autoregressive drift melt the ball, then switch back to <b>Noise-Aug ON</b>!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { WebGLPongEngine } from './pong-webgl.js?v=20261202a';
+    import { createClassicState, renderClassicFrame, stepClassicState, autoPlayFromPixels } from './pong-classic.js?v=20261202a';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') document.body.classList.add('embed');
+
+    const canvas = document.getElementById('pongCanvas');
+    const stMode = document.getElementById('stMode');
+    const stMs = document.getElementById('stMs');
+    const stFrame = document.getElementById('stFrame');
+    const stBanner = document.getElementById('stBanner');
+    const btnAug = document.getElementById('btnAug');
+    const btnClean = document.getElementById('btnClean');
+    const btnClassic = document.getElementById('btnClassic');
+    const btnAuto = document.getElementById('btnAuto');
+    const btnReset = document.getElementById('btnReset');
+    const btnUp = document.getElementById('btnUp');
+    const btnDown = document.getElementById('btnDown');
+    const slSteps = document.getElementById('slSteps');
+    const valSteps = document.getElementById('valSteps');
+    const slNoise = document.getElementById('slNoise');
+    const valNoise = document.getElementById('valNoise');
+
+    let mode = 'aug'; // 'aug' | 'clean' | 'classic'
+    let autoPlay = true;
+    let ddimSteps = 4;
+    let ctxNoise = 0.0;
+    let keyDir = 1; // 0=up, 1=stay, 2=down
+    let seedCounter = 1;
+    let classicState = createClassicState(seedCounter);
+    let classicFrame = renderClassicFrame(classicState);
+    let engine = null;
+
+    function updateBanner() {
+      btnAug.className = mode === 'aug' ? 'active' : '';
+      btnClean.className = mode === 'clean' ? 'active naive' : '';
+      btnClassic.className = mode === 'classic' ? 'active classic' : '';
+      if (mode === 'aug') {
+        stMode.textContent = 'Neural (Noise-Aug)';
+        stBanner.className = 'zero-state';
+        stBanner.textContent = 'ZERO game variables running: 159.6K-weight WebGL2 U-Net denoises every pixel from the last 3 frames + action.';
+      } else if (mode === 'clean') {
+        stMode.textContent = 'Neural (Naive)';
+        stBanner.className = 'zero-state naive';
+        stBanner.textContent = 'NOISE-AUG OFF: trained only on clean histories. Watch small rollout errors compound into drift!';
+      } else {
+        stMode.textContent = 'Classic State Engine';
+        stBanner.className = 'zero-state classic';
+        stBanner.textContent = 'Classical 30-line Pong engine with explicit (ballX, ballY, vx, vy, score) variables for comparison.';
+      }
+    }
+
+    function resetGame() {
+      seedCounter++;
+      classicState = createClassicState(seedCounter);
+      const seedFrames = [];
+      for (let i = 0; i < 3; i++) {
+        seedFrames.push(renderClassicFrame(classicState, new Float32Array(32 * 24)));
+        if (i < 2) stepClassicState(classicState, 1);
+      }
+      classicFrame = seedFrames[2];
+      if (engine) {
+        engine.seedContext(seedFrames);
+        engine.displayFrameCPU(seedFrames[2]);
+      }
+      stFrame.textContent = '0';
+    }
+
+    // Controls
+    btnAug.onclick = () => { mode = 'aug'; if (engine) engine.setModel('aug'); updateBanner(); };
+    btnClean.onclick = () => { mode = 'clean'; if (engine) engine.setModel('clean'); updateBanner(); };
+    btnClassic.onclick = () => { mode = 'classic'; updateBanner(); };
+    btnReset.onclick = () => resetGame();
+    btnAuto.onclick = () => {
+      autoPlay = !autoPlay;
+      btnAuto.textContent = `Auto-Play: ${autoPlay ? 'ON' : 'OFF'}`;
+      btnAuto.classList.toggle('active', autoPlay);
+    };
+    slSteps.oninput = () => { ddimSteps = +slSteps.value; valSteps.textContent = `${ddimSteps} step${ddimSteps > 1 ? 's' : ''}`; };
+    slNoise.oninput = () => { ctxNoise = +slNoise.value; valNoise.textContent = ctxNoise.toFixed(2); };
+
+    const hold = (el, dir) => {
+      const start = (e) => { e.preventDefault(); autoPlay = false; btnAuto.textContent = 'Auto-Play: OFF'; btnAuto.classList.remove('active'); keyDir = dir; };
+      const end = () => { if (keyDir === dir) keyDir = 1; };
+      el.addEventListener('pointerdown', start);
+      window.addEventListener('pointerup', end);
+    };
+    hold(btnUp, 0);
+    hold(btnDown, 2);
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'KeyW'].includes(e.code)) {
+        e.preventDefault(); autoPlay = false; btnAuto.textContent = 'Auto-Play: OFF'; btnAuto.classList.remove('active'); keyDir = 0;
+      } else if (['ArrowDown', 'KeyS'].includes(e.code)) {
+        e.preventDefault(); autoPlay = false; btnAuto.textContent = 'Auto-Play: OFF'; btnAuto.classList.remove('active'); keyDir = 2;
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowUp', 'KeyW'].includes(e.code) && keyDir === 0) keyDir = 1;
+      if (['ArrowDown', 'KeyS'].includes(e.code) && keyDir === 2) keyDir = 1;
+    });
+
+    // Boot WebGL2 engine + checkpoints
+    async function boot() {
+      try {
+        engine = new WebGLPongEngine(canvas);
+        window.__pongEngine = engine;
+        await Promise.all([
+          engine.loadModel('aug', '../assets/pong/pong-aug'),
+          engine.loadModel('clean', '../assets/pong/pong-clean'),
+        ]);
+        engine.setModel('aug');
+        resetGame();
+        updateBanner();
+
+        // Run ~18 fps (55 ms per game tick -> classic Atari Pong ball speed!)
+        let lastTick = performance.now();
+        let emaMs = 0;
+        function loop(now) {
+          requestAnimationFrame(loop);
+          if (now - lastTick < 55) return;
+          lastTick = now;
+
+          const curFrame = mode === 'classic' ? classicFrame : engine.lastFrameCPU;
+          const act = autoPlay ? autoPlayFromPixels(curFrame) : keyDir;
+
+          const t0 = performance.now();
+          if (mode === 'classic') {
+            stepClassicState(classicState, act);
+            classicFrame = renderClassicFrame(classicState);
+            engine.displayFrameCPU(classicFrame);
+            stFrame.textContent = String((+stFrame.textContent || 0) + 1);
+          } else {
+            engine.stepNeuralFrame(act, ddimSteps, ctxNoise);
+            stFrame.textContent = String(engine.frameCount);
+          }
+          const dt = performance.now() - t0;
+          emaMs = emaMs === 0 ? dt : emaMs * 0.85 + dt * 0.15;
+          stMs.textContent = emaMs.toFixed(1);
+        }
+        requestAnimationFrame(loop);
+      } catch (err) {
+        stMode.textContent = 'error';
+        stBanner.className = 'zero-state naive';
+        stBanner.textContent = `WebGL2 init error: ${err.message}`;
+        console.error(err);
+      }
+    }
+    boot();
+  </script>
+</body>
+</html>
