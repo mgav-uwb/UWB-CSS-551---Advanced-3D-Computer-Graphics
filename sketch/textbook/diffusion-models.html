@@ -36,8 +36,8 @@
   <body>
     <div class="page">
       <div class="sketch-banner">
-        <span class="tag">Draft Sketch v2 · Function-First Order</span>
-        Companion chapter to the <a href="../L17-diffusion-1/index.html">L17 Sketch v2 Deck</a>.
+        <span class="tag">Draft Sketch v2 · Function-First Order (Parts I &amp; II)</span>
+        Companion chapter to the <a href="../L17-diffusion-1/index.html">L17 Sketch v2 Deck</a> and <a href="../L18-diffusion-2/index.html">L18 Sketch v2 Deck</a>.
         Compare against the <a href="../../textbook/diffusion-models.html">current live chapter</a> or return to <a href="../index.html">/sketch/</a>.
         <details>
           <summary>How Sketch v2 organizes Part I compared to the current live chapter</summary>
@@ -53,7 +53,7 @@
         </details>
       </div>
 
-      <h1>Diffusion Models <span class="era">Part I Sketch v2</span></h1>
+      <h1>Diffusion Models <span class="era">Sketch v2 (L17 &amp; L18)</span></h1>
       <blockquote class="epigraph">
         &ldquo;The essential idea, inspired by non-equilibrium statistical physics, is to systematically and slowly destroy structure in a data distribution through an iterative forward diffusion process. We then learn a reverse diffusion process that restores structure in data, yielding a highly flexible and tractable generative model of the data.&rdquo;
         <cite>Sohl-Dickstein, Weiss, Maheswaranathan and Ganguli, 2015, arXiv:1503.03585</cite>
@@ -64,7 +64,7 @@
       </p>
 
       <div class="toc">
-        <strong>Contents (Part I: Mechanism, matching L17 Sketch v2)</strong>
+        <strong>Part I: Mechanism (matching L17 Sketch v2)</strong>
         <ol>
           <li><a href="#goals">The goal, desirable properties, and examples</a></li>
           <li><a href="#what-function">Neural networks as function approximators: what function should we learn?</a></li>
@@ -72,6 +72,14 @@
           <li><a href="#exact-denoiser">The exact denoiser as the target function, and its tradeoffs</a></li>
           <li><a href="#training-eval">Training, thin shells, and evaluation (promptless version)</a></li>
           <li><a href="#landscape">Where diffusion sits</a></li>
+        </ol>
+        <strong id="part-2">Part II: Scaling to Production Systems (matching L18 Sketch v2)</strong>
+        <ol start="7">
+          <li><a href="#guidance">Conditioning and classifier-free guidance (and its repairs)</a></li>
+          <li><a href="#latents-text">Scaling space, text, and architecture: latent diffusion, cross-attention, and DiT</a></li>
+          <li><a href="#flow-speed">Faster sampling: flow matching, reflow, and distillation</a></li>
+          <li><a href="#control-3d">Spatial and 3D control: ControlNet, inpainting, SDEdit, and score distillation</a></li>
+          <li><a href="#production-eval">Evaluating production generators, and what still breaks</a></li>
         </ol>
       </div>
 
@@ -544,7 +552,197 @@
       </div>
 
       <p>
-        <strong>Next (Part II, Lecture 18):</strong> scaling this exact engine from \(20 \times 20\) digits to megapixel text-to-image synthesis via VAE latent spaces, U-Net and Diffusion Transformer (DiT) backbones, cross-attention and classifier-free guidance, straight-line Flow Matching, few-step distillation, and FID / precision-recall / CLIP evaluation.
+        Part I built a complete, working diffusion generator on \(20 \times 20\) handwritten digits. Yet four concrete gaps separate that prototype from a production graphics tool: weak guidance (only a class index), tiny resolution (\(400\) pixels vs. \(512 \times 512 \times 3 = 786{,}432\)), slow multi-step sampling, and evaluation metrics that cannot judge realism or prompt fit. Part II closes all four gaps while leaving Part I&rsquo;s core diffusion engine intact.
+      </p>
+
+<!-- ============================================================ -->
+      <h2 id="guidance">7 &middot; Conditioning and classifier-free guidance (and its repairs)</h2>
+      <p>
+        To steer a denoiser \(f_{\theta}(x_t, t, c)\), we must answer two distinct questions: <em>how does the condition \(c\) enter the network</em>, and <em>how strongly does the sampler listen to it?</em> Five mechanisms span every modern system:
+      </p>
+      <table>
+        <tr><th>Mechanism</th><th>How it works</th><th>Where it is used</th></tr>
+        <tr><td><strong>Embedding added</strong></td><td>Map a class index to a learned vector added into hidden states (e.g., 64 numbers in our digit MLP).</td><td>Class-conditional models, time embeddings</td></tr>
+        <tr><td><strong>Cross-attention</strong></td><td>Image regions send queries to caption word keys and values at every layer.</td><td>Stable Diffusion, Imagen, SD3</td></tr>
+        <tr><td><strong>Concatenation</strong></td><td>Stack spatial maps (mask, masked image, low-res frame) onto \(x_t\) as extra input channels.</td><td>Inpainting, super-resolution, image-to-video</td></tr>
+        <tr><td><strong>Adapter</strong></td><td>A trainable encoder copy reads depth, normals, or edges and adds features into a frozen backbone.</td><td>ControlNet</td></tr>
+        <tr><td><strong>Guidance</strong></td><td>Extrapolate past the conditional estimate away from the unconditional estimate at sampling time.</td><td>Stacks on top of all four above</td></tr>
+      </table>
+
+      <h3>Condition dropout and classifier-free guidance (CFG)</h3>
+      <p>
+        During training, add a single coin flip: with probability \(0.15\) (typically \(10\text{ to }20\%\)), replace the label \(c\) with a learned &ldquo;no class&rdquo; token \(\varnothing\). One network now learns both the conditional denoiser \(\hat{x}_0(c)\) and the unconditional baseline \(\hat{x}_0(\varnothing)\) using shared weights. Plain conditioning (\(w = 1\)) often looks hesitant; Ho and Salimans (2022) showed that stepping <em>past</em> the conditional guess sharpens prompt alignment without needing the separate noisy-image classifier of Dhariwal and Nichol (2021):
+      </p>
+      <div class="def">
+        <span class="tag">Definition (classifier-free guidance)</span>
+        At each reverse step, evaluate the denoiser twice (with \(c\) and with \(\varnothing\)) and extrapolate with guidance weight \(w\):
+        \[
+          \hat{x}_0 \;\leftarrow\; \hat{x}_0(\varnothing) \;+\; w \cdot \bigl(\hat{x}_0(c) - \hat{x}_0(\varnothing)\bigr)
+        \]
+        <ul>
+          <li>\(w = 0\) ignores \(c\); \(w = 1\) is plain conditioning; \(w &gt; 1\) exaggerates \(c\) (Stable Diffusion&rsquo;s &ldquo;guidance scale&rdquo; is this \(w\); Ho &amp; Salimans write \(w - 1\)).</li>
+          <li>Guiding \(\hat{x}_0\) or \(\hat{\epsilon}\) produces the identical DDIM step.</li>
+          <li><strong>Negative prompts:</strong> put a caption describing undesired traits (&ldquo;blurry, extra fingers&rdquo;) into the \(\varnothing\) slot so the step points toward \(c\) and away from the negative caption at zero extra cost.</li>
+        </ul>
+      </div>
+      <figure>
+        <img src="../../textbook/figures/diff-net-guidance.png" alt="Eight fixed noises requested as digit 3 across guidance weights 0, 1, 2, 4, and 8." />
+        <figcaption>
+          The course&rsquo;s trained digit network asked for a 3 from eight fixed noises across \(w = 0, 1, 2, 4, 8\). As \(w\) rises, digits align more strictly with 3, lose stylistic variety, and clamp to blotchy white pixels (7.3% full-white pixels at \(w=1\) rising to 15.9% at \(w=8\)).
+        </figcaption>
+      </figure>
+      <div class="demo">
+        <span class="tag">Live demos</span>
+        Try <a href="../../lib/demo.html?demo=diffusion-net&amp;controls=guide,steps">Guided Digit Network</a> (notice nearest-training distance stays well above 0 at every \(w\)) alongside <a href="../../lib/demo.html?demo=diffusion-digits&amp;controls=smooth,guide">Guided Exact Lookup</a> (at exact bandwidth 0, guidance cannot escape memorization; at smooth 3, rising \(w\) slides hybrids back toward crisp training 3s).
+      </div>
+
+      <h3>Tradeoffs and two clean repairs</h3>
+      <p>
+        Guidance doubles sampling compute (two network passes per step), narrows variety, and overshoots valid pixel bounds past \(w \approx 7\) in text-to-image systems:
+      </p>
+      <figure>
+        <img src="../../media/generative/cfg-row.jpg" alt="Same prompt and seed rendered at guidance weights 2.5, 7.5, 12.5, 20, and 30 showing rising saturation." />
+        <figcaption>
+          Guidance scale sweep on Stable Diffusion (\(w = 2.5\) to \(30\)): prompt adherence rises first, then colors clip and textures posterize. (MrAlanKoh, CC BY-SA 4.0)
+        </figcaption>
+      </figure>
+      <ol>
+        <li><strong>Dynamic thresholding (Imagen; Saharia et al., 2022):</strong> instead of hard-clipping \(\hat{x}_0\) to \([-1, 1]\) (which flattens \((1.1, -0.1, 0.4, -0.9, 1.3)\) into \((1.0, -0.1, 0.4, -0.9, 1.0)\), erasing the contrast between 1.1 and 1.3), compute a high percentile \(s \ge 1\) of \(|\hat{x}_0|\), clip to \([-s, s]\), and divide by \(s\) (yielding \((0.846, -0.077, 0.308, -0.692, 1.0)\)), keeping every ratio intact.</li>
+        <li><strong>Guidance interval (Kynk&auml;&auml;nniemi et al., 2024):</strong> apply \(w &gt; 1\) only in the <em>middle</em> noise levels. Early guidance pushes all seeds toward the same dataset-mean layout (hurting variety); late guidance only adds contrast. Turning guidance on for 10 middle steps of a 30-step run cuts network evaluations by a third (\(60 \to 40\)) and improved ImageNet-512 FID from \(1.81\) to \(1.40\).</li>
+      </ol>
+
+<!-- ============================================================ -->
+      <h2 id="latents-text">8 &middot; Scaling space, text, and architecture</h2>
+      <p>
+        Nothing in Part I&rsquo;s diffusion equations changes between our 1M-weight digit MLP and Stable Diffusion. Three engineering scalings carry it to megapixel text-to-image synthesis:
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-guidance-latent.svg" alt="Left: guidance as extrapolation; right: latent diffusion block diagram with VAE encoder, cross-attention denoiser, and VAE decoder." />
+        <figcaption>
+          Guidance extrapolation (left) and the latent diffusion pipeline (right): encode once, denoise in latent space with text cross-attention, decode once.
+        </figcaption>
+      </figure>
+
+      <h3>Scaling the point: latent diffusion (48&times; smaller)</h3>
+      <p>
+        A \(512 \times 512 \times 3\) image contains \(786{,}432\) numbers; running 1,000 denoising steps pushes \(786{,}432{,}000\) numbers per image. <strong>Latent diffusion</strong> (Rombach et al., 2022) first trains a <strong>variational autoencoder (VAE)</strong> (Kingma &amp; Welling, 2013) whose encoder maps an image to a \(64 \times 64 \times 4\) latent (\(16{,}384\) numbers, <strong>48&times; fewer</strong>). Because a VAE maps each image to a small Gaussian cloud pulled toward a standard bell curve, the latent space has <em>no holes</em>: novel latents generated between training examples still decode cleanly. Running 30 DDIM steps in latent space processes just \(491{,}520\) numbers per image (<strong>1,600&times; fewer</strong> than 1,000 pixel steps).
+      </p>
+      <figure>
+        <img src="../../lectures/L18-diffusion-2/figures/latent-blocks.svg" alt="A 12-pixel letter A spanning 1.5 latent cells of 8 by 8 pixels and a 32-pixel face spanning 16 latent cells." />
+        <figcaption>
+          The cost of 8&times; spatial downsampling: each latent cell covers an \(8 \times 8\) pixel block. A 12-pixel letter spans 1.5 cells and a distant 32-pixel face spans 16 cells, so small text, tiny faces, and fingers are mostly invented by the VAE decoder rather than denoised. Later models widen the latent from 4 to 16 channels.
+        </figcaption>
+      </figure>
+
+      <h3>Scaling the condition: cross-attention, Prompt-to-Prompt, and text encoders</h3>
+      <p>
+        Instead of a single 64-number class slot, a frozen text encoder turns a caption into one vector per word, read at every layer via <strong>cross-attention</strong>: each spatial image region issues a <em>query</em> and matches against every word&rsquo;s <em>key</em> to blend their <em>values</em>. That is how &ldquo;a red cube left of a blue sphere&rdquo; routes &ldquo;red cube&rdquo; to the left half and &ldquo;blue sphere&rdquo; to the right half. Watch for CLIP&rsquo;s 77-token hard limit (words past token 77 silently drop).
+      </p>
+      <figure>
+        <img src="../../lectures/L18-diffusion-2/figures/cross-attention.svg" alt="Image regions sending queries to caption words so region 1 attends to red cube and region 2 attends to blue sphere." />
+        <figcaption>
+          Cross-attention routes different caption words to different image regions. Recording these attention maps and replaying them while swapping one word (&ldquo;cube&rdquo; to &ldquo;sphere&rdquo;) enables <strong>Prompt-to-Prompt</strong> local editing (Hertz et al., 2022) without re-rolling layout.
+        </figcaption>
+      </figure>
+      <p>
+        Text encoder choice matters dramatically: CLIP&rsquo;s text tower knows visual appearance well, while a pure language model like <strong>T5</strong> (Imagen; Saharia et al., 2022) understands counting, spatial relations, and negation. Imagen showed that scaling the frozen language model improved image-text fidelity far more than scaling the image denoiser itself.
+      </p>
+
+      <h3>Scaling the network: MLP &rarr; U-Net &rarr; DiT</h3>
+      <p>
+        Backbones evolved from our 1M-weight MLP to convolutional <strong>U-Nets</strong> (DDPM, Stable Diffusion v1/v2) and then <strong>Diffusion Transformers (DiT)</strong> (Peebles &amp; Xie, 2023; SD3, Flux, Sora), which cut the \(64 \times 64 \times 4\) latent into \(2 \times 2\) patches (\(32 \times 32 = 1{,}024\) tokens) and apply standard transformer blocks. One full self-attention layer computes \(1{,}024^2 = 1{,}048{,}576\) token-pair scores, a quadratic bill that becomes the central engineering bottleneck when video adds a time axis in Lecture 20.
+      </p>
+
+<!-- ============================================================ -->
+      <h2 id="flow-speed">9 &middot; Faster sampling: flow matching, reflow, and distillation</h2>
+      <p>
+        Standard diffusion paths curve because signal and noise weights evolve nonlinearly, forcing samplers to take 20 to 50 steps to limit Euler drift. <strong>Flow matching</strong> (Lipman et al., 2022; Liu et al., 2022) joins each clean image \(x_0\) and noise \(z\) with a straight segment \(x_t = (1-t)x_0 + t z\) and trains the network by plain MSE to predict the constant velocity \(z - x_0\). Along a straight line, Euler steps are exact: on the 2D spiral, flow matching cuts mean error nearly in half at interactive budgets (\(0.0342\) vs. \(0.0641\) at 10 steps; \(0.0099\) vs. \(0.0197\) at 20 steps).
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-flow-paths.svg" alt="Six starts sampled under curved DDIM vs straighter flow matching." />
+        <figcaption>
+          Same six starting noises on the 2D spiral under DDIM (left, curved) and exact flow matching (right, nearly straight).
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="../../textbook/figures/diff-sampler-steps.svg" alt="Mean nearest distance to the 2D spiral vs sampling steps for DDPM, DDIM, and flow matching." />
+        <figcaption>
+          Discretization error across step budgets on the 2D spiral (exact denoiser): straighter paths buy a 2&times; step-count advantage at 10 to 20 steps.
+        </figcaption>
+      </figure>
+      <p>
+        Why do flow-matching trajectories still bend slightly? Because random training pairs \((x_0, z)\) cross like an X; at the intersection, the MSE-optimal network averages both directions. <strong>Rectified flow (reflow)</strong> samples the trained model once, re-pairs each starting noise \(z\) with the actual image it produced (so trajectories never cross), and retrains, straightening the paths toward 1 to 4 steps.
+      </p>
+      <figure>
+        <img src="../../lectures/L18-diffusion-2/figures/reflow-crossing.svg" alt="Random pairings cross and bend the learned average path; reflow re-pairs along non-crossing model outputs so paths stay straight." />
+        <figcaption>
+          Crossing pairs force the learned velocity field to curve at intersections; re-pairing along non-crossing model trajectories straightens the flow.
+        </figcaption>
+      </figure>
+      <p>
+        Finally, <strong>progressive distillation</strong> (Salimans &amp; Ho, 2022) trains a student to match two teacher steps in one, halving 1,024 steps down to 4 in 8 rounds while folding CFG into a single pass (cutting a guided 50-step sampler from 100 evaluations to 4, a <strong>25&times;</strong> speedup). <strong>Consistency models</strong> (Song et al., 2023) push all the way to 1 to 2 steps by mapping every point along an ODE trajectory straight to \(x_0\).
+      </p>
+
+<!-- ============================================================ -->
+      <h2 id="control-3d">10 &middot; Spatial and 3D control: back to the graphics pipeline</h2>
+      <p>
+        Text prompts cannot pin down exact camera poses, object silhouettes, or render layouts. Four mechanisms connect diffusion directly back to classical 3D rendering:
+      </p>
+      <ol>
+        <li><strong>ControlNet (Zhang, Rao &amp; Agrawala, 2023):</strong> attaches a trainable copy of the frozen denoiser&rsquo;s encoder to read depth, normal, or edge maps, injecting features via <strong>zero-initialized</strong> residual connections so training starts from the unmodified base model.</li>
+        <li><strong>Inpainting by concatenation:</strong> Stable Diffusion inpainting widens the first layer from 4 to <strong>9 channels</strong> (4 noisy latent + 4 masked image latent + 1 mask), zero-initializing the 5 new channels.</li>
+        <li><strong>SDEdit (Meng et al., 2021):</strong> noise a rough sketch or primitive render up to intermediate level \(t_0\) and run ordinary DDIM down to \(t = 0\). On the spiral sketch \((0.9, 0.9)\), \(t_0 = 0.2\) stays close to the sketch while \(t_0 = 0.8\) invents freely (the &ldquo;denoise strength&rdquo; slider).</li>
+        <li><strong>Score Distillation Sampling (DreamFusion; Poole et al., 2022):</strong> optimize a 3D neural scene (Lecture 19) by rendering random views, adding noise, and nudging the 3D parameters toward a frozen 2D text-to-image denoiser&rsquo;s guess.</li>
+      </ol>
+      <figure>
+        <img src="../../media/generative/controlnet-depth.jpg" alt="Depth map of a toy robot at a lectern generating a stormtrooper in the exact same pose." />
+        <figcaption>
+          ControlNet conditioned on a depth map (near bright) locks exact 3D pose and framing while text controls appearance. (lllyasviel/ControlNet, Apache-2.0)
+        </figcaption>
+      </figure>
+      <div class="pitfall">
+        <span class="tag">Pitfall (perspective depth buffer vs. ControlNet depth map)</span>
+        A rasterizer&rsquo;s z-buffer stores \(1/d\) (nonlinear): with \(\text{near}=1, \text{far}=8\), half the buffer&rsquo;s range is consumed by distance \(1.78\), squeezing distances \(3\text{ to }8\) into a flat gray wall. Always linearize back to camera-space distance \(d\) first, then map to the model&rsquo;s convention: \(\text{depth} = (\text{far}-d)/(\text{far}-\text{near})\) for near-bright (\(d=2 \mapsto 0.857 \mapsto 219/255\)), and \(\text{RGB} = (n+1)/2 \cdot 255\) for view-space unit normals (\(n=(0,0.6,0.8) \mapsto (128,204,230)\)).
+      </div>
+      <figure>
+        <img src="../../lectures/L18-diffusion-2/figures/depth-buffer.svg" alt="Perspective depth buffer rising steeply near the eye and flattening far away compared to linear distance." />
+        <figcaption>
+          Raw perspective z-buffer values vs. linearized distance: feeding raw z-buffer values hides background geometry from ControlNet.
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="../../lectures/L18-diffusion-2/figures/sds-toy.svg" alt="Score distillation pulling 12 spiral starts into one off-data clump vs DDIM landing them on the spiral." />
+        <figcaption>
+          Why Score Distillation fails in 3D: unlike DDIM sampling, SDS pulls every start toward a mode-averaged clump off the data, forcing extreme guidance (\(w = 100\), saturated colors) and producing multi-faced (Janus) objects because each camera view is scored independently. Lecture 20 shows how multi-view and feed-forward 3D methods fix this.
+        </figcaption>
+      </figure>
+
+<!-- ============================================================ -->
+      <h2 id="production-eval">11 &middot; Evaluating production generators, and what still breaks</h2>
+      <p>
+        In Part I we saw that nearest-neighbor pixel distance checks originality (ruling out copies) but cannot tell a blurry 3-step digit from a crisp 30-step one. Production evaluation therefore relies on a four-part scorecard, because every single metric has a blind spot:
+      </p>
+      <ul>
+        <li><strong>FID (Fr&eacute;chet Inception Distance; Heusel et al., 2017):</strong> embeds real and generated sets into 2,048 features and measures the distance between their means and covariances (lower is better; always compare at equal sample counts such as 50,000). <em>Blind spot:</em> exact copies score best! On our toy 2-feature digit check, real-split scores \(0.12\), the memorizing exact denoiser scores \(0.40\), a blurred mean \(0.65\), our guided network \(0.88\), and uniform noise \(59.7\).</li>
+        <li><strong>Precision and Recall (Kynk&auml;&auml;nniemi et al., 2019):</strong> splits FID into two axes using nearest-neighbor balls: are generated samples on the real manifold (<strong>precision</strong> / fidelity) and is the real manifold covered (<strong>recall</strong> / variety)? Raising CFG \(w\) raises precision and lowers recall.</li>
+        <li><strong>CLIP score:</strong> cosine similarity between CLIP image and caption embeddings (e.g., \((0.6, 0.8, 0)\cdot(0.8, 0.6, 0) = 0.96\) vs. \(0.48\) for a mismatch). Measures prompt adherence, not visual quality.</li>
+        <li><strong>Memorization extraction (Carlini et al., 2023):</strong> generate many samples per caption, filter for near-identical repeats, and compare against training images (extracting over 1,000 duplicated training images from large models).</li>
+      </ul>
+      <figure>
+        <img src="../../lectures/L18-diffusion-2/figures/precision-recall.svg" alt="Real points with radius-1 balls and generated samples illustrating precision 0.75 and recall 1.00." />
+        <figcaption>
+          Precision (fraction of generated samples inside real balls: \(3/4 = 0.75\)) and recall (fraction of real points inside generated balls: \(5/5 = 1.00\)).
+        </figcaption>
+      </figure>
+      <table>
+        <tr><th>What image diffusion still breaks</th><th>Why</th><th>What the graphics pipeline keeps</th></tr>
+        <tr><td>Six fingers, misspelled text</td><td>Fine details invented inside \(8 \times 8\) VAE latent cells</td><td>Exact geometry and vector glyphs</td></tr>
+        <tr><td>Cannot move camera one inch</td><td>No 3D scene or camera exists</td><td>View matrix \(V\) and projection \(P\)</td></tr>
+        <tr><td>Small edit re-rolls image</td><td>No persistent object state</td><td>Edit one scene-graph node and re-render</td></tr>
+        <tr><td>Contradictory shadows</td><td>No light sources or physical transport</td><td>Explicit lights and shading laws</td></tr>
+      </table>
+      <p>
+        <strong>Next (Lecture 19, <a href="learned-scenes.html">Learned Scenes</a>):</strong> bringing the 3D camera, rays, and real-time rasterizer back into learned representations with NeRF and 3D Gaussian Splatting.
       </p>
     </div>
   </body>

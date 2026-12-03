@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CSS 551 · Sketch Studio (Restructured Prototypes)</title>
+  <title>CSS 551 · Sketch Studio (L17 to L20 Function-First Prototypes)</title>
   <style>
     :root {
       --bg: #fcf8ff; --panel: #ffffff; --line: #e9def8; --ink: #2d2640; --dim: #6c6584;
@@ -20,7 +20,7 @@
       background-attachment: fixed;
       font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       padding: 40px clamp(16px, 4vw, 56px) 72px;
-      max-width: 980px; margin: 0 auto;
+      max-width: 1040px; margin: 0 auto;
     }
     header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
     .pill {
@@ -30,69 +30,134 @@
     }
     h1 { font-size: 28px; margin: 0 0 6px; }
     .sub { color: var(--dim); margin: 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin: 20px 0 28px; }
+    h2.section-label { font-size: 18px; margin: 28px 0 12px; color: var(--ink); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: 16px; margin: 12px 0 24px; }
     .card {
       background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
       padding: 18px 20px; box-shadow: 0 2px 10px rgba(45, 38, 64, 0.04);
       display: flex; flex-direction: column; justify-content: space-between;
     }
-    .card h2 { font-size: 19px; margin: 0 0 8px; color: var(--ink); }
-    .card p { margin: 0 0 14px; color: #433b59; font-size: 14.5px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .card h3 { font-size: 17.5px; margin: 0 0 8px; color: var(--ink); }
+    .card p { margin: 0 0 14px; color: #433b59; font-size: 14px; }
+    .meta { font-size: 12px; font-weight: 700; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
-      display: inline-block; text-decoration: none; font-weight: 600; font-size: 14px;
-      padding: 7px 14px; border-radius: 8px;
+      display: inline-block; text-decoration: none; font-weight: 600; font-size: 13.5px;
+      padding: 7px 13px; border-radius: 8px;
       background: var(--accent); color: #fff;
     }
     .btn.alt { background: #fff; color: var(--accent2); border: 1px solid #d8b4fe; }
-    table { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 10px; overflow: hidden; font-size: 14px; margin: 14px 0; }
+    table { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 10px; overflow: hidden; font-size: 13.8px; margin: 12px 0; }
     th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
     th { background: #f4edff; }
-    h3 { margin: 26px 0 8px; font-size: 17px; }
     footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--dim); }
     footer a { color: var(--accent); }
   </style>
 </head>
 <body>
   <header>
-    <span class="pill">Unlisted Sketch Area · Sketch v2 (Function-First)</span>
-    <h1>CSS 551 · Concept Presentation Sketches</h1>
-    <p class="sub">Experimental restructurings of lecture decks and companion textbook chapters, side by side with the current AU26 versions.</p>
+    <span class="pill">Unlisted Sketch Area · Sketch v2 (Function-First Series)</span>
+    <h1>CSS 551 · Concept Presentation Sketches (L17 to L20)</h1>
+    <p class="sub">Experimental restructurings of the neural-era lectures and companion textbook chapters using one unified lens: <em>end goals &amp; rubric &rarr; real examples &rarr; what function / representation to learn &rarr; foundations interleaved with math &rarr; tradeoffs, training &amp; evaluation &rarr; stepping back</em>.</p>
   </header>
 
+  <h2 class="section-label">Restructured Lecture Decks (Sketch v2)</h2>
   <div class="grid">
     <div class="card">
       <div>
-        <h2>L17 Sketch v2 Deck: Diffusion Models I</h2>
-        <p><strong>46 slides (~96 min) · Function-first order.</strong> Opens with end goals, desirable properties, and real examples; reviews neural networks as function approximators and asks <em>what function should we learn?</em>; builds the non-equilibrium thermodynamics forward/reverse process interleaved with Gaussian noise, schedules, and variance preservation; identifies the exact denoiser and its neural-approximation tradeoff; and finishes with promptless training, thin shells, and evaluation.</p>
+        <div class="meta">L17 · 46 slides · ~96 min</div>
+        <h3>Diffusion Models I</h3>
+        <p>Guided synthesis goals, 5-property rubric, live <code>diffusion-net</code> demo, neural nets as function approximators (&ldquo;what function?&rdquo;), non-equilibrium thermodynamics interleaved with Gaussian noise, schedules and DDIM/DDPM, exact denoiser tradeoffs, promptless training, thin shells, and evaluation.</p>
       </div>
       <div class="actions">
-        <a class="btn" href="L17-diffusion-1/index.html">Open L17 Sketch v2 Deck</a>
-        <a class="btn alt" href="../lectures/L17-diffusion-1/index.html">Current Live L17</a>
+        <a class="btn" href="L17-diffusion-1/index.html">Open L17 Sketch</a>
+        <a class="btn alt" href="../lectures/L17-diffusion-1/index.html">Live L17</a>
       </div>
     </div>
 
     <div class="card">
       <div>
-        <h2>Textbook Chapter Sketch v2: Diffusion Models (Part I)</h2>
-        <p><strong>6 sections matching the L17 Sketch v2 deck 1-to-1.</strong> Same figures, MathJax typography, worked HW8 numbers, and live demo links, reorganized around the function-approximation question with zero undefined forward references.</p>
+        <div class="meta">L18 · 43 slides · ~100 min</div>
+        <h3>Diffusion Models II</h3>
+        <p>Closes L17&rsquo;s four gaps without changing the core engine: conditioning &amp; CFG (live demos + rescaling/interval repairs), latent diffusion &amp; cross-attention/DiT, flow matching/reflow/distillation (1,000 to 4 steps), ControlNet &amp; depth pitfall, SDEdit, SDS, production evaluation (FID, P/R, CLIP), and HW8.</p>
       </div>
       <div class="actions">
-        <a class="btn" href="textbook/diffusion-models.html">Open Chapter Sketch v2</a>
-        <a class="btn alt" href="../textbook/diffusion-models.html">Current Live Chapter</a>
+        <a class="btn" href="L18-diffusion-2/index.html">Open L18 Sketch</a>
+        <a class="btn alt" href="../lectures/L18-diffusion-2/index.html">Live L18</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="meta">L19 · 34 slides · ~96 min</div>
+        <h3>Learned Scenes (NeRF &amp; 3DGS)</h3>
+        <p>Flips the arrow to inverse rendering, opens with the live 240k-splat bonsai demo and SfM poses, asks <em>what function IS a 3D scene?</em> (NeRF), interleaves volume compositing math (HW8), confronts NeRF&rsquo;s speed wall, returns to rasterized 3D Gaussians (HW8 projection &amp; blending), and closes with meshes, PSNR/SSIM/LPIPS, and Scene vs. Image.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="L19-learned-scenes/index.html">Open L19 Sketch</a>
+        <a class="btn alt" href="../lectures/L19-learned-scenes/index.html">Live L19</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="meta">L20 · 31 slides · ~88 min</div>
+        <h3>Generative 3D, Video, Neural Rendering &amp; VR</h3>
+        <p>Opens with gallery checks and generated video/edits exposing missing 3D meshes, then tackles three frontier problems: 3 routes to generative 3D, video/world models (<code>n&sup2;</code> attention bill, 3D VAE, drift, GameNGen, live 4-step demo), networks <em>inside</em> the renderer (upscaling, frame gen, Halton jitter, relighting, VR budgets), and the merged field.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="L20-generative-3d-video/index.html">Open L20 Sketch</a>
+        <a class="btn alt" href="../lectures/L20-generative-3d-video/index.html">Live L20</a>
       </div>
     </div>
   </div>
 
-  <h3>Sketch v2 Narrative Arc (L17 &amp; Part I Chapter)</h3>
+  <h2 class="section-label">Companion Restructured Textbook Chapters</h2>
+  <div class="grid">
+    <div class="card">
+      <div>
+        <div class="meta">L17 + L18 · 11 sections</div>
+        <h3>Diffusion Models (Parts I &amp; II)</h3>
+        <p>Unifies L17 (Sections 1 to 6: goals, function framing, thermodynamics + Gaussian math, exact denoiser, training &amp; shells) and L18 (Sections 7 to 11: CFG, latents/text/DiT, flow matching, ControlNet/SDS, production evaluation).</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="textbook/diffusion-models.html">Open Chapter Sketch</a>
+        <a class="btn alt" href="../textbook/diffusion-models.html">Live Chapter</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="meta">L19 · 6 sections</div>
+        <h3>Learned Scenes</h3>
+        <p>Mirrors L19 Sketch v2: inverse-rendering rubric and live bonsai demo, SfM poses, NeRF as a 3D scene function, volume compositing math (HW8), NeRF follow-ups, 3D Gaussian Splatting (HW8), marching cubes/2DGS, and paired evaluation.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="textbook/learned-scenes.html">Open Chapter Sketch</a>
+        <a class="btn alt" href="../textbook/learned-scenes.html">Live Chapter</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="meta">L20 · 5 sections · New dedicated chapter</div>
+        <h3>Generative 3D, Video, Neural Rendering &amp; VR</h3>
+        <p>Unifies the capstone synthesis material into one chapter matching L20 Sketch v2: consistency rubric, 3 routes to 3D assets, video attention bill &amp; world-model drift, neural accelerators inside engines, relighting, VR budgets, provenance, and the merged field.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="textbook/generative-3d-video.html">Open Chapter Sketch</a>
+        <a class="btn alt" href="../lectures/L20-generative-3d-video/index.html">Live L20 Deck</a>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-label">The Shared Lens Across All Four Lectures</h2>
   <table>
-    <tr><th>Section</th><th>Guiding question / beat</th><th>What lands here</th></tr>
-    <tr><td><strong>1. Goals &amp; Examples</strong> (~12 min)</td><td>What are we trying to build, and what counts as good?</td><td>Guided synthesis (text, class, sketch, depth, edit, promptless), 5-property rubric (variety, originality, editability, stability, guidance), text-to-image + hair-render edit examples, live <code>diffusion-net</code> demo.</td></tr>
-    <tr><td><strong>2. What Function?</strong> (~12 min)</td><td>A neural net approximates a function: which one?</td><td>Deterministic smooth <i>y</i> = <i>f</i><sub>&theta;</sub>(<i>x</i>), why <code>f(prompt)</code> and 1-step <code>f(noise)</code> average to gray blur (1D {&minus;1, +1}, live 1-step vs. 30-step spiral), why independent pixels fail (2<sup>400</sup>), reframing as local denoising.</td></tr>
-    <tr><td><strong>3. Thermodynamics + Math</strong> (~26 min)</td><td>How do forward destruction and reverse restoration work?</td><td>Non-equilibrium physics framing, forward chain, interleaved Gaussian noise (closure under addition, CLT, isotropy), schedule &alpha;&#772;<sub><i>t</i></sub> &amp; one-jump shortcut, square roots (variance = 1), cosine vs. linear, live Cornell dissolve, 2D spiral &amp; arrow field, DDIM/DDPM step, worked HW8 check, DDIM inversion, live <code>diffusion-2d</code>.</td></tr>
-    <tr><td><strong>4. Exact Denoiser &amp; Tradeoffs</strong> (~16 min)</td><td>What exact function minimizes denoising MSE, and why approximate it?</td><td>Bayes-optimal softmax posterior mean (HW8 <code>denoise</code> + max-subtraction guard), live memorization demo (distance 0.000), coarse-to-fine weight collapse, bandwidth ceiling, Exact Formula vs. Neural Network tradeoff table, 4 equivalent outputs (<i>x&#770;</i><sub>0</sub>, &epsilon;&#770;, &nabla;log <i>p</i><sub><i>t</i></sub>, <i>v&#770;</i>).</td></tr>
-    <tr><td><strong>5. Training &amp; Evaluation</strong> (~20 min)</td><td>How do we train and judge a promptless model?</td><td>8-line plain MSE loop, nonzero loss floor pitfall, course&rsquo;s 1,002,064-weight MLP (100 novel digits), high-D thin shells (<code>view:shell</code>, slerp vs. linear midpoint, zero-terminal-SNR), originality vs. quality (3 vs. 30 steps both at 0.48 to 0.51), 3 error sources, bridge to L18 FID / precision-recall / CLIP.</td></tr>
-    <tr><td><strong>6. Stepping Back</strong> (~10 min)</td><td>Where does diffusion sit among generative models?</td><td>5-family comparison (AR, VAE, GAN, Flow, Diffusion) scored against our opening rubric, 3-line summary, handoff to L18 Part II.</td></tr>
+    <tr><th>Lecture</th><th>Opening goal &amp; live/media anchor</th><th>Central function / representation question</th><th>Core tradeoff &amp; evaluation</th></tr>
+    <tr><td><strong>L17</strong></td><td>Guided image synthesis + live <code>diffusion-net</code> &amp; hair edit</td><td>What function can a smooth net approximate without averaging to blur? &rarr; <strong>local denoiser</strong></td><td>Exact posterior mean memorizes (0.000); smooth MLP invents novel digits (0.47), yet distance &ne; quality.</td></tr>
+    <tr><td><strong>L18</strong></td><td>Closing L17&rsquo;s 4 gaps + CFG strip &amp; ControlNet depth</td><td>How do we condition, compress space (VAE), and straighten paths (Flow Matching) without breaking L17?</td><td>CFG trades variety for prompt fit; 8&times;8 latent blocks limit small text/fingers; FID + P/R + CLIP + extraction.</td></tr>
+    <tr><td><strong>L19</strong></td><td>Inverse rendering + live 240k-splat <code>gsplat</code> bonsai</td><td>What function IS a 3D scene without triangles? &rarr; <strong>NeRF <code>F(p, d)</code></strong>, then flip to <strong>3D Gaussians</strong></td><td>NeRF 0.06 fps vs. 3DGS 134 fps (0.48 dB gap, 734 MB, popping, baked lighting); paired PSNR/SSIM/LPIPS.</td></tr>
+    <tr><td><strong>L20</strong></td><td>Merging both worlds + gallery checklist &amp; Gemini wind video/edits</td><td>How do we synthesize consistent 3D/video, or put fast networks <em>inside</em> an exact renderer?</td><td>3D speed vs. data; quadratic <code>n&sup2;</code> attention &amp; drift vs. context noise; exact buffers buy 11.1 ms VR &amp; 28% foveation.</td></tr>
   </table>
 
   <footer>
