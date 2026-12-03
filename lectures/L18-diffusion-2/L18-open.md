@@ -27,6 +27,8 @@
   formula slide, two problem cards, compound bullets split, the guidance weight's convention named; no slides added,
   about 2 minutes more to read, taken from the buffer. If time runs short, cut first "Which text encoder?", then
   "After DreamFusion" (both are survey tables the chapter carries).
+  EDIT 2026-12-03 SWAP: the topic deck is the restructured one (recap first); its "Tonight's arc" slide replaces
+  this file's, so this file is the title slide only. Slides the restructure dropped are in the supplement.
 -->
 
 ## CSS 551
@@ -40,21 +42,4 @@
 <small>Song, Meng and Ermon, arXiv:2010.02502</small>
 
 <small>Autumn 2026 · Thu 5:45–7:45 PM (in person) · Dr. Marcel Gavriliu</small>
-
-
----
-
-## Tonight
-
-- **The condition**: five ways in; the class and time slots; the label dropped in training
-- **Guidance**: what it does and costs, its repairs, live
-- **Faster samplers**: flow matching, reflow, distillation
-- **Latents**: the autoencoder; what an 8 × 8 block costs
-- **Text**: cross-attention, attention editing, text encoders
-- **Control**: ControlNet, rendered conditions, inpainting, SDEdit (stochastic differential editing)
-- **Text to 3D**: score distillation, an image model judging renders of a 3D scene
-- **Judging**: FID (Fréchet inception distance), precision and recall, CLIP (contrastive language-image pretraining) score, memorization
-- the **HW8** (homework 8) walk-through
-
-<small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 3.2, 5, and 7 to 9.</small>
 

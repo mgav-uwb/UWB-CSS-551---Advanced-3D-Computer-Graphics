@@ -68,11 +68,11 @@ Due **Fri Dec 11, 11:59 PM** (last day accepted; no late token). JS or Python; s
 
 ## Wrap
 
-- Guidance, latents, text and control all change **what the denoiser estimates or where the point lives**; the sampler is the one from before
-- Guidance extrapolates past the conditional estimate: sharper, less varied, clamped at the rail; rescaling, intervals and distillation are its repairs
-- Score distillation turns an image model into a **judge of renders**; with a differentiable renderer it trains a 3D scene, and it averages rather than samples
+- **Guidance** (`CFG`) trades variety for prompt fit at 2× cost; **rescaling** and **middle-only intervals** fix saturation and variety loss
+- **Latents** (48× smaller via VAE), **cross-attention** (word-to-region), and **flow matching / distillation** (1,000 -> 4 steps) scale L17's unchanged engine into production
+- **ControlNet**, **SDEdit**, and **SDS** link diffusion back to 3D geometry; **FID + precision/recall + CLIP + novelty** measure every axis
 
-- **Read**: <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 3.2, 5, and 7 to 9
+- **Read**: <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 7 to 11
 - **Out**: HW8, due Friday December 11, 11:59 PM
 - **Quiz 7**, on Canvas: tonight 8 PM to Sunday December 6, 11:59 PM; Lectures 15 to 17, HW6 and HW7
 

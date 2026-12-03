@@ -11,7 +11,7 @@
 - the forward process is bookkeeping; the exact denoiser is a softmax-weighted average of the data, and a trained network approximates it
 - sampling re-noises the current estimate to a lower level, step by step; a network **generalizes** where the exact denoiser can only memorize
 
-- **Read**: [Diffusion Models](../../textbook/diffusion-models.html), Sections 1 to 4 and 6
+- **Read**: [Diffusion Models](../../textbook/diffusion-models.html), Sections 1 to 6
 - **Due**: HW7, tomorrow, Wednesday December 2, 11:59 PM
 - **Quiz 7**, on Canvas: Thursday December 3, 8 PM to Sunday December 6, 11:59 PM; Lectures 15 to 17, HW6 and HW7
 

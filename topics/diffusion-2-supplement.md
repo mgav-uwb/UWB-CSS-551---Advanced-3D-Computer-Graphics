@@ -651,3 +651,73 @@ The same distribution against itself should score 0. A sampled estimate is **bia
 - the bias falls roughly as `1/N`; with 2,048 features it is far larger at a given `N`, so papers fix `N` (commonly 50,000) and only compare at the same `N`
 - a FID difference smaller than the estimate's own noise is not a result
 
+
+---
+
+### More on conditioning, and the papers
+
+
+---
+
+## Inpainting: the condition as extra channels
+
+Stable Diffusion's inpainting model reads **9 channels** instead of 4:
+
+```text
+   4   the noisy latent x_t
+   4   the encoded image with the hole blanked
+   1   the mask, downsampled to 64×64
+   ──
+   9   channels  →  64 × 64 × 9 = 36,864 numbers into the first layer
+```
+
+- the 5 extra input channels' weights start at **zero**, the same trick as ControlNet: the model begins as the text-to-image model and learns to use them
+- concatenation is the cheapest way in: no new layers, only a wider first one
+
+
+---
+
+## Training with the condition dropped
+
+The training loop of the first lecture, with one coin flip added:
+
+```text
+   for each training image and its label:
+       with probability 0.15, replace the label by "no class"        the coin flip
+       noise the image to a random level                              the forward process
+       ask the network for the clean image, given the label           the course's target: x₀
+       penalize the squared error, and step the weights downhill      one optimizer step
+```
+
+- one network, one loss, two tasks: the **conditional** and the **unconditional** estimate share every weight
+- drop too rarely and the unconditional estimate is poor; too often and the conditional one is; 10 to 20 % is typical
+
+
+---
+
+## Before classifier-free: classifier guidance
+
+Dhariwal & Nichol (2021) steered the sampler with a **separate classifier**, trained on noisy images, that said which way makes the image more "a c":
+
+| | classifier guidance (2021) | classifier-free guidance (2022) |
+| - | ------------------------- | -------------------------------- |
+| extra network | a classifier trained on noisy images at every noise level | none: the same denoiser with and without c |
+| per step | one denoiser pass and one classifier pass back | two denoiser passes |
+| conditions | only what the classifier knows (1,000 ImageNet classes) | anything the denoiser reads: captions, depth |
+
+- Ho & Salimans (2022): the difference between the denoiser's two guesses points the same way as the classifier's steering, so the classifier can go
+
+
+---
+
+## Key papers
+
+<div style="font-size: 0.72em;">
+
+| Key papers | |
+| --- | --- |
+| Kingma & Welling 2013 (VAE) · Heusel et al. 2017 (FID) · Radford et al. 2021 (CLIP) | Ho & Salimans 2022 (CFG) · Rombach et al. 2022 (Latent Diffusion) · Lipman/Liu 2022 (Flow/Reflow) |
+| Poole et al. 2022 (DreamFusion) · Zhang et al. 2023 (ControlNet) | Peebles & Xie 2023 (DiT) |
+
+</div>
+

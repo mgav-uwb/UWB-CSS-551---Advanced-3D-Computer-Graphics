@@ -1,231 +1,237 @@
 <!--
-  CSS 551 · TOPIC DECK: Diffusion models II: conditioning, guidance, latents, control, text to 3D (~100 min, 41 content slides).
-  A topic is a reusable stretch of slides that a lecture page mounts as one
-  <section data-markdown="../../topics/diffusion-2.md"> among others; it carries no
-  logistics (no title, Thursday, homework, wrap) and no "Part N" numbering.
-
-  GOALS: the pieces that turn the first lecture's recipe into the systems people use, as a survey of methods:
-         for each, the problem, the idea in words or one picture, where it breaks, who uses it.
-  OUTCOMES: Students can
-    - explain how a condition (a class, a caption, a depth image) reaches the denoiser, and why one network
-      trained with its condition dropped about 15 % of the time supplies both estimates guidance needs;
-    - say what raising the guidance weight w does (closer to the condition, less variety, saturation) and why
-      guidance doubles the cost of a step;
-    - explain why straight paths (flow matching, reflow) and distillation cut the step count, from about 100
-      network evaluations per image to 4;
-    - explain what latent diffusion gains (48 times fewer numbers to denoise) and what it gives up (the detail
-      inside each 8 × 8 block: small text, faces, fingers);
-    - describe cross-attention as each image region weighing the caption's words, and ControlNet, inpainting
-      and SDEdit as ways to impose structure, including conditions rendered by their own pipeline;
-    - describe score distillation as a frozen image model judging renders from random cameras, and say why it
-      averages rather than samples (smooth, saturated, many-faced results);
-    - say what FID, precision and recall, CLIP score and a memorization test each measure and miss.
-  EDIT 2026-11-24 LESS MATH (Marcel: "PCA, eigenvalues, hilbert spaces... way over the math level of the class.
-           can the following lectures use less math?"): rewritten as a conceptual method survey, 64 to 41 content
-           slides. Every derivation, worked arithmetic and formula-heavy slide moved, in this topic's order, to
-           topics/diffusion-2-supplement.md (mounted after the wrap). Formulas left on core slides: the DDIM step
-           (HW8's ddimStep) and the guidance mix (Quiz 8, dif-cfg-concept), each read aloud in words beside it.
-           New on core slides: the guidance figure diff-net-guidance.png; flow matching, reflow, the autoencoder,
-           cross-attention, attention editing, the depth-buffer pitfall, score distillation and FID in words.
-           Each acronym spelled out and each Greek letter named at its first use in this file.
-  TEACHES: the five ways a condition reaches the denoiser; the class and time slots of the course's network; condition
-           dropout; classifier-free guidance, its history (classifier guidance), negative prompts, its cost in
-           saturation, dynamic thresholding and the guidance interval; flow matching, reflow, distillation to few steps;
-           the three scalings: latent diffusion and its autoencoder, text through cross-attention and attention
-           editing, text encoders, the network family; ControlNet, the depth-buffer pitfall, rendering the conditions,
-           inpainting, SDEdit; score distillation, what it converges to, DreamFusion and its successors; FID,
-           precision and recall, CLIP score, memorization; what the pipeline supplies.
-  NEEDS:   the first diffusion topic (the forward process, the exact denoiser, DDPM and DDIM); the networks and
-           embeddings topic (embeddings, attention); viewing (the projection matrix and the depth buffer); the
-           learned-scenes idea of a differentiable renderer is introduced here in one slide.
-  DEMOS:   data-demo="diffusion-net" data-controls="guide,steps" (demo-full);
-           data-demo="diffusion-digits" data-controls="smooth,guide" (demo-full; smooth first so the harness probe changes pixels).
-  NUMBERS: computed with node scripts on lib/core/diffusion.js and lib/core/diffusion-nd.js (spiral exact denoiser,
-           MNIST subset with the demo's seed 5); textbook/figures/numbers.json (samplerSteps).
-  FIGURES: ../../textbook/figures/diff-*.svg|png (tools/gen-textbook-figures.mjs, numbers.json);
-           ../../lectures/L18-diffusion-2/figures/{sds-toy,depth-buffer}.svg and numbers.json
-           (tools/gen-lecture-figures-d2.mjs). Media: ../../media/generative/{cfg-row,controlnet-depth}.jpg,
-           credit lines verbatim from media/generative/CREDITS.md.
-
-  reveal.js: FLAT (every slide a top-level "---" section). Notes follow "Note:".
-  Plain unicode math or fenced ```text blocks. Never two "_" on one markdown line
-  outside a code fence. No <small> on math. Paths are relative to the lecture page
-  that mounts this topic (lectures/LNN-slug/index.html).
-  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b, AU26/planning/course-wide-todo.md): symbols defined on
-           every formula slide (the recap, guidance, rescaling, the rendered conditions, the view matrix); the guidance
-           weight's convention named (Stable Diffusion's scale is this w; Ho and Salimans write w − 1) and the course's
-           choice to guide x̂₀; problem cards on "Negative prompts" (the guidance mix) and "Scaling the condition" (the
-           class slot); compound bullets and two-item text lines split; the render-versus-Gemini captions moved under
-           their pictures; n (normal) and n (near) no longer share a letter.
-  EDIT 2026-11-30 FORMULA CARDS (playbook v1.7 §3b.7; Marcel: "formulas would do better if they were inside a
-           distinctive card. i like how the textbooks do this."): green .def cards on the recap (forward process and
-           DDIM step), classifier-free guidance, dynamic thresholding, latent diffusion and the rendered conditions'
-           encodings; worked numbers stay outside. Titles "Rescale, do not clip" and "Scaling the point" shortened.
-  HISTORY: densified 2026-09-29; expanded to 70 slides 2026-10-05; CUT 2026-10-08: the five multiple-choice Check
-           slides; PATHS 2026-10-25: figures moved from lectures/L17-diffusion-2 to lectures/L18-diffusion-2.
+  CSS 551 · Diffusion models II (topic deck, L18). Restructured 2026-12-03 from the sketch deck: recap of L17's big ideas,
+  goals, guidance, space and scale, (5-minute break), speed, pipeline control and 3D, evaluation. Mounted by
+  lectures/L18-diffusion-2/index.html after L18-open.md (title), before L18-discuss.md (quick checks, HW8, wrap).
+  reveal.js FLAT deck; notes follow "Note:"; never two "_" on one markdown line outside code.
 -->
 
-### Diffusion models II: conditioning, guidance, latents, control, text to 3D
+## Tonight's arc: from the digit model to a production tool
 
-<small>(~95 min)</small>
+0. **Recap**: the big ideas of L17 (5-minute break after part 3)
+1. **Goals, properties & examples**: what turns a 20×20 digit denoiser into a production tool?
+2. **Guidance**: how does `f(x_t, t, c)` listen to a condition, and what does forcing it cost?
+3. **Space & scale**: compressed latents, captions via attention, DiT
+4. **Speed**: straight paths (flow matching, reflow) and distillation from 1,000 steps to 4
+5. **Pipeline control & 3D**: ControlNet on depth/normals, inpainting, SDEdit, score distillation
+6. **Evaluation & limits**: FID, precision/recall, CLIP score, memorization, and **HW8**
+
+<small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 7 to 11</small>
 
 
 ---
 
-## Where the recipe stands
+### 0. Recap: the big ideas of L17
 
-<div class="def"><span class="tag">Definition (forward process and DDIM step)</span>
+<small>(~8 min)</small>
+
+
+---
+
+## Recap 1: the goal is novel images
+
+- **goal**: draw new images that look like the training set, without copying it
+- examples: new digits, faces, textures, renders
+- the training set is a cloud of points in pixel space (a 20×20 digit is one point in 400 dimensions); a new image is a new point **near** that cloud
+- copying a training image is easy and worthless; drawing a plausible new one is the problem
+
+
+---
+
+## Recap 2: the idea comes from thermodynamics
+
+<div style="text-align:center;"><img src="../../textbook/figures/diff-spiral-forward6.svg" class="media-shot" style="max-height:200px;" alt="spiral data points spreading into a Gaussian cloud at t = 0, 0.05, 0.1, 0.3, 0.6 and 1"></div>
+
+- **forward** (easy, no learning): destroy structure by adding Gaussian noise until only noise is left, like ink diffusing in water
+- **reverse** (the hard part): undo it in many small steps; each small step is a simple denoising problem
+- the network learns to approximate the **exact denoiser**, the best possible answer to each small step
+
+
+---
+
+## Recap 3: the forward jump and the exact denoiser
+
+<div class="def"><span class="tag">Definition (forward jump and exact denoiser)</span>
 
 ```text
-   forward:   x_t   = √ᾱ_t·x₀ + √(1 − ᾱ_t)·ε
-   guess:     x̂₀    = net(x_t, t, c)
-   implied:   ε̂     = (x_t − √ᾱ_t·x̂₀) / √(1 − ᾱ_t)
-   DDIM:      x_t′  = √ᾱ_t′·x̂₀ + √(1 − ᾱ_t′)·ε̂
+   forward:   x_t = √ᾱ_t · x₀ + √(1 − ᾱ_t) · ε
+   weights:   wᵢ  = softmax( −‖x_t − √ᾱ_t · x⁽ⁱ⁾‖² / (2(1 − ᾱ_t)) )
+   denoiser:  x̂₀  = Σᵢ wᵢ x⁽ⁱ⁾  =  E[x₀ | x_t, c]
 ```
 
-- x₀: clean image; x_t: it at noise level t (0 clean to 1 all noise); ε (epsilon): drawn noise; c: condition, or none
-- `ᾱ_t`, `ᾱ_t′` (alpha-bar): the picture's share at t and at the next, lower level t′; hats mark guesses
+- ε (epsilon): Gaussian noise; `ᾱ_t` (alpha-bar): the picture's share at level t, set by the schedule; x⁽ⁱ⁾: training image i; x̂₀: the best guess of the clean image
 
 </div>
 
-- DDIM (denoising diffusion implicit models) adds **no fresh noise**: one start gives one result
-- fewer steps mean fewer network calls and a less accurate landing
-- everything tonight changes **what goes into x̂₀**, or **where x lives**; the sampler stays
+- the exact denoiser is a weighted **average of training images**: an average at high noise, the nearest image at low noise
+- run exactly, it only reproduces training images: it **memorizes**
 
 
 ---
 
-## How a condition gets in
+## Recap 4: training data and training
 
-| mechanism | how the network reads the condition | used in |
-| --------- | ----------------------------------- | ------- |
-| embedding added | a learned vector per class, summed into the hidden state | the course's digit network; class-conditional models |
-| cross-attention | image tokens attend to the caption's token vectors, every layer | Stable Diffusion, Imagen |
-| concatenation | a condition image (depth, mask, low-res) stacked on x_t as extra channels | super-resolution, inpainting |
-| adapter | a trained copy of the encoder reads the condition and adds its features to the frozen model | ControlNet |
-| guidance | conditional minus unconditional prediction, amplified at sampling time | all of the above |
+```text
+   x0, c = random_batch(images)                  # clean images and their classes
+   t     = uniform(0, 1)                         # a random noise level
+   eps   = normal(0, 1, shape=x0.shape)          # fresh Gaussian noise
+   xt    = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps     # the training input
+   loss  = mean((net(xt, t, c) - x0)**2)         # plain regression toward x0
+```
+
+- training pairs are free: every draw of `(x₀, t, ε)` makes a new input `x_t` with a known answer `x₀`
+- minimizing squared error makes `net(x_t, t, c)` approximate the exact denoiser's average
+- the network is **smooth**, so it cannot store the lookup exactly: between training images it **draws** new ones
+
+
+---
+
+## Recap 5: sampling (unchanged tonight)
+
+<div class="def"><span class="tag">Definition (L17's forward jump and DDIM reverse step)</span>
+
+```text
+   forward:   x_t   = √ᾱ_t · x₀ + √(1 − ᾱ_t) · ε
+   guess:     x̂₀    = net(x_t, t, c)
+   implied:   ε̂     = (x_t − √ᾱ_t · x̂₀) / √(1 − ᾱ_t)
+   DDIM:      x_t′  = √ᾱ_t′ · x̂₀ + √(1 − ᾱ_t′) · ε̂
+```
+
+- x₀: clean image; x_t: image at noise level t (0 clean to 1 static); ε (epsilon): Gaussian noise; c: condition (or none)
+- `ᾱ_t`, `ᾱ_t′` (alpha-bar): signal share at t and next lower level t′; hats mark estimates
+
+</div>
+
+- start from pure noise; guess `x̂₀`, then re-noise to a slightly lower level; repeat
+- tonight's thesis: every method changes **what goes into `x̂₀`**, **where `x` lives**, or **the path shape**; the engine stays
+
+
+---
+
+### 1. Goals, desirable properties, and examples
+
+<small>(~5 min)</small>
+
+
+---
+
+## Where L17 left us, and the four gaps to close
+
+Tuesday's 1,002,064-weight MLP proved the diffusion recipe works on 20×20 digits, but four gaps stand between it and a production graphics tool:
+
+| gap left by L17 | what a real tool needs | tonight's answer |
+| --- | --- | --- |
+| **weak control** | obey text prompts, negative prompts, depth, edges, sketches | conditioning, **CFG**, cross-attention, **ControlNet**, **SDEdit** |
+| **tiny resolution** | 512×512+ color images on one consumer GPU (graphics processing unit) | **latent diffusion** (VAE compression, 48× smaller) |
+| **slow sampling** | interactive 4 to 20 steps instead of 1,000 | **flow matching**, reflow, progressive distillation |
+| **blind evaluation** | nearest-neighbor distance misses blur, variety & prompt fit | **FID**, **precision & recall**, **CLIP** score, extraction tests |
+
+
+---
+
+## Examples of what we are building tonight
+
+<div style="text-align:center;"><img src="../../media/generative/cfg-row.jpg" class="media-shot" style="width:100%; max-height:200px;" alt="same prompt and seed at guidance weights 2.5 to 30 growing sharper then oversaturated"><small class="credit">guidance weight w: 2.5 to 30 (MrAlanKoh · CC BY-SA 4.0)</small></div>
+
+<div style="display:flex; gap:14px; justify-content:center; align-items:flex-end; margin-top:10px;">
+<div style="text-align:center;"><img src="../../media/generative/controlnet-depth.jpg" class="media-shot" style="max-height:240px;" alt="depth map of a toy robot at a lectern turned into a stormtrooper in the exact same pose"><small class="credit">ControlNet depth control (lllyasviel · Apache-2.0)</small></div>
+<div style="text-align:center;"><img src="../../media/ai/hair-render-source.jpg" class="media-shot" style="max-height:240px;" alt="primitive hair render"><small class="credit">primitive render</small></div>
+<div style="text-align:center;"><img src="../../media/ai/hair-render-realistic.jpg" class="media-shot" style="max-height:240px;" alt="realistic edit of hair render"><small class="credit">Gemini realistic edit</small></div>
+</div>
+
+
+---
+
+### 2. Guided generation: what function should the network learn?
+
+<small>(~24 min)</small>
+
+
+---
+
+## Five ways a condition `c` enters the denoiser
+
+| mechanism | how the network reads `c` | used in |
+| --- | --- | --- |
+| **embedding added** | learned vector per class, added to hidden state | class-conditional U-Nets; the time code in many models |
+| **cross-attention** | image regions attend to caption word vectors at every layer | Stable Diffusion, Imagen |
+| **concatenation** | a class code, or a spatial image (mask, low-res) stacked onto `x_t` | course digit net (class code); inpainting, super-resolution |
+| **adapter** | trainable encoder copy reads `c`, adds features to frozen net | ControlNet |
+| **guidance** | amplifies conditional minus unconditional guess at sampling time | stacks with **all** of the above |
 
 - the first four decide **what the network sees**; guidance decides **how hard the sampler listens**
 
 
 ---
 
-## The class slot, concretely
+## Inside the inputs: class slot and sinusoidal time
 
-The course's digit network (1,002,064 weights) reads one long input vector:
-
-```text
-   [ the noisy image: 400 numbers | the time: 64 numbers | the class: 64 numbers ]   →  528 numbers
-
-   digit c = 0 … 9   →   a learned vector of 64 numbers for that digit
-   "no class"        →   an eleventh learned vector
-```
-
-- the same weights for every class: only the class's 64 numbers change with the label
-- every richer condition later tonight (a caption, a depth map) is this slot with more numbers in it
-
-
----
-
-## How the time gets in
-
-The noise level becomes **64 numbers**: sines and cosines of the time at 32 frequencies, from fast to slow.
-
-- fast waves tell **neighboring steps** apart; slow waves say roughly **where** in the run a step is
-- the same idea as a transformer's position encoding and the coordinate-network Fourier features from earlier (and next week's learned scenes): hand a small network a range of frequencies
-- these 64 numbers fill the time slot of the input on the last slide
-
-
----
-
-## Training with the condition dropped
-
-The training loop of the first lecture, with one coin flip added:
+The course's digit network (1,002,064 weights) concatenates three vectors into one flat input:
 
 ```text
-   for each training image and its label:
-       with probability 0.15, replace the label by "no class"        the coin flip
-       noise the image to a random level                              the forward process
-       ask the network for the clean image, given the label           the course's target: x₀
-       penalize the squared error, and step the weights downhill      one optimizer step
+   [ noisy image: 400 numbers | time t: 64 numbers | class c: 64 numbers ]  →  528 numbers
+
+   digit c = 0 … 9   →  learned 64-vector for that digit
+   "no class" (∅)    →  an eleventh learned 64-vector
 ```
 
-- one network, one loss, two tasks: the **conditional** and the **unconditional** estimate share every weight
-- drop too rarely and the unconditional estimate is poor; too often and the conditional one is; 10 to 20 % is typical
+- **time `t` becomes 64 sines & cosines** at 32 frequencies (same Fourier idea as L15 & L19): slow waves mark rough position in the run; fast waves separate neighboring steps
+- **one coin flip in training** (drop `c` to `∅` with probability **0.15**): one network learns **both** `net(x_t, t, c)` and `net(x_t, t, ∅)` with shared weights
+- drop too rarely -> weak unconditional baseline; too often -> weak conditional guess (10 to 20 % is standard)
 
 
 ---
 
-## Classifier-free guidance
+## Classifier-free guidance (CFG)
 
-Run the network **twice** per step, with the label and without, and step **past** the labeled guess:
+Plain conditioning (`w = 1`) often produces muddy, hesitant prompt matches. Run the network **twice** per step (with `c` and with `∅`) and **extrapolate past** the conditional guess (Ho & Salimans 2022):
 
 <div class="def"><span class="tag">Definition (classifier-free guidance)</span>
 
 ```text
-   x̂₀ ← x̂₀(∅) + w · ( x̂₀(c) − x̂₀(∅) )
+   x̂₀  ←  x̂₀(∅)  +  w · ( x̂₀(c) − x̂₀(∅) )
 ```
 
-- x̂₀(c): the guess given the label c; x̂₀(∅): the guess for "no class" (∅, the empty set); w: the guidance weight
+- x̂₀(c): clean guess given condition c; x̂₀(∅): guess for "no class" (∅, empty set); w: guidance weight
 
 </div>
 
 <div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 52%; font-size:0.78em;">
 
-- w = 0 ignores the label; w = 1 is plain conditioning; w > 1 exaggerates it
-- Stable Diffusion's "guidance scale" is this w; Ho & Salimans's weight is this w&nbsp;−&nbsp;1
-- the course guides the clean-image guess x̂₀; guiding the noise guess ε̂ gives the same step
-- samples match the label **more strongly** and **vary less**
-- two passes per step: guidance **doubles the cost**
+- `w = 0`: ignores `c`; `w = 1`: plain conditioning; `w > 1`: exaggerates `c`
+- Stable Diffusion's "guidance scale" is this `w`; Ho & Salimans's weight is this `w − 1`
+- guiding `x̂₀` or `ε̂` gives the **same** step
+- **cost**: two forward passes per step (**doubles** compute)
 
 </div><div style="flex:1 1 48%;">
-<img src="../../textbook/figures/diff-net-guidance.png" class="media-shot" style="width:100%; max-height:250px;" alt="the course's network asked for a 3 from the same eight noises at guidance weights 0, 1, 2, 4 and 8 (rows): assorted digits at 0, varied 3s at 1, then bolder and more alike 3s, blotchy at 8">
-<small>the course's network asked for a 3; rows w = 0, 1, 2, 4, 8</small>
+<img src="../../textbook/figures/diff-net-guidance.png" class="media-shot" style="width:100%; max-height:215px;" alt="digits requested as 3 from eight fixed noises across guidance weights 0, 1, 2, 4, and 8">
+<small>asked for a 3; rows w = 0, 1, 2, 4, 8</small>
 </div></div>
 
 
 ---
 
-## Before classifier-free: classifier guidance
+## History and negative prompts
 
-Dhariwal & Nichol (2021) steered the sampler with a **separate classifier**, trained on noisy images, that said which way makes the image more "a c":
+Why is it called *classifier-free*? Dhariwal & Nichol (2021) first steered samplers with a **separate classifier** trained on noisy images at every noise level (only worked for fixed class lists like ImageNet's 1,000 classes).
 
-| | classifier guidance (2021) | classifier-free guidance (2022) |
-| - | ------------------------- | -------------------------------- |
-| extra network | a classifier trained on noisy images at every noise level | none: the same denoiser with and without c |
-| per step | one denoiser pass and one classifier pass back | two denoiser passes |
-| conditions | only what the classifier knows (1,000 ImageNet classes) | anything the denoiser reads: captions, depth |
+- **Ho & Salimans (2022)** showed via Bayes' rule that `x̂₀(c) − x̂₀(∅)` points in the same direction as the classifier gradient, removing the extra network and unlocking free-form **captions** and **depth**
 
-- Ho & Salimans (2022): the difference between the denoiser's two guesses points the same way as the classifier's steering, so the classifier can go
+**Negative prompts** reuse the same formula: put what you **do not** want into the `∅` slot (still two passes, as for plain CFG)
 
+<div class="problem-card"><b>Guidance with a negative prompt</b><p>x̂₀(neg) + w · (x̂₀(c) − x̂₀(neg))</p><p>steps toward prompt c and away from negative caption neg (two passes, as for plain CFG)</p></div>
 
----
-
-## Negative prompts
-
-<div class="problem-card"><b>Guidance</b><p>x̂₀(∅) + w · (x̂₀(c) − x̂₀(∅))</p><p>∅: the "no class" slot; c: the label</p></div>
-
-Fill the "no class" slot with a caption of what you **do not** want.
-
-- guidance steps from the "no class" guess toward the prompt's guess; with a negative prompt it steps from the **negative's** guess toward the prompt's
-- the step now points **toward the prompt and away from the negative**
-- same cost: two passes per step, the second with the negative caption in the "no class" slot
-- users type "blurry, extra fingers" there; the model moves away from its own idea of those, and can over-correct
+- typing `"blurry, extra fingers"` pushes away from the model's own notion of those (and can over-correct at high `w`)
 
 
 ---
 
 <!-- .slide: class="demo-full" -->
 
-## The guide knob, live
+## The guidance knob, live (trained network)
 
-<div class="cockpit" data-demo="diffusion-net" data-controls="guide,steps"><pre class="viz-fallback">  a trained class-conditional MLP (multilayer perceptron) denoiser
-  (≈1,000,000 weights, 15 minutes of training on a laptop processor, on
-  60,000 MNIST digits: the Modified National Institute of Standards and
-  Technology handwritten-digit set) samples 12 digits from noise
-  buttons: which digit (conditioning)   guide: classifier-free guidance w
-  the panel: nearest training digit, distance well above the memorization
-  threshold for every sample: these digits were learned, not looked up
+<div class="cockpit" data-demo="diffusion-net" data-controls="guide,steps"><pre class="viz-fallback">  trained 1M-weight MLP denoiser on 60,000 MNIST digits
+  buttons: digit condition    guide: classifier-free weight w    steps: DDIM count
+  watch nearest-training-digit distance stay well above 0 at every w
   MNIST (LeCun, Cortes, Burges) · CC BY-SA 3.0</pre></div>
 
 
@@ -233,485 +239,429 @@ Fill the "no class" slot with a caption of what you **do not** want.
 
 <!-- .slide: class="demo-full" -->
 
-## Guidance on a lookup table, live
+## Guidance on L17's exact lookup denoiser, live
 
-<div class="cockpit" data-demo="diffusion-digits" data-controls="smooth,guide"><pre class="viz-fallback">  2,000 MNIST digits (20×20); the denoiser is the exact posterior mean
-  digit buttons: the condition (3 by default)    guide: classifier-free w
-  smooth: kernel bandwidth h (0 = exact, every sample a training digit)
-  the panel: the selected sample beside its nearest training digit
+<div class="cockpit" data-demo="diffusion-digits" data-controls="smooth,guide"><pre class="viz-fallback">  2,000 MNIST digits (20×20); exact posterior-mean denoiser
+  digit buttons: condition (3)    guide: CFG weight w    smooth: bandwidth h
+  at smooth = 0 (exact), distance stays 0.000 at every w; at smooth = 3, rising w pulls back toward training 3s
   MNIST (LeCun, Cortes, Burges) · CC BY-SA 3.0</pre></div>
 
 
 ---
 
-## Guidance is not free
+## Tradeoff: guidance buys prompt fit, costs variety and saturation
 
-| w | pixels at full white (8 samples of a 3, 30 steps) | what it looks like |
-| - | -------------------- | ------------------ |
-| 1 | 7.3 % | varied 3s |
+| `w` | pixels clamped at full white (eight 3s, 30 steps) | visual effect |
+| --- | --- | --- |
+| 1 | 7.3 % | varied, natural 3s |
 | 2 | 8.8 % | bolder |
-| 4 | 10.9 % | thick, alike |
-| 8 | 15.9 % | blotched, clamped |
+| 4 | 10.9 % | thick, increasingly alike |
+| 8 | 15.9 % | blotched, clipped at the rail |
 
-<img src="../../media/generative/cfg-row.jpg" class="media-shot" style="max-height: 112px;" alt="the same prompt and seed at guidance scales 2.5, 7.5, 12.5, 20 and 30: a couple in a wood-paneled room, growing more saturated and stylized to the right">
-<small class="credit">MrAlanKoh · CC BY-SA 4.0 · via Wikimedia Commons (one row of the original grid)</small>
+<img src="../../media/generative/cfg-row.jpg" class="media-shot" style="max-height: 112px;" alt="same prompt and seed at guidance scales 2.5, 7.5, 12.5, 20 and 30 growing saturated">
+<small class="credit">MrAlanKoh · CC BY-SA 4.0 · via Wikimedia Commons</small>
 
-- at scale, text-to-image sits near `w ≈ 7`; past that, saturation and repetition
-- remedy 1: apply `w` only in the **middle** of the run
-- remedy 2: **rescale** the estimate instead of clipping it
+- at scale, text-to-image sits near `w ≈ 7`; past that, colors clip and layouts collapse
+- **two clean repairs**: (1) **rescale** instead of clipping; (2) apply `w` only in the **middle** of sampling
 
 
 ---
 
-## Rescale, do not clip
+## Repair 1: dynamic thresholding (rescale, do not clip)
 
-Imagen (Saharia et al. 2022, arXiv:2205.11487) **rescales** an overshooting estimate instead of clipping it:
+Imagen (Saharia et al. 2022, arXiv:2205.11487) rescales an overshooting estimate so bright pixels keep their relative contrast:
 
 <div class="def"><span class="tag">Definition (dynamic thresholding)</span>
 
 ```text
-   s:         a high percentile of the pixel sizes |x̂₀|, at least 1
-   rescale:   clip x̂₀ to [−s, s], then divide by s
+   s        =  a high percentile of pixel magnitudes |x̂₀|, at least 1
+   rescale  =  clip x̂₀ to [−s, s], then divide by s
 ```
 
-- x̂₀: the guided estimate of the clean image, one number per pixel
+- x̂₀: the guided clean-image estimate (one value per pixel)
 
 </div>
 
 ```text
-   guided estimate, five pixels:   ( 1.1,  −0.1,  0.4,  −0.9,  1.3 )
-   clip to [−1, 1]:                ( 1.0,  −0.1,  0.4,  −0.9,  1.0 )     two pixels flattened at the rail
-   rescale by s = 1.3:             ( 0.846, −0.077, 0.308, −0.692, 1.0 )  every ratio between pixels kept
-                                   (here s is the largest size: five pixels have no useful percentile)
+   guided estimate (5 pixels):  ( 1.1,  −0.1,  0.4,  −0.9,  1.3 )
+   plain clip to [−1, 1]:       ( 1.0,  −0.1,  0.4,  −0.9,  1.0 )    brightest two flattened together
+   rescale by s = 1.3:          ( 0.846, −0.077, 0.308, −0.692, 1.0 )  relative ratios preserved
 ```
 
-- clipping destroys the **difference** between the two brightest pixels (1.1 and 1.3 both become 1.0); rescaling keeps it
-- the price: the whole estimate gets dimmer; the sampler restores contrast over the remaining steps
+- clipping erases differences past `1.0`, causing posterized saturation; rescaling keeps structure intact (and remaining steps restore contrast)
 
 
 ---
 
-## Guide only where it helps
+## Repair 2: guidance interval (guide only where it helps)
 
-Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high noise**, largely **unnecessary at low noise**, and beneficial only in the middle.
+Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high noise**, **unnecessary at low noise**, and helpful only in the **middle**
 
 ```text
-   30 steps, guidance at every step:        30 × 2 = 60 network evaluations
-   guidance on 10 middle steps only:        20 × 1 + 10 × 2 = 40 evaluations      (a third fewer)
+   30 steps, guidance every step:       30 × 2 = 60 network passes
+   guidance on 10 middle steps only:    20 × 1 + 10 × 2 = 40 passes     (one-third cheaper)
 ```
 
-- at high noise the estimate is the data mean; extrapolating it pushes every sample toward the **same** layout, the variety loss again
-- at low noise the image is decided; guidance there only adds contrast
-- restricted to the middle, guidance improved ImageNet-512 FID (Fréchet inception distance, the quality score at the end of tonight; lower is better) from 1.81 to 1.40
+- a pass: one evaluation of the network; a guided step needs two, with `c` and with `∅`
+
+- **at high noise**: every guess is near the dataset mean; extrapolating it shoves all seeds toward the **same** layout (killing variety)
+- **at low noise**: the object is already decided; guidance only cranks up contrast
+- restricting `w` to the middle improved ImageNet-512 **FID** (Fréchet inception distance; lower is better) from **1.81** to **1.40**
 
 
 ---
 
-## Flow matching: the straight-line version
+### 3. What space should `x` live in? Latents, text, and architecture
 
-<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 50%; font-size:0.78em;">
-
-- pair each training image with a noise image and join them by a **straight line**
-- train the network to predict the **direction** along the line (the velocity); sampling follows it from noise to data in small steps
-- the same ingredients: a noise level, a squared-error loss, conditioning, guidance
-- an Euler step (a straight step of size Δt (delta t) along the current direction) is **exact** along a straight path, so a few steps follow it closely
-- Lipman et al. (2022); Liu et al. (2022)
-
-</div><div style="flex:1 1 50%;">
-<img src="../../textbook/figures/diff-flow-paths.svg" class="media-shot" style="width:100%; max-height:400px;" alt="six particles from the same starts under DDIM and under the exact flow-matching velocity; the flow paths are straighter">
-<small>six starts, under DDIM and under flow matching</small>
-</div></div>
+<small>(~22 min)</small>
 
 
 ---
 
-## Straight lines help the sampler, measured
+## Three scalings: from our digit MLP to Stable Diffusion
 
-The chapter's sampler table: the same exact denoiser on the spiral, mean distance of 300 samples to the data (lower is better).
+| | course digit net | Stable Diffusion (2022) |
+| --- | --- | --- |
+| **the point `x`** | 20×20 gray (400 numbers) | **64×64×4 latent** (16,384 numbers) for a 512×512×3 image |
+| **the condition `c`** | class index (64-vector) | **caption** via CLIP (contrastive language-image pretraining) text encoder |
+| **the network** | 3-layer MLP (`10⁶` weights) | U-Net, later DiT (diffusion transformer), `~10⁹` weights |
+| **schedule, loss, sampler, CFG** | | **identical** |
 
-| steps | DDIM: mean distance | flow matching: mean distance |
-| ----- | ------------------- | ---------------------------- |
-| 10 | 0.0641 | 0.0342 |
-| 20 | 0.0197 | 0.0099 |
-| 50 | 0.0086 | 0.0077 |
-| 100 | 0.0081 | 0.0055 |
-
-<img src="../../textbook/figures/diff-sampler-steps.svg" class="media-shot" style="max-height: 118px;" alt="mean nearest distance to the data against the number of sampling steps for DDPM (denoising diffusion probabilistic models), DDIM and flow matching on a log axis">
-
-- at 10 and 20 steps the straight-path sampler halves the error; at 100 both are at the data's own resolution
+<img src="../../textbook/figures/diff-guidance-latent.svg" class="media-shot" style="max-height: 118px;" alt="left: guidance as extrapolation; right: latent diffusion encoder, denoiser with cross-attention, and decoder">
 
 
 ---
 
-## Crossing paths, and reflow
+## Scaling the point: latent diffusion (48× smaller)
 
-<img src="../L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 215px;" alt="left: random pairing between data and noise creates crossing straight lines so the learned average path bends; right: reflow re-pairs along the model's non-crossing paths so the lines stay straight">
-
-- random pairings **cross**: at a crossing the network averages both directions, so the sampled path **bends**
-- **rectified flow** (Liu et al. 2022): sample the trained model once, pair each noise with its output, and train again
-- the model's own paths never cross, so the new paths are **straighter**: the route to samplers of one to four steps
-
-
----
-
-## From a thousand steps to four
-
-| method | idea | steps |
-| ------ | ---- | ----- |
-| DDPM (denoising diffusion probabilistic models, 2020) | the stochastic reverse chain | 1,000 |
-| DDIM (2021) | deterministic: no fresh noise per step, so larger steps | 20 to 50 |
-| progressive distillation (Salimans & Ho 2022, arXiv:2202.00512) | a student learns to do two teacher steps in one; repeat | 1,024 → 4 in 8 halvings |
-| consistency models (Song et al. 2023, arXiv:2303.01469) | map any point on a trajectory straight to its end | 1 to 2 |
-
-```text
-   a guided 50-step sampler:    50 steps × 2 passes = 100 network evaluations
-   a distilled 4-step sampler with guidance folded in:  4 evaluations       25× fewer
-```
-
-
----
-
-## Three scalings: digits to Stable Diffusion
-
-| | the course's network | Stable Diffusion (2022) |
-| - | -------------------- | ----------------------- |
-| the point | 20×20 gray, 400 numbers | a 64×64×4 latent (16,384 numbers) for a 512×512×3 image |
-| the condition | a class index, via a learned 64-vector | a caption, via CLIP's (contrastive language-image pretraining) text encoder, read at every layer |
-| the network | a 3-layer perceptron, 10⁶ weights | a U-Net (later a transformer), about 10⁹ weights |
-| the data | 60,000 digits | billions of captioned images |
-| schedule, loss, sampler, guidance | | **the same** |
-
-<img src="../../textbook/figures/diff-guidance-latent.svg" class="media-shot" style="max-height: 118px;" alt="guidance as extrapolation on the left; on the right the block diagram of latent diffusion: encoder, diffusion in the latent, decoder, with the caption entering through cross-attention">
-
-
----
-
-## Scaling the point
+Denoising 786,432 pixel numbers 1,000 times per image is unaffordable. **Latent diffusion** (Rombach et al. 2022 = Stable Diffusion) compresses once, diffuses in latent space, and decodes once:
 
 <div class="def"><span class="tag">Definition (latent diffusion)</span>
 
 ```text
-   z = E(x)                 encode the image, once
-   sample z by diffusion    the whole recipe, on z
-   x = D(z)                 decode, once
+   z = E(x)                 encode image once
+   sample z by diffusion    run the entire L17 recipe on z
+   x = D(z)                 decode once
 ```
 
-- x: a 512×512×3 image, 786,432 numbers; z: its 64×64×4 latent, 16,384 numbers (48× fewer); E, D: the encoder and decoder
+- x: 512×512×3 image (786,432 numbers); z: 64×64×4 latent (16,384 numbers, **48× fewer**); E, D: encoder and decoder
 
 </div>
 
 ```text
    numbers pushed through the denoiser per image:
-     1,000 steps on pixels:      786,432,000
-     30 steps on the latent:         491,520      1,600× fewer
+     1,000 steps on pixels:    786,432,000
+        30 steps on latents:       491,520      (1,600× fewer: 48× from the latent, 33× from fewer steps)
 ```
 
-- latent diffusion (Rombach et al. 2022) **is** Stable Diffusion; it is why the method fits on a gaming GPU (graphics processing unit)
-- the latent keeps **layout, shape and color**; the decoder, trained with perceptual and adversarial losses, **re-synthesizes the fine texture**
-- a 768×768 image at the same 8× downsampling: a 96×96×4 latent, still 48× smaller
+- latent space holds **layout, shape, and color**; the decoder re-synthesizes fine high-frequency texture
 
 
 ---
 
-## The autoencoder behind the latent
+## Why a VAE (variational autoencoder) sits behind the latent
 
-A **variational autoencoder** (VAE; Kingma & Welling 2013) sits between the image and the latent:
+Why not use a plain autoencoder? Diffusion samples land **between** training latents; a plain decoder has "holes" and outputs garbled artifacts between points.
 
-- the **encoder** maps an image not to one latent but to a small **cloud** around it: a center and a spread for every latent number
-- the **decoder** is trained on points drawn from that cloud, so it learns to decode a **neighborhood**, not a single point
-- a small penalty keeps every cloud near a standard bell curve: the latent space has **no holes**
-- so the diffusion model's samples, which land between training latents, still decode into plausible images
-
-
----
-
-## What eight-fold downsampling costs
-
-Each latent cell stands for an **8×8 block** of pixels (4,096 cells for a 512×512 image). The decoder, not the diffusion model, decides everything inside a block.
-
-<img src="../L18-diffusion-2/figures/latent-blocks.svg" class="media-shot" style="max-height: 225px;" alt="left: a 12-pixel-tall letter A spanning 1.5 latent cells of 8 by 8 pixels; right: a 32-pixel face spanning 4 by 4 = 16 latent cells, with eyes, nose and mouth sharing a few cells">
-
-- small text, distant faces and fingers are drawn **mostly by the decoder**, from a handful of numbers: that is where latent models fail first
-- the fixes at scale: more latent channels (16 instead of 4 in later models) and higher resolutions
+A **VAE** (Kingma & Welling 2013) fixes that by training on **neighborhoods**:
+- the **encoder** maps each image to a small Gaussian **cloud** (center + spread), not a single point
+- the **decoder** trains on random draws from that cloud, so every point in the neighborhood decodes cleanly
+- a gentle penalty pulls clouds toward a standard bell curve: **no holes** in latent space
 
 
 ---
 
-## Scaling the condition
+## Tradeoff: what 8× downsampling costs
 
-<div class="problem-card"><b>The class slot</b><p>64 numbers per digit</p><p>beside the noisy image</p></div>
+Each latent cell summarizes an **8×8 block** of pixels (4,096 cells for a 512×512 image). Everything *inside* a cell is invented by the VAE decoder, not denoised
 
-The class vector becomes the caption's **word vectors**, read by **cross-attention** in every layer:
+<img src="../../lectures/L18-diffusion-2/figures/latent-blocks.svg" class="media-shot" style="max-height: 220px;" alt="12-pixel letter A spanning 1.5 latent cells and 32-pixel face spanning 16 cells">
 
-<img src="../L18-diffusion-2/figures/cross-attention.svg" class="media-shot" style="max-height: 205px;" alt="image regions on the left send queries to caption words on the right: region q1 weighs red and cube heavily, region q2 weighs blue and sphere heavily">
-
-- each image region asks a **query**; each caption word offers a **key** and **value**: different regions listen to different words, which is how a caption says **what goes where**
-- word vectors come from **CLIP**'s text encoder (cut at **77 tokens**: words past the limit never reach the image)
+- **small text, distant faces, and fingers** occupy only a handful of latent cells: that is why latent models misspell signs and draw six fingers first
+- modern fixes: more latent channels (**16** instead of 4 in SD3 / Flux) and higher base resolutions
 
 
 ---
 
-## Attention maps are editable
+## Scaling the condition: text via cross-attention
 
-A word's cross-attention weights, over all image regions, form a **map** of where that word acts.
+Replace the 64-number class slot with a sequence of **word vectors**, read by **cross-attention** at every layer:
 
-- Prompt-to-Prompt (Hertz et al. 2022): generate once and record the maps; change one word ("cube" to "sphere") and generate again **with the recorded maps**
-- the layout stays and only the object changes
-- without the recorded maps, a one-word change re-rolls the whole picture
+<img src="../../lectures/L18-diffusion-2/figures/cross-attention.svg" class="media-shot" style="max-height: 200px;" alt="image regions sending queries to caption words so region 1 attends to red cube and region 2 attends to blue sphere">
 
-
----
-
-## Which text encoder?
-
-| model | text encoder | trained on |
-| ----- | ------------ | ---------- |
-| Stable Diffusion v1 | CLIP ViT-L/14 (a vision transformer) text tower, frozen | image-caption pairs (contrastive) |
-| Imagen (Saharia et al. 2022) | T5 (Text-to-Text Transfer Transformer), a frozen language model | text only |
-
-- Imagen's finding (its abstract): making the **language model** bigger improved fidelity and image-text alignment **much more** than making the image model bigger
-- CLIP's text vectors know what things **look like**; a language model's know how words **relate**: counting, negation, "the red cube left of the blue sphere"
+- each **image region** sends a **query**; each **caption word** offers a **key** and **value**
+- different regions listen to different words: that is how `"red cube left of blue sphere"` puts each object in its place
+- **practical limit**: CLIP's text tower truncates at **77 tokens**; words past token 77 silently vanish
 
 
 ---
 
-## Scaling the network
+## Bonus: attention maps are editable, and text encoders matter
 
-- the course's denoiser: a perceptron, a million weights, fifteen minutes on a laptop processor
-- 2020 to 2022: **U-Nets**, convolutional, with attention layers at the coarse resolutions
-- 2023 on: **diffusion transformers** (DiT, Peebles & Xie 2023): cut the latent into patches, treat them as tokens, stack attention layers
-- quality followed scale; the recipe did not change
+A word's cross-attention weights across image regions form a **2D spatial map** of where that word acts.
+
+- **Prompt-to-Prompt** (Hertz et al. 2022): generate once and save the attention maps; swap `"cube"` -> `"sphere"` and replay with the saved maps -> **only the object changes**, layout stays locked
+
+| model | text encoder | trained on | strength |
+| --- | --- | --- | --- |
+| Stable Diffusion v1 | CLIP ViT-L/14 (vision transformer) | image-caption pairs | knows visual appearance |
+| **Imagen** (Saharia et al. 2022) | **T5** (frozen language model) | text only | knows composition, counting, negation |
+
+- Imagen's headline finding: scaling the **language model** improved image-text alignment **much more** than scaling the image denoiser (modern systems often pair CLIP + T5)
+
+
+---
+
+## Scaling the denoiser backbone: MLP -> U-Net -> DiT
+
+- **course digit net**: 3-layer MLP (`10⁶` weights, 15 min on CPU)
+- **2020 to 2022 (DDPM, SD v1/v2)**: **U-Net** (convolutional encoder-decoder with skip connections + attention at coarse scales)
+- **2023 onward (DiT, Peebles & Xie 2023; SD3, Flux, Sora)**: **diffusion transformer**: patchify the latent into tokens and stack transformer blocks; quality scales cleanly with compute
 
 ```text
-   a 64×64×4 latent, 2×2 patches  →  32×32 = 1,024 tokens of 16 numbers each
-   one self-attention layer compares every token with every other:  1,024² = 1,048,576 scores
+   64×64×4 latent, 2×2 patches  →  32×32 = 1,024 tokens (16 numbers each)
+   one full self-attention layer scores every pair:  1,024² = 1,048,576 scores
 ```
+
+- remember that `n²` token-pair bill: it becomes the central bottleneck of **video diffusion** in Lecture 20
 
 
 ---
 
-## ControlNet: structure from the pipeline
+## Break (5 minutes)
 
-<div class="two"><div>
+<div style="text-align:center; font-size:2em; margin-top:1.5em;">5-minute break</div>
 
-A **trainable copy** of the frozen model's encoder reads a structural image (depth, normals, edges) and adds its features back into the frozen model through connections that **start at zero**, so training begins from the unchanged model (Zhang, Rao & Agrawala 2023).
 
-- the frozen model keeps what it knows about appearance
-- the copy learns only "respect this structure"
-- depth and normals are **the pipeline's own by-products**
+---
+
+### 4. How do we make sampling fast? Straight paths & distillation
+
+<small>(~14 min)</small>
+
+
+---
+
+## Flow matching: straighten the path
+
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 50%; font-size:0.78em;">
+
+- diffusion paths curve because signal and noise scale at nonlinear rates
+- **flow matching** (Lipman et al. 2022; Liu et al. 2022) joins each clean image `x₀` and noise `z` (L17's ε) by a **straight line**: `x_t = (1 − t)·x₀ + t·z`
+- train the net by plain MSE to predict the constant **velocity** `z − x₀` along that line
+- an Euler step (`Δt` along the current velocity) is exact on one straight line; the learned field is only **close** to straight (crossing pairs bend it, next slide), so far fewer steps suffice
+
+</div><div style="flex:1 1 50%;">
+<img src="../../textbook/figures/diff-flow-paths.svg" class="media-shot" style="width:100%; max-height:370px;" alt="six particles under DDIM vs flow matching showing straighter flow paths">
+<small>same 6 starts: DDIM (curved) vs. flow matching (straight)</small>
+</div></div>
+
+
+---
+
+## Straighter paths halve error at low step budgets
+
+Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is better):
+
+| steps | DDIM mean distance | flow matching mean distance |
+| --- | --- | --- |
+| 10 | 0.0641 | **0.0342** |
+| 20 | 0.0197 | **0.0099** |
+| 50 | 0.0086 | 0.0077 |
+| 100 | 0.0081 | 0.0055 |
+
+<img src="../../textbook/figures/diff-sampler-steps.svg" class="media-shot" style="max-height: 118px;" alt="mean distance vs step count for DDPM, DDIM, and flow matching on a log axis">
+
+- at 10 to 20 steps (the interactive budget), straight flow paths cut discretization error in half
+
+
+---
+
+## Crossing paths, reflow, and distillation
+
+<img src="../../lectures/L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 135px;" alt="random pairings cross so the average velocity bends; reflow re-pairs along non-crossing model trajectories so paths stay straight">
+
+- **reflow (rectified flow)**: random pairs cross and bend; re-pairing each `z` with the model's own non-crossing output straightens paths toward 1 to 4 steps
+
+<div style="font-size: 0.88em;">
+
+| method | idea | steps |
+| --- | --- | --- |
+| DDPM (2020) / DDIM (2021) | stochastic reverse chain / deterministic ODE | 1,000 / 20 to 50 |
+| **progressive distillation** (2022) | student learns 2 teacher steps in 1; repeat 8× (guidance distillation, Meng et al. 2023, folds CFG in too) | 1,024 -> **4** |
+| **consistency models** (2023) | map every point on an ODE trajectory straight to `x₀` | **1 to 2** |
+
+</div>
+
+
+---
+
+### 5. Spatial & 3D control: back to the graphics pipeline
+
+<small>(~18 min)</small>
+
+
+---
+
+## ControlNet: exact structure from your renderer
+
+<div class="two"><div style="font-size: 0.82em;">
+
+**ControlNet** (Zhang et al. 2023) trains a copy of the frozen encoder on depth, normals, or edges, wired back via **zero-initialized** layers:
+
+- at step 0, zero-init leaves the frozen model **unchanged**
+- frozen backbone keeps appearance; copy learns *"respect this geometry"*
+- **graphics bridge**: your renderer already outputs exact depth and normals
 
 </div><div>
 
-<img src="../../media/generative/controlnet-depth.jpg" class="media-shot" style="max-height: 250px;" alt="left: the estimated depth map of a toy robot at a lectern; right: a generated stormtrooper figure at the same lectern in the same pose">
-<small class="credit">lllyasviel/ControlNet README, depth example · Apache-2.0 · github.com/lllyasviel/ControlNet</small>
+<img src="../../media/generative/controlnet-depth.jpg" class="media-shot" style="max-height: 230px;" alt="depth map of a toy robot at a lectern turned into a stormtrooper in the same pose">
+<small class="credit">lllyasviel/ControlNet README · Apache-2.0</small>
 
 </div></div>
 
 
 ---
 
-## Your depth buffer is not that depth map
+## Graphics pitfall: your depth buffer is NOT a ControlNet depth map
 
-<img src="../L18-diffusion-2/figures/depth-buffer.svg" class="media-shot" style="max-height: 250px;" alt="the stored depth-buffer value rising steeply near the eye and flattening toward the far plane, against a straight line linear in distance">
+<img src="../../lectures/L18-diffusion-2/figures/depth-buffer.svg" class="media-shot" style="max-height: 225px;" alt="perspective depth buffer curving steeply near the camera and flattening far away against linear depth">
 
-- the perspective matrix stores a depth that changes **fast near the camera** and slowly far away: with near 1 and far 8, half the buffer's range is used up by distance 1.78
-- feed the raw buffer and everything past distance 3 sits in the top quarter: the condition is **nearly flat**
-- convert the buffer back to distance first, then map it to the model's convention (in the example, near is bright)
+- a perspective projection stores `1/d` (non-linear): with `near = 1, far = 8`, half the buffer's range is spent by distance **1.78**, squeezing everything from 3 to 8 into the top quarter
+- feed raw z-buffer values to ControlNet and the background looks like a **flat gray wall**
+- **fix**: linearize back to camera-space distance `d` first, then map to the model's convention
 
 
 ---
 
-## Rendering the conditions yourself
+## Exporting conditions from your own renderer
 
-Your renderer can write every condition a ControlNet reads, if the encodings match:
-
-<div class="def"><span class="tag">Definition (the condition images)</span>
+<div class="def"><span class="tag">Definition (pipeline condition encodings)</span>
 
 ```text
-   normals:   RGB = (n + 1)/2 · 255
-   depth:     (far − d)/(far − near)        near bright
-   edges:     silhouettes and creases, white on black
+   normals:   RGB = (n + 1) / 2 · 255
+   depth:     (far − d) / (far − near)       (near bright; check model convention)
+   edges:     silhouettes & creases, white on black
 ```
 
-- n: the view-space unit normal; RGB: red, green, blue; d: the distance; near, far: the clip planes
+- n: view-space unit normal; RGB: red, green, blue; d: linearized distance; near, far: clip planes
 
 </div>
 
 ```text
-   n = (0, 0.6, 0.8)              →   (128, 204, 230)
-   near = 1, far = 8, d = 2       →   0.857   →   219 of 255
+   worked check:   n = (0, 0.6, 0.8)         →  (128, 204, 230)
+                   near = 1, far = 8, d = 2  →  0.857  →  219 of 255
 ```
 
-- conventions differ between models: which way is `+y` in the normal map, whether near is bright; check the model's examples before feeding your buffers
-- the depth line is the linearized buffer of the pitfall slide, remapped to near-bright
+- **inpainting (concatenation)**: Stable Diffusion inpainting feeds **9 channels** (`4` noisy latent + `4` masked image latent + `1` mask), with the 5 new input channels **zero-initialized**: cheapest spatial conditioning of all
 
 
 ---
 
-## Inpainting: the condition as extra channels
+## SDEdit: start from a sketch or rough render
 
-Stable Diffusion's inpainting model reads **9 channels** instead of 4:
+**SDEdit** (Meng et al. 2021): noise a rough input to intermediate time `t₀`, then run DDIM to `0` (spiral sketch `(0.9, 0.9)`, 20 steps):
 
 ```text
-   4   the noisy latent x_t
-   4   the encoded image with the hole blanked
-   1   the mask, downsampled to 64×64
-   ──
-   9   channels  →  64 × 64 × 9 = 36,864 numbers into the first layer
+   t₀ = 0.2  →  lands at (0.467, 0.377)   dist to data 0.016   moved from sketch 0.678
+   t₀ = 0.5  →  lands at (0.517, 0.248)   dist to data 0.006   moved from sketch 0.756
+   t₀ = 0.8  →  lands at (0.156, 0.084)   dist to data 0.010   moved from sketch 1.104
 ```
 
-- the 5 extra input channels' weights start at **zero**, the same trick as ControlNet: the model begins as the text-to-image model and learns to use them
-- concatenation is the cheapest way in: no new layers, only a wider first one
-
-
----
-
-## SDEdit: start from your sketch
-
-SDEdit (stochastic differential editing; Meng et al. 2021, arXiv:2108.01073): noise a rough input to a time `t₀`, then run the ordinary sampler from there. On the spiral, a "sketch" at `(0.9, 0.9)`, 0.648 from the data; 20 DDIM steps, the same noise every run:
-
-```text
-   t₀      after DDIM to t = 0      distance to the data     moved from the sketch
-   0.2     (0.467, 0.377)           0.016                    0.678
-   0.5     (0.517, 0.248)           0.006                    0.756
-   0.8     (0.156, 0.084)           0.010                    1.104
-```
-
-- small `t₀` stays **close to the sketch**; large `t₀` forgets it; every run lands **on** the data
-- this is how a rough render, a paint-over or a blocky layout becomes a realistic image with the same composition
-
-
----
-
-## Our render, "made more realistic"
-
-<div style="display:flex; gap:14px; justify-content:center; align-items:flex-start;">
-<div style="width: 33%; text-align: center;"><img src="../../media/ai/hair-render-source.jpg" style="width: 100%; border-radius: 8px;" alt="the course's hair render: a primitive head and shoulders with simulated hair blowing back"><small class="credit">this course's render: simulated hair, primitive head</small></div>
-<div style="width: 33%; text-align: center;"><img src="../../media/ai/hair-render-realistic.jpg" style="width: 100%; border-radius: 8px;" alt="a photoreal woman in the same pose with the same pink-tipped hair blowing back"><small class="credit">Google Gemini, asked to "make a more realistic version"; AI-generated by Marcel Gavriliu, 2026</small></div>
+<div style="display:flex; gap:18px; justify-content:center; align-items:flex-start;">
+<div style="text-align:center;"><img src="../../media/ai/hair-render-source.jpg" style="max-height:145px; width:auto; border-radius:6px;" alt="primitive hair render"><small class="credit">course primitive render</small></div>
+<div style="text-align:center;"><img src="../../media/ai/hair-render-realistic.jpg" style="max-height:145px; width:auto; border-radius:6px;" alt="realistic Gemini edit"><small class="credit">Gemini: "more realistic"</small></div>
 </div>
 
-- kept: **pose, framing, lighting direction, the hair's shape and color**; replaced: everything that looked like primitives
-- the render supplied the **composition**; the model supplied **realism**, the SDEdit trade on a production model
+- small `t₀` preserves composition closely; large `t₀` invents freely ("denoise strength" slider)
 
 
 ---
 
-## Text to 3D: score distillation
+## Bridge to 3D: score distillation sampling (DreamFusion)
 
-Optimize a 3D scene (a neural field or 3D blobs, next week's topic) so that **its renders look right** to a frozen, text-conditioned image model (DreamFusion, Poole et al. 2022):
+Can a **2D** text-to-image denoiser build a **3D** scene with **no 3D training data**? **DreamFusion** (Poole et al. 2022) turns the frozen 2D denoiser into a critic of renders:
 
 ```text
    repeat:
-     pick a random camera and render the scene              (a differentiable renderer)
-     add noise to the render, at a random level
-     ask the frozen image model to denoise it, given the caption
-     nudge the scene so its render moves toward the model's denoised version
+     render the 3D scene from a random camera        (differentiable renderer, L19)
+     noise the render to a random level t
+     ask the frozen 2D denoiser for its clean guess given the prompt
+     nudge the 3D scene parameters toward that guess (gradients flow through renderer only)
 ```
 
-- the image model **judges**, the renderer **renders**; the nudge flows back through the renderer only
-- no 3D training data: the knowledge comes from a 2D image model judging renders from random cameras
-- each view is judged **alone**: nothing asks the views to agree
+<img src="../../lectures/L18-diffusion-2/figures/sds-toy.svg" class="media-shot" style="max-height: 155px;" alt="score distillation pulling 12 starts to one clump off the spiral vs DDIM carrying them to 12 points on the spiral">
+
+- **why it fails**: SDS **averages** instead of sampling (pulls all 12 spiral starts to one off-data clump), needs extreme guidance (`w = 100` -> saturated colors), and scores each view alone (grows extra **Janus faces**). Lecture 20 shows how the field fixed this.
 
 
 ---
 
-## What score distillation converges to
+### 6. Evaluating production generators & stepping back
 
-<img src="../L18-diffusion-2/figures/sds-toy.svg" class="media-shot" style="max-height: 230px;" alt="left: twelve points pulled by score distillation from scattered starts to one clump near the spiral's center; right: DDIM carries the same twelve starts onto twelve different places on the spiral">
-
-- twelve starts, one image model: score distillation pulls all twelve to **one point**, **off the data**; DDIM carries them to twelve points **on** it
-- at high noise the model's guess is the data's **average**, and every noise level pulls toward it: it **averages**, it does not sample
-- hence smooth, over-simple shapes and extreme guidance (`w = 100` in DreamFusion) that **saturates** colors; the generative-3D lecture takes DreamFusion and its successors further
+<small>(~16 min)</small>
 
 
 ---
 
-## Judging a generator: FID
+## Judging distribution quality: FID
 
-A generator's samples are supposed to be new, so there is no reference image. Compare the **two collections** instead (Heusel et al. 2017):
+Generated images have no single reference photo, so **FID** (Fréchet inception distance, Heusel et al. 2017) compares two **feature clouds** (2,048 features per image):
 
-- a fixed image network turns each image into 2,048 features
-- FID (Fréchet inception distance) compares the generated and the real **clouds of features** by their average and their spread: 0 means they match
-- blind spot 1: **copies score best**; FID cannot see memorization
-- blind spot 2: it sees only what its features see: a model can have an excellent FID and draw six fingers
-- compare FIDs only at the **same sample count** (commonly 50,000): fewer samples inflate it
+- matches mean and covariance of real vs. generated embeddings (`0` = identical; compare only at equal sample count, e.g. 50,000)
+- **blind spot 1**: **exact copies score best** FID cannot catch memorization
+- **blind spot 2**: only sees what its features see (great FID can still draw six fingers)
 
 ```text
-   a toy FID on the digits, with 2 coarse features instead of 2,048:
-     half the data against the other half   0.12
-     the exact denoiser (copies)            0.40
-     a blurred average                      0.65
-     the network's samples                  0.88
-     uniform noise                          59.7
+   toy 2-feature FID on digits:
+     half of real data vs. other half   0.12     exact copier (memorized)   0.40
+     blurred average                    0.65     guided network (w = 2)     0.88
+     uniform noise                     59.7
 ```
 
 
 ---
 
-## Precision and recall
+## Splitting FID: precision and recall
 
-Kynkäänniemi et al. (2019, arXiv:1904.06991) ask two questions with nearest-neighbor balls: are samples **on** the data (precision), and is the data **covered** (recall)?
+Kynkäänniemi et al. (2019, arXiv:1904.06991) separate fidelity from variety using nearest-neighbor balls (`k = 3` in practice):
 
-<img src="../L18-diffusion-2/figures/precision-recall.svg" class="media-shot" style="max-height: 195px;" alt="real points 0, 1, 2, 3, 4 with radius-1 balls and generated samples 0.4, 1.2, 3.1, 6: three of four samples fall inside real balls (precision 0.75) and all five real points fall inside sample balls (recall 1.00)">
+<img src="../../lectures/L18-diffusion-2/figures/precision-recall.svg" class="media-shot" style="max-height: 205px;" alt="precision and recall using nearest-neighbor balls on real and generated points">
 
-- heavy guidance raises precision (typical samples) and lowers recall (less variety); FID mixes both
-- the toy uses the nearest neighbor (`k = 1`); in practice, image embeddings use `k = 3`
+- **precision**: fraction of generated samples landing **on** the real data (fidelity)
+- **recall**: fraction of real data **covered** by generated samples (variety)
+- raising CFG `w` **raises precision** (typical, sharp) and **lowers recall** (less variety); FID mixes both into one number
 
 
 ---
 
-## CLIP score: does the image match the caption?
+## Judging prompt fit & originality: CLIP score and extraction tests
 
-Embed the image and the caption with CLIP; the score is their **cosine**:
+**CLIP score** embeds image and caption into the same space and takes their **cosine similarity** (dot product of unit vectors):
 
 ```text
    image embedding   (0.6, 0.8, 0)
-   caption A         (0.8, 0.6, 0)      cosine 0.96
-   caption B         (0, 0.6, 0.8)      cosine 0.48
+   caption A         (0.8, 0.6, 0)   →   cosine 0.96   (strong match)
+   caption B         (0,   0.6, 0.8) →   cosine 0.48   (weak match)
 ```
 
-- measures prompt following, not quality: a caption-matching blur can score well
-- the same dot product as attention scores and embedding similarity in the networks lecture
+- measures prompt following, **not** visual quality (a blurry image matching the caption can score high)
+
+**Memorization test** (Carlini et al. 2023): generate many samples per caption, filter for near-identical repeats, match against training data -> extracted **>1,000 training images** from production models (duplicated training images memorize first).
+
+- **four-metric scorecard**: **FID** (distribution) + **precision/recall** (fidelity vs. variety) + **CLIP** (prompt match) + **nearest-neighbor check** (originality)
 
 
 ---
 
-## Memorization, measured
+## What image diffusion still breaks vs. what graphics keeps
 
-Carlini et al. (2023, arXiv:2301.13188) extracted **over a thousand training images** from state-of-the-art diffusion models with a generate-and-filter pipeline: generate many samples per caption, keep the ones that are near-identical to each other, check against the training set.
+| failure of image diffusion | why it happens | what the graphics pipeline keeps |
+| --- | --- | --- |
+| 6 fingers, misspelled signs | fine detail invented by VAE decoder inside 8×8 cells | exact geometry and glyph curves |
+| cannot move camera 1 inch | no 3D scene or camera exists | view matrix `V` & projection `P`, per frame |
+| small edit re-rolls image | no persistent object state | edit one scene-graph node, re-render |
+| contradictory shadows | no light sources or physics | explicit lights and light transport |
 
-- duplicated training images are the ones most likely to be memorized
-- FID rewards memorization; only a novelty test catches it
-- the course's demo carries one: the **nearest training digit** readout, whose distance stays well above the copy threshold at every guidance scale
-
-
----
-
-## What image diffusion still breaks
-
-| failure of an image diffusion model | why | what graphics has instead |
-| ----------------------------------- | --- | ------------------------- |
-| hands with six fingers, misspelled text | fine structure invented by the decoder from a few latent cells | geometry and glyphs, drawn exactly |
-| cannot move the camera an inch | no 3D camera exists | the view matrix `V`, recomputed per frame |
-| an edit changes everything | every sample re-rolls the whole picture | edit one scene-graph node, re-render |
-| lighting and shadows can contradict | no light source or physics simulation | a scene with explicit lights and laws |
-
-- the merged field uses each for what it is good at: the pipeline for **structure and control**, the model for **appearance**
-
-
----
-
-## The papers
-
-| Year | Paper | What it added |
-| ---- | ----- | ------------- |
-| 2013 | Kingma & Welling, VAE | the autoencoder behind latent diffusion |
-| 2017 | Heusel et al. | the Fréchet inception distance |
-| 2021 | Radford et al., CLIP | text and images in one space |
-| 2022 | Ho & Salimans | classifier-free guidance |
-| 2022 | Rombach et al., latent diffusion | Stable Diffusion: diffuse in a latent |
-| 2022 | Lipman et al., flow matching; Liu et al., rectified flow | straight paths from noise to data |
-| 2022 | Poole et al., DreamFusion | text to 3D by score distillation |
-| 2023 | Zhang, Rao & Agrawala, ControlNet | conditioning on depth, normals, edges |
-| 2023 | Peebles & Xie, DiT | the network is whatever scales |
+- **the merged field**: use the pipeline for **structure, camera, and control**, and diffusion for **appearance**
 

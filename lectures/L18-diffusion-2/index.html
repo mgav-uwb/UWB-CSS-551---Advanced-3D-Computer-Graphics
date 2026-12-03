@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css">
   <!-- lib.css is REQUIRED for any deck hosting a data-demo host (else the
        cockpit layout collapses past the 700px slide budget). -->
-  <link rel="stylesheet" href="../../lib/core/lib.css?v=20261130b">
+  <link rel="stylesheet" href="../../lib/core/lib.css?v=20261203s">
 
   <style>
     :root { --accent: #00b46e; }
@@ -22,7 +22,7 @@
     .reveal section ul { margin: 0.22em 0; }
     .reveal section li { margin: 0.07em 0; line-height: 1.26; }
     .reveal table { font-size: 0.78em; }
-    .reveal pre { width: 100%; box-shadow: none; font-size: 0.46em; margin: 0.36em auto; }
+    .reveal pre { width: 100%; box-shadow: none; font-size: 0.48em; margin: 0.36em auto; }
     .reveal pre code { border-radius: 8px; }
     .reveal blockquote { width: 92%; }
 
@@ -49,7 +49,8 @@
     section.demo-full [data-demo] .demo-viewport,
     section.demo-full [data-demo] canvas { height: 500px !important; width: auto !important; }
     /* figures and curated media */
-    .reveal .media-shot { max-height: 420px; width: auto; }
+    .reveal p code, .reveal li code, .reveal td code { font-size: 0.8em; }
+    .reveal .media-shot { max-height: 420px; width: auto; display: block; margin: 0.2em auto; background: #fff; }
     .reveal .credit { display: block; font-size: 12px; color: #8b93a7; margin-top: 4px; }
     .reveal .two { display: flex; gap: 18px; align-items: flex-start; }
     .reveal .two > div { flex: 1 1 0; min-width: 0; }
@@ -63,22 +64,22 @@
       <!-- One section per file, in order: the lecture opening (L18-open.md),
            one or more ../../topics/*.md, then discussion and wrap (L18-discuss.md),
            then the topic's supplement (time permitting, or reading). -->
-      <section data-markdown="L18-open.md?v=20261201g"
+      <section data-markdown="L18-open.md?v=20261203s"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">
       </section>
-      <section data-markdown="../../topics/diffusion-2.md?v=20261201g"
+      <section data-markdown="../../topics/diffusion-2.md?v=20261203s"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">
       </section>
-      <section data-markdown="L18-discuss.md?v=20261201g"
+      <section data-markdown="L18-discuss.md?v=20261203s"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">
       </section>
-      <section data-markdown="../../topics/diffusion-2-supplement.md?v=20261130c"
+      <section data-markdown="../../topics/diffusion-2-supplement.md?v=20261203s"
         data-separator="^\r?\n---\r?\n$"
         data-separator-vertical="^\r?\n--\r?\n$"
         data-separator-notes="^Note:">
@@ -124,8 +125,8 @@
   <!-- Presenter companion: press N for a synced notes tab (see lib/presenter.js) -->
   <script src="../../lib/presenter.js"></script>
   <script src="../../lib/image-zoom.js"></script>
-  <script src="../../lib/code-run.js?v=20261008z"></script>
-  <script src="../../lib/code-tabs.js?v=20261008z"></script>
+  <script src="../../lib/code-run.js?v=20261203s"></script>
+  <script src="../../lib/code-tabs.js?v=20261203s"></script>
   <!-- Grid review: press G for a zoomable, linearized grid of all slides -->
   <script src="../../lib/grid-review.js"></script>
 </body>

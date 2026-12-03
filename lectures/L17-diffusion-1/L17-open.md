@@ -42,6 +42,8 @@
   EDIT 2026-12-01 FORMULA AGAINST NETWORK: one more core slide, "The exact formula and the network": the topic is now about
   118 minutes, 122 with the title and wrap, 2 over. Drop the commit view and the coarse view (about 6 minutes) to finish at
   about 116 with 4 to spare; next, the generative-families table (about 3).
+  EDIT 2026-12-03 SWAP: the topic deck is the restructured sketch (goal and properties first); its own "Tonight" slide
+  replaces this file's, so this file is the title slide only. Slides the restructure dropped are in the supplement.
 -->
 
 ## CSS 551
@@ -55,19 +57,4 @@
 <small>Sohl-Dickstein, Weiss, Maheswaranathan and Ganguli, 2015, arXiv:1503.03585</small>
 
 <small>Autumn 2026 · Tue 5:45–7:45 PM (online) · Dr. Marcel Gavriliu</small>
-
-
----
-
-## Tonight
-
-- where diffusion sits among the **generative model families**
-- **destroy**: add Gaussian noise to a picture step by step, on a schedule; nothing is learned
-- **thin shells**: why sampling cannot start in the wrong place, and why heavy noise hides which image it came from
-- **the denoiser**: the best guess for a finite dataset is a weighted average of it; it blurs at high noise and copies at low noise
-- **learn**: a network trained by plain regression to make that guess
-- **sample**: re-noise the guess a little less, step by step; DDIM (denoising diffusion implicit models) and DDPM (denoising diffusion probabilistic models); steps are the cost
-- from **lookup table** to **network**: digits copied, blended, then drawn
-
-Reading: [Diffusion Models](../../textbook/diffusion-models.html), Sections 1 to 4 and 6
 

@@ -190,18 +190,6 @@ A standard Gaussian vector in d dimensions has length close to **√d**:
 
 <!-- .slide: class="demo-full" -->
 
-## Other starts, live
-
-<div class="cockpit" data-demo="diffusion-path" data-controls="view:starts,lock"><pre class="viz-fallback">  the start: Gaussian noise or something else, optionally prescaled; both denoisers walk 30 steps from it
-  exact lookup: always ends on a training digit (from a training digit, that same digit)
-  trained network from Gaussian noise: ends 6.1 to 14.8 from the nearest training digit
-  smooth noise at mean 0, variance 1: 17.6 away; all white: 19.0 away (prescaling fixes length, not structure)</pre></div>
-
-
----
-
-<!-- .slide: class="demo-full" -->
-
 ## The walk, measured, live
 
 <div class="cockpit" data-demo="diffusion-path" data-controls="view:highdim"><pre class="viz-fallback">  digits, 400 numbers each, pixel values from -1 to 1
@@ -812,4 +800,112 @@ const digits = net.sample({   // returns an array of m samples, 400 numbers each
 </div>
 
 </div>
+
+
+---
+
+### More live views, figures and history
+
+
+---
+
+## The forward process, in code
+
+```js
+// x0: the clean image, one number per pixel in [-1, 1]; t: the noise level in [0, 1];
+// rng: the random-number generator. Returns the noisy image and the noise that made it.
+function noisify(x0, t, rng) {
+  const a = alphaBar(t);                  // the schedule: the picture's share at t
+  const xt = new Array(x0.length);        // the noisy image, filled below
+  const eps = new Array(x0.length);       // the noise that made it
+  for (let i = 0; i < x0.length; i++) {   // every pixel, independently
+    eps[i] = randn(rng);                  // one Gaussian number: mean 0, spread 1
+    xt[i] = Math.sqrt(a) * x0[i] + Math.sqrt(1 - a) * eps[i];   // picture + noise
+  }
+  return { xt, eps };                     // input xt; target eps, or x0
+}
+```
+
+- no loop over noise steps: the formula **jumps** to any t in one line per pixel
+- training calls this with a **fresh** t and fresh noise for every example
+
+
+---
+
+## Two limits
+
+<img src="../../textbook/figures/diff-1d-denoiser.svg" class="media-shot" style="max-height: 200px;" alt="the exact denoiser as a function of the observation at four noise levels, and the density of the noisy data">
+
+- the figure: a dataset of two values, −1 and +1; each curve is the guess for every noisy value, one curve per noise level
+- **little noise**: the weights become one-hot, and the answer is the **nearest training image**: the exact denoiser **memorizes**
+- **much noise**: every image explains the noise about equally, and the answer is the **average image**, a gray blur
+- so every sampling run starts as a blur and sharpens as the noise falls
+
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## How the sampler finds its way, live
+
+<div class="cockpit" data-demo="diffusion-path" data-controls="view:cloud"><pre class="viz-fallback">  the spiral; shaded: the noised-data cloud at the current step; arrows: the denoiser's pull
+  step 0: the cloud covers everything and the sample sits inside it; step 30: the cloud hugs the spiral
+  30 small steps land about 0.01 from the spiral
+  one big step from pure noise lands at the data's mean (-0.014, 0.095), 0.127 from any data point
+  starting noise x3 or x0.7: off the shell the network was trained on</pre></div>
+
+
+---
+
+## From dots to digits
+
+2,000 handwritten digits, 20 × 20: each is a point with 400 coordinates. The same exact denoiser, the same sampler.
+
+<img src="../../textbook/figures/diff-digits-trajectory.png" class="media-shot" style="max-height: 150px;" alt="the estimate x-hat-zero at nine steps of a 20-step run, top with the exact denoiser, bottom with bandwidth 3, and the nearest training digit">
+
+- top: the guess is the average digit at step 0, has **chosen a particular 7** by step 4, and lands on it exactly
+- an exact denoiser for a finite set can only **return the set**: at the last step the weights are one-hot
+- the demos measure it: the distance from a sample to its nearest training digit, per pixel; below 0.06 reads "memorized"
+
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## When a sample commits, live
+
+<div class="cockpit" data-demo="diffusion-path" data-controls="view:commit"><pre class="viz-fallback">  two samples from nearby starting noise (3.9 apart); top: the five heaviest training digits' weights
+  their guesses are one gray blur until about step 3, split at step 7, and end on two different digits
+  (#1882, a 2, and #110, a 0); starts closer together end on the same digit</pre></div>
+
+
+---
+
+## From 2015 to image generators
+
+| year | milestone |
+| ---- | --------- |
+| 2015 | Sohl-Dickstein et al.: diffusion probabilistic models, on small images |
+| 2020 | DDPM: sample quality competitive with GANs on small images |
+| 2021 | Dhariwal & Nichol: diffusion models beat GANs on ImageNet |
+| 2022 | DALL·E 2 (Ramesh et al.); Stable Diffusion released publicly in August (Rombach et al.) |
+| 2023 to 2024 | transformer denoisers, flow matching at scale, video models |
+
+- five years from a paper about small images to generators anyone could run on a gaming graphics card
+
+
+---
+
+## The papers, 2015 to 2022
+
+| Year | Paper | What it added |
+| ---- | ----- | ------------- |
+| 2015 | Sohl-Dickstein et al., arXiv:1503.03585 | diffusion probabilistic models: destroy, learn to undo |
+| 2019 | Song & Ermon, arXiv:1907.05600 | the score (field of arrows) view |
+| 2020 | Ho, Jain & Abbeel, DDPM, arXiv:2006.11239 | predict the noise; it works at scale |
+| 2021 | Song, Meng & Ermon, DDIM, arXiv:2010.02502 | deterministic, few-step sampling |
+| 2021 | Song et al., arXiv:2011.13456 | diffusion in continuous time; one deterministic path per noise |
+| 2021 | Nichol & Dhariwal, arXiv:2102.09672 | the cosine schedule |
+| 2022 | Karras et al., EDM, arXiv:2206.00364 | schedule, sampler and network output untangled |
+| 2022 | Lipman et al., arXiv:2210.02747; Liu et al., arXiv:2209.03003 | flow matching; rectified flow |
 
