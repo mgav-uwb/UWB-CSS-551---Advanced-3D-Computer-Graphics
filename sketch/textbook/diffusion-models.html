@@ -133,13 +133,13 @@
         Open <a href="../../lib/demo.html?demo=diffusion-net">The Trained Digit Denoiser</a>. Pick a digit (class guidance) or leave it unguided, keep <em>steps</em> at 30, and click redraw. Every image starts as independent static and finishes as a crisp, novel handwritten digit whose RMS pixel distance to the nearest training example is about 0.47.
       </div>
       <p>
-        In Part I we focus on the <strong>promptless and simple-class foundation</strong> so the core mechanism is crystal clear. Part II (Lecture 18) attaches text prompts, cross-attention, classifier-free guidance, and spatial controls onto this exact engine.
+        In Part I we focus on the <strong>promptless and simple-class foundation</strong> so the core mechanism is clear. Part II (Lecture 18) attaches text prompts, cross-attention, classifier-free guidance, and spatial controls onto this exact engine.
       </p>
 
 <!-- ============================================================ -->
       <h2 id="what-function">2 &middot; Neural networks as function approximators: what function should we learn?</h2>
       <p>
-        Strip away the hype and recall what a neural network actually is: a parameterized function
+        Recall what a neural network actually is: a parameterized function
       </p>
       \[
         y = f_{\theta}(x)
@@ -184,7 +184,7 @@
         Look back at the steepest curve in Figure 1 (light noise). When an image has only a small amount of noise, almost no ambiguity remains: only a narrow neighborhood of clean images could have produced it, so predicting the clean image is nearly single-valued, crisp, and easy for a neural network to learn.
       </p>
       <p>
-        Instead of asking a neural network to leap from pure static to a finished photograph in one impossible jump, <strong>break the jump into a staircase of small noise levels</strong>. Ask the network to learn one modest, well-posed function: <em>given a noisy image \(x_t\) and its noise level \(t\), estimate the clean image underneath.</em> To build that staircase rigorously, we turn to statistical physics.
+        Instead of asking a neural network to leap from pure static to a finished photograph in one jump, <strong>break the jump into a staircase of small noise levels</strong>. Ask the network to learn one modest, well-posed function: <em>given a noisy image \(x_t\) and its noise level \(t\), estimate the clean image underneath.</em> To build that staircase rigorously, we turn to statistical physics.
       </p>
 
 <!-- ============================================================ -->
@@ -193,7 +193,7 @@
         In 2015, Sohl-Dickstein, Weiss, Maheswaranathan and Ganguli drew a direct analogy to <strong>non-equilibrium thermodynamics</strong> (later scaled to photorealistic images by Ho, Jain and Abbeel, 2020, as DDPM). Drop a swirl of ink into a glass of clear water. Molecular collisions nudge every ink particle randomly until, after enough time, the intricate swirl dissolves completely into a uniform gray equilibrium. The forward direction destroys structure automatically with fixed, simple physics; nothing is learned.
       </p>
       <p>
-        In an image space, our &ldquo;ink swirl&rdquo; is the complicated, unknown distribution of natural images, and the &ldquo;uniform equilibrium&rdquo; is pure standard Gaussian static. Remarkably, a classic result in stochastic physics (Anderson, 1982) guarantees that when each forward step is infinitesimally small and Gaussian, the <strong>time-reversed process</strong> has the exact same functional form: small Gaussian steps guided by the local denoising direction. Let us build the forward chain, interleave the three mathematical constructs that make it tractable, and then walk it backward.
+        In an image space, our &ldquo;ink swirl&rdquo; is the complicated, unknown distribution of natural images, and the &ldquo;uniform equilibrium&rdquo; is pure standard Gaussian static. A classic result in stochastic physics (Anderson, 1982) guarantees that when each forward step is infinitesimally small and Gaussian, the <strong>time-reversed process</strong> has the exact same functional form: small Gaussian steps guided by the local denoising direction. Let us build the forward chain, interleave the three mathematical constructs that make it tractable, and then walk it backward.
       </p>
 
       <h3>The forward process: destroying structure one small step at a time</h3>
@@ -303,6 +303,35 @@
           Four hundred 2-pixel &ldquo;images&rdquo; on a spiral dissolved into standard Gaussian static as \(t\) moves from 0 to 1.
         </figcaption>
       </figure>
+      <h3>Starting-noise geometry: thin shells in high dimensions</h3>
+      <p>
+        Before walking backward, one high-dimensional fact settles where sampling begins. For a standard Gaussian vector \(z \sim \mathcal{N}(0, I_d)\), each squared coordinate \(z_j^2\) has mean \(1\) and variance \(2\). Summing \(d\) independent coordinates gives \(\|z\|^2 \approx d \pm \sqrt{2d}\), so the Euclidean norm concentrates tightly around
+      </p>
+      \[
+        \|z\| \;\approx\; \sqrt{d} \;\pm\; \frac{1}{\sqrt{2}} \;\approx\; \sqrt{d} \;\pm\; 0.71
+      \]
+      <p>
+        In 2D, Gaussian draws form a filled blob centered at the origin. In 400D (a \(20 \times 20\) digit), practically <em>zero</em> volume lies near the origin: almost every draw sits on a thin spherical shell of radius \(\sqrt{400} = 20\) with thickness roughly \(0.71\). Every training digit noised all the way lands on this shell too, so a fresh noise draw is exactly the kind of input the network was trained on at \(t = 1\).
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-shell-rings.svg" alt="400 Gaussian draws plotted by distance from zero in 2D (filled blob), 20D (ring), and 400D (thin shell at radius 20)." />
+        <figcaption>
+          Concentration of measure: as dimension grows from \(d = 2\) to \(d = 20\) to \(d = 400\), independent Gaussian draws vacate the origin and pile onto a thin shell at radius \(\sqrt{d}\).
+        </figcaption>
+      </figure>
+      <div class="demo">
+        <span class="tag">Live demo</span>
+        Open <a href="../../lib/demo.html?demo=diffusion-path&amp;controls=view:shell,lock">The 400D Thin Shell</a>. Watch 500 colored digits (starting around radius 18.5, separated by class direction) dissolve onto the gray noise shell at radius 20.0 as \(t \to 1\).
+      </div>
+      <p>
+        The shells also show why heavy noise hides which image it came from. Noise one digit heavily and measure its distance to every one of the 2,000 training digits: all the distances agree to within a quarter (18.96 to 19.20), so the best guess is the average of everything. Under light noise its own digit stands apart and takes all the weight. Sampling lives through the same stages in reverse: broad shape first, detail last.
+      </p>
+      <figure>
+        <img src="../../textbook/figures/diff-shell-crowd.svg" alt="One 3 noised heavily, medium and lightly; histograms of its distance to the 2,000 training digits: under heavy noise its own 3 is number 54, under light noise it is the nearest." />
+        <figcaption>
+          One 3, noised three ways; bars: its distance to each training digit; red: its own 3. Heavy noise leaves no evidence; light noise leaves one clear answer.
+        </figcaption>
+      </figure>
       <p>
         Now imagine we have a denoiser \(\hat{x}_0(x_t, t)\) that guesses the clean point from any noisy location \(x_t\). At heavy noise, every arrow points broadly toward the cloud&rsquo;s center; at medium noise, the spiral arms emerge; at light noise, arrows snap points crisply onto the nearest arm.
       </p>
@@ -313,7 +342,7 @@
         </figcaption>
       </figure>
       <p>
-        How do we take one small reverse step from level \(t\) down to a slightly cleaner level \(s &lt; t\)? Remember Section 2: we must <strong>not</strong> jump all the way to \(\hat{x}_0\) while \(t\) is still large, because \(\hat{x}_0\) is still a blurry average! Instead, use \(\hat{x}_0\) to infer the remaining noise direction \(\hat{\epsilon} = (x_t - \sqrt{\bar\alpha_t}\,\hat{x}_0) / \sqrt{1 - \bar\alpha_t}\), and re-mix \(\hat{x}_0\) and \(\hat{\epsilon}\) at the cleaner level \(s\):
+        How do we take one small reverse step from level \(t\) down to a slightly cleaner level \(s &lt; t\)? Remember Section 2: we must <strong>not</strong> jump all the way to \(\hat{x}_0\) while \(t\) is still large, because \(\hat{x}_0\) is still a blurry average. Instead, use \(\hat{x}_0\) to infer the remaining noise direction \(\hat{\epsilon} = (x_t - \sqrt{\bar\alpha_t}\,\hat{x}_0) / \sqrt{1 - \bar\alpha_t}\), and re-mix \(\hat{x}_0\) and \(\hat{\epsilon}\) at the cleaner level \(s\):
       </p>
       <div class="def">
         <span class="tag">Definition (the DDIM reverse step; Song, Meng &amp; Ermon, 2020)</span>
@@ -333,16 +362,16 @@
         <br />
         1. Implied noise: \(\hat{\epsilon} = \dfrac{x_t - \sqrt{0.494}\,\hat{x}_0}{\sqrt{0.506}} = (0.8508,\, 0.9296)\).
         <br />
-        2. Re-mix at \(s\): \(x_s = \sqrt{0.520}\,\hat{x}_0 + \sqrt{0.480}\,\hat{\epsilon} = (0.8534,\, 1.0442)\).
+        2. Re-mix at \(s\): \(x_s = \sqrt{0.520}\,\hat{x}_0 + \sqrt{0.480}\,\hat{\epsilon} = (0.8572,\, 1.0491)\).
         <br />
-        The particle nudged only \(( -0.0128,\, -0.0120 )\) toward the arm, staying inside the level-\(s\) data cloud instead of jumping into the empty center.
+        The particle moved only \((-0.0090,\, -0.0071)\) toward the arm, staying inside the level-\(s\) data cloud instead of jumping into the empty center.
       </div>
       <p>
         Two practical advantages of DDIM connect directly back to our Section 1 goals:
       </p>
       <ul>
-        <li><strong>Higher-order solvers:</strong> because deterministic DDIM (\(\sigma = 0\)) integrates an ordinary differential equation (ODE), you can swap plain Euler steps for a second-order <strong>Heun</strong> predictor-corrector step (Karras et al., 2022) and get crisp samples in half as many steps.</li>
-        <li><strong>Editability via DDIM inversion:</strong> because the ODE is deterministic and invertible, you can run it <em>backward in time</em> from an existing real photograph or 3D render up to a starting noise \(x_1\) (or intermediate \(x_t\)), change the prompt, and run DDIM forward again. Composition and pose survive while lighting, materials, or style change!</li>
+        <li><strong>Higher-order solvers:</strong> because deterministic DDIM (\(\sigma = 0\)) integrates an ordinary differential equation (ODE), you can swap plain Euler steps for a second-order <strong>Heun</strong> predictor-corrector step (Karras et al., 2022) and reach the same quality with fewer network calls on a smooth trained denoiser (EDM's best quality took 35 calls).</li>
+        <li><strong>Editability via DDIM inversion:</strong> because the ODE is deterministic and invertible, you can run it <em>backward in time</em> from an existing real photograph or 3D render up to a starting noise \(x_1\) (or intermediate \(x_t\)), change the prompt, and run DDIM forward again. Composition and pose survive while lighting, materials, or style change.</li>
       </ul>
       <div class="demo">
         <span class="tag">Live demo</span>
@@ -352,7 +381,7 @@
 <!-- ============================================================ -->
       <h2 id="exact-denoiser">4 &middot; The exact denoiser as the target function, and its tradeoffs</h2>
       <p>
-        Now we can answer Section 2&rsquo;s central question with complete mathematical precision: <em>on a finite training dataset \(\{y_1, \dots, y_n\}\), what exact function minimizes squared denoising error at noise level \(t\)?</em>
+        Now we can answer Section 2&rsquo;s central question : <em>on a finite training dataset \(\{y_1, \dots, y_n\}\), what exact function minimizes squared denoising error at noise level \(t\)?</em>
       </p>
       <p>
         By Bayes&rsquo; rule, the squared-error-optimal prediction for \(x_0\) given noisy input \(x_t\) is the <strong>posterior mean</strong> \(\mathbb{E}[x_0 \mid x_t]\): a weighted average of all training images \(y_i\), where each image&rsquo;s weight is proportional to the Gaussian likelihood that \(y_i\) produced \(x_t\).
@@ -372,25 +401,25 @@
         </ul>
       </div>
 
-      <h3>The surprise: the exact denoiser fails originality (it memorizes!)</h3>
+      <h3>The exact denoiser fails originality: it memorizes</h3>
       <p>
-        Wait: if we have an exact, closed-form formula for the optimal denoiser, why train a neural network at all? Run the exact denoiser on 60,000 handwritten digits and watch what happens.
+        If we have an exact, closed-form formula for the optimal denoiser, why train a neural network at all? Run the exact denoiser on 2,000 handwritten digits and watch what happens.
       </p>
       <div class="demo">
         <span class="tag">Live demo</span>
-        Open <a href="../../lib/demo.html?demo=diffusion-digits">Exact Denoiser on 60,000 Digits</a>. Run sampling from any seed: the output is razor-sharp, and its distance to the nearest training digit is <strong>0.000</strong>. Every single sample is an exact copy of a training image!
+        Open <a href="../../lib/demo.html?demo=diffusion-digits">Exact Denoiser on 2,000 Digits</a>. Run sampling from any seed: the output is sharp, and its distance to the nearest training digit is <strong>0.000</strong>. Every sample is a copy of a training image.
       </div>
       <div class="demo">
         <span class="tag">Live demo</span>
         Open <a href="../../lib/demo.html?demo=diffusion-path&amp;controls=view:coarse">Coarse-to-Fine Weight Collapse</a> to watch how memorization happens step by step. For seed 1, the early guess is a gray average of all digits; by step 6 one training digit&rsquo;s softmax weight reaches \(0.38\); by step 9 it exceeds \(0.99\), locking onto training digit #1882 (a 2).
       </div>
       <p>
-        Why did the exact formula memorize? Look at the denominator \(2(1-\bar\alpha_t)\) in the exponent \(s_i\). As \(t \to 0\), \(1 - \bar\alpha_t \to 0\), so the softmax sharpens into a hard argmax: whichever single training image \(y_i\) is closest gets weight \(1.0\) and every other image gets \(0.0\). Can we fix that by adding a manual bandwidth multiplier \(h\) to soften the denominator?
+        Why did the exact formula memorize? Look at the denominator \(2(1-\bar\alpha_t)\) in the exponent \(s_i\). As \(t \to 0\), \(1 - \bar\alpha_t \to 0\), so the softmax sharpens into a hard argmax: whichever single training image \(y_i\) is closest gets weight \(1.0\) and every other image gets \(0.0\). Can we fix that with a bandwidth \(h\), a floor under the assumed noise, \(1-\bar\alpha_t \to 1-\bar\alpha_t+h^2\), so the weights never collapse onto one image?
       </p>
       <figure>
-        <img src="../../textbook/figures/diff-digits-bandwidth.png" alt="Samples from the exact denoiser with bandwidth h = 1 (exact copies), h = 3 (soft blends), and h = 5 (gray blur)." />
+        <img src="../../textbook/figures/diff-digits-bandwidth.png" alt="Samples from the exact denoiser at bandwidths 0, 1.5, 3 and 5 from the same twelve noises." />
         <figcaption>
-          The bandwidth ceiling. At \(h = 1\) the exact denoiser copies training images verbatim (distance 0.000). At \(h = 3\) it blends nearby training digits into soft hybrids (distance \(\approx 0.29\)). By \(h = 5\) every sample collapses to a gray blur (distance 0.43).
+          The bandwidth ceiling. At \(h = 0\) and \(1.5\) the exact denoiser still copies (distance 0.000 and 0.016). At \(h = 3\) it blends nearby training digits into soft hybrids (distance \(\approx 0.29\)). By \(h = 5\) every sample collapses to a gray blur (distance 0.43).
         </figcaption>
       </figure>
       <p>
@@ -405,7 +434,7 @@
         <tr><td><strong>Failure mode</strong></td><td>100% copying; fails originality.</td><td>Approximation error (occasional malformed strokes); heavily duplicated training images can still be memorized.</td></tr>
       </table>
       <p>
-        This is the conceptual turning point of diffusion models: <strong>approximating the exact denoiser with a capacity-limited, smooth neural network is not a compromise.</strong> It is the exact mechanism that turns a lookup table into a true generator, solving both speed and originality at the same time (Kamb &amp; Ganguli, 2024; Kadkhodaie et al., 2024).
+        This is the turning point: the network gives up exactness, and its smoothness is what turns a lookup table into a generator, buying speed and originality at the cost of approximation error (Kamb &amp; Ganguli, 2024; Kadkhodaie et al., 2024).
       </p>
 
       <h3>Four equivalent ways to parameterize the network</h3>
@@ -437,11 +466,11 @@
         Every piece is now in place to train a promptless (or simple-class) diffusion model. Thanks to Gaussian closure (Section 3), jumping to any random noise level \(t\) takes one line of arithmetic, so training reduces to eight lines of ordinary supervised regression:
       </p>
 <pre><code>for step in range(N):                           # N training steps
-    x0   = random_batch(images)                 # clean training images
+    x0, c = random_batch(images)                # clean training images and their classes
     t    = uniform(0, 1, size=batch)            # random noise level per image
     eps  = normal(0, 1, shape=x0.shape)         # fresh Gaussian noise per pixel
     xt   = sqrt(abar(t)) * x0 + sqrt(1 - abar(t)) * eps   # one-jump forward step
-    loss = mean((net(xt, t) - target) ** 2)     # plain MSE; course: target = x0
+    loss = mean((net(xt, t, c) - target) ** 2)  # plain MSE; c: class or none; target = x0
     loss.backward()                             # backprop gradients to theta
     optimizer.step()                            # Adam updates weights</code></pre>
       <p>
@@ -466,28 +495,8 @@
         </figcaption>
       </figure>
 
-      <h3>Starting-noise geometry: thin shells in high dimensions</h3>
       <p>
-        Before evaluating samples, one subtle high-dimensional surprise governs where sampling must begin. For a standard Gaussian vector \(z \sim \mathcal{N}(0, I_d)\), each squared coordinate \(z_j^2\) has mean \(1\) and variance \(2\). Summing \(d\) independent coordinates gives \(\|z\|^2 \approx d \pm \sqrt{2d}\), so the Euclidean norm concentrates tightly around
-      </p>
-      \[
-        \|z\| \;\approx\; \sqrt{d} \;\pm\; \frac{1}{\sqrt{2}} \;\approx\; \sqrt{d} \;\pm\; 0.71
-      \]
-      <p>
-        In 2D, Gaussian draws form a filled blob centered at the origin. In 400D (a \(20 \times 20\) digit), practically <em>zero</em> volume lies near the origin: almost every draw sits on a razor-thin spherical shell of radius \(\sqrt{400} = 20\) with thickness roughly \(0.71\)!
-      </p>
-      <figure>
-        <img src="../../textbook/figures/diff-shell-rings.svg" alt="400 Gaussian draws plotted by distance from zero in 2D (filled blob), 20D (ring), and 400D (thin shell at radius 20)." />
-        <figcaption>
-          Concentration of measure: as dimension grows from \(d = 2\) to \(d = 20\) to \(d = 400\), independent Gaussian draws vacate the origin and pile onto a thin shell at radius \(\sqrt{d}\).
-        </figcaption>
-      </figure>
-      <div class="demo">
-        <span class="tag">Live demo</span>
-        Open <a href="../../lib/demo.html?demo=diffusion-path&amp;controls=view:shell,lock">The 400D Thin Shell</a>. Watch 500 colored digits (starting around radius 18.5, separated by class direction) dissolve onto the gray noise shell at radius 20.0 as \(t \to 1\).
-      </div>
-      <p>
-        Thin shells explain two famous real-world diffusion bugs:
+        The thin shell of Section 3 explains two real-world diffusion bugs:
       </p>
       <ul>
         <li><strong>Interpolation (slerp vs. linear midpoint):</strong> take two starting noises \(z_A, z_B\) on the radius-20 shell (almost orthogonal in 400D). Their linear midpoint \(\frac{1}{2}(z_A + z_B)\) drops to radius \(20/\sqrt{2} \approx 14.14\), far inside the empty interior the network never saw during training, yielding washed-out hybrids. Spherical linear interpolation (<strong>slerp</strong>) walks along the great circle on the shell and keeps every intermediate image crisp.</li>
@@ -496,7 +505,7 @@
 
       <h3>Evaluating the promptless model: novelty, quality, and error diagnosis</h3>
       <p>
-        How do we score our promptless generator rigorously against our opening properties?
+        How do we score our promptless generator against our opening properties?
       </p>
       <figure>
         <img src="../../textbook/figures/diff-net-trajectory.png" alt="A single digit 5 emerging across 30 reverse DDIM steps from pure static to crisp strokes." />
@@ -507,12 +516,12 @@
       <figure>
         <img src="../../textbook/figures/diff-net-steps.png" alt="The same eight starting noises decoded with 3, 5, 10, and 30 DDIM steps." />
         <figcaption>
-          Step-count sweep from the same eight starting noises (3, 5, 10, and 30 steps). Notice that 3 steps and 30 steps both sit at nearest-neighbor distance 0.48 to 0.51, yet 3 steps look crude and washed out!
+          Step-count sweep from the same eight starting noises (3, 5, 10, and 30 steps). Notice that 3 steps and 30 steps both sit at nearest-neighbor distance 0.48 to 0.51, yet 3 steps look crude and washed out.
         </figcaption>
       </figure>
       <ol>
         <li><strong>Originality (memorization check):</strong> measure each generated image&rsquo;s RMS pixel distance to its nearest training image (distances below \(\approx 0.06\) flag near-copies). Our network averages <strong>0.47</strong>, matching real digits&rsquo; leave-one-out distance (<strong>0.49</strong>). At web scale, however, Carlini et al. (2023) showed that training images duplicated hundreds of times can still be extracted verbatim.</li>
-        <li><strong>Why novelty is not quality:</strong> look closely at the step-count figure above. Both 3-step and 30-step samples sit at distance <strong>0.48 to 0.51</strong> from the training set, yet 3-step outputs are visibly crude. Nearest-neighbor distance rules out copying, but it cannot measure realism or distribution coverage! That gap directly motivates Lecture 18&rsquo;s evaluation suite: <strong>FID</strong> (distribution distance), <strong>precision and recall</strong> (fidelity vs. variety), and <strong>CLIP score</strong> (prompt alignment).</li>
+        <li><strong>Why novelty is not quality:</strong> look closely at the step-count figure above. Both 3-step and 30-step samples sit at distance <strong>0.48 to 0.51</strong> from the training set, yet 3-step outputs are visibly crude. Nearest-neighbor distance rules out copying, but it cannot measure realism or distribution coverage. That gap directly motivates Lecture 18&rsquo;s evaluation suite: <strong>FID</strong> (distribution distance), <strong>precision and recall</strong> (fidelity vs. variety), and <strong>CLIP score</strong> (prompt alignment).</li>
         <li><strong>Diagnosing where errors come from:</strong> every flaw in a diffusion output traces back to one of three independent sources:</li>
       </ol>
       <table>
@@ -522,9 +531,9 @@
         <tr><td><strong>Schedule / mismatch error</strong></td><td>Wasted steps or nonzero \(\bar\alpha_1\) train/test gap.</td><td>Washed-out blacks/whites or stalled detail. Fix: cosine schedule, zero-terminal-SNR, v-prediction / flow matching.</td></tr>
       </table>
       <figure>
-        <img src="../../textbook/figures/diff-steps-curve.svg" alt="Mean distance to the 2D spiral falling smoothly as DDIM step count rises from 3 to 50." />
+        <img src="../../textbook/figures/diff-steps-curve.svg" alt="A curved path followed in three big steps: Euler (3 calls) misses its end by 0.46, Heun (6 calls) by 0.07." />
         <figcaption>
-          Discretization error on the 2D spiral using the exact denoiser (isolating step error from denoiser error): mean distance drops tenfold between 5 and 50 steps.
+          Step error in miniature: a curved path followed in three big steps. Euler, which DDIM is, misses the end by 0.46; Heun misses by 0.07 at twice the calls; six Euler steps, the same six calls, still miss by 0.22.
         </figcaption>
       </figure>
 
@@ -536,7 +545,7 @@
       <table>
         <tr><th>Family</th><th>Core function learned</th><th>Strengths</th><th>Main tradeoff</th></tr>
         <tr><td><strong>Autoregressive (AR)</strong></td><td>Next pixel / visual token given previous ones</td><td>Exact likelihood; shares LLM architectures</td><td>Sequential token order; slower high-res synthesis</td></tr>
-        <tr><td><strong>VAE</strong></td><td>Encoder + decoder to a Gaussian latent space</td><td>Fast 1-step decode; smooth latent space (used inside Latent Diffusion!)</td><td>Pixel-space MSE tends toward soft blurs</td></tr>
+        <tr><td><strong>VAE</strong></td><td>Encoder + decoder to a Gaussian latent space</td><td>Fast 1-step decode; smooth latent space (used inside Latent Diffusion)</td><td>Pixel-space MSE tends toward soft blurs</td></tr>
         <tr><td><strong>GAN</strong></td><td>1-step generator vs. learned discriminator</td><td>Razor-sharp 1-step samples</td><td>Adversarial instability and mode collapse</td></tr>
         <tr><td><strong>Normalizing Flow</strong></td><td>Exact invertible bijection from Gaussian to data</td><td>Exact likelihood and exact inversion</td><td>Strict invertibility constrains network architecture</td></tr>
         <tr><td><strong>Diffusion / Flow Matching</strong></td><td>Iterative local denoiser (or velocity field) across noise levels</td><td>High variety, sharpness, stable MSE training, invertible editing, flexible guidance</td><td>Requires multiple reverse steps (addressed by distillation in L18)</td></tr>
@@ -723,7 +732,7 @@
         In Part I we saw that nearest-neighbor pixel distance checks originality (ruling out copies) but cannot tell a blurry 3-step digit from a crisp 30-step one. Production evaluation therefore relies on a four-part scorecard, because every single metric has a blind spot:
       </p>
       <ul>
-        <li><strong>FID (Fr&eacute;chet Inception Distance; Heusel et al., 2017):</strong> embeds real and generated sets into 2,048 features and measures the distance between their means and covariances (lower is better; always compare at equal sample counts such as 50,000). <em>Blind spot:</em> exact copies score best! On our toy 2-feature digit check, real-split scores \(0.12\), the memorizing exact denoiser scores \(0.40\), a blurred mean \(0.65\), our guided network \(0.88\), and uniform noise \(59.7\).</li>
+        <li><strong>FID (Fr&eacute;chet Inception Distance; Heusel et al., 2017):</strong> embeds real and generated sets into 2,048 features and measures the distance between their means and covariances (lower is better; always compare at equal sample counts such as 50,000). <em>Blind spot:</em> exact copies score best. On our toy 2-feature digit check, real-split scores \(0.12\), the memorizing exact denoiser scores \(0.40\), a blurred mean \(0.65\), our guided network \(0.88\), and uniform noise \(59.7\).</li>
         <li><strong>Precision and Recall (Kynk&auml;&auml;nniemi et al., 2019):</strong> splits FID into two axes using nearest-neighbor balls: are generated samples on the real manifold (<strong>precision</strong> / fidelity) and is the real manifold covered (<strong>recall</strong> / variety)? Raising CFG \(w\) raises precision and lowers recall.</li>
         <li><strong>CLIP score:</strong> cosine similarity between CLIP image and caption embeddings (e.g., \((0.6, 0.8, 0)\cdot(0.8, 0.6, 0) = 0.96\) vs. \(0.48\) for a mismatch). Measures prompt adherence, not visual quality.</li>
         <li><strong>Memorization extraction (Carlini et al., 2023):</strong> generate many samples per caption, filter for near-identical repeats, and compare against training images (extracting over 1,000 duplicated training images from large models).</li>
