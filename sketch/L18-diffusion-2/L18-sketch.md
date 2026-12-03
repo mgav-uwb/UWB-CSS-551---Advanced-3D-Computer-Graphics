@@ -68,14 +68,12 @@ Note: Tie directly back to L17's closing evaluation slide Every section tonight 
 
 ## Examples of what we are building tonight
 
-<div style="display:flex; gap:12px; justify-content:center; align-items:flex-start;">
-<div style="flex:1 1 0; min-width:0;"><img src="../../media/generative/cfg-row.jpg" class="media-shot" style="max-height:175px;" alt="same prompt and seed at guidance weights 2.5 to 30 growing sharper then oversaturated"><small class="credit">guidance weight w: 2.5 to 30 (MrAlanKoh · CC BY-SA 4.0)</small></div>
-<div style="flex:1 1 0; min-width:0;"><img src="../../media/generative/controlnet-depth.jpg" class="media-shot" style="max-height:175px;" alt="depth map of a toy robot at a lectern turned into a stormtrooper in the exact same pose"><small class="credit">ControlNet depth control (lllyasviel · Apache-2.0)</small></div>
-</div>
+<div style="text-align:center;"><img src="../../media/generative/cfg-row.jpg" class="media-shot" style="width:100%; max-height:200px;" alt="same prompt and seed at guidance weights 2.5 to 30 growing sharper then oversaturated"><small class="credit">guidance weight w: 2.5 to 30 (MrAlanKoh · CC BY-SA 4.0)</small></div>
 
-<div style="display:flex; gap:14px; justify-content:center; align-items:flex-start; margin-top:8px;">
-<div style="flex:0 0 28%; text-align:center;"><img src="../../media/ai/hair-render-source.jpg" class="media-shot" style="max-height:140px;" alt="primitive hair render"><small class="credit">primitive render</small></div>
-<div style="flex:0 0 28%; text-align:center;"><img src="../../media/ai/hair-render-realistic.jpg" class="media-shot" style="max-height:140px;" alt="realistic edit of hair render"><small class="credit">Gemini realistic edit</small></div>
+<div style="display:flex; gap:14px; justify-content:center; align-items:flex-end; margin-top:10px;">
+<div style="text-align:center;"><img src="../../media/generative/controlnet-depth.jpg" class="media-shot" style="max-height:240px;" alt="depth map of a toy robot at a lectern turned into a stormtrooper in the exact same pose"><small class="credit">ControlNet depth control (lllyasviel · Apache-2.0)</small></div>
+<div style="text-align:center;"><img src="../../media/ai/hair-render-source.jpg" class="media-shot" style="max-height:240px;" alt="primitive hair render"><small class="credit">primitive render</small></div>
+<div style="text-align:center;"><img src="../../media/ai/hair-render-realistic.jpg" class="media-shot" style="max-height:240px;" alt="realistic edit of hair render"><small class="credit">Gemini realistic edit</small></div>
 </div>
 
 Note: Show the three control modes students will understand by the end of tonight: tuning how hard a prompt pulls (guidance), imposing exact 3D pose from a depth map (ControlNet), and starting from a rough render (SDEdit / image-to-image).
