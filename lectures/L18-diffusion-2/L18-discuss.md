@@ -76,3 +76,33 @@ Due **Fri Dec 11, 11:59 PM** (last day accepted; no late token). JavaScript (JS)
 - **Out**: HW8, due Friday December 11, 11:59 PM
 - **Quiz 7**, on Canvas: tonight 8 PM to Sunday December 6, 11:59 PM; Lectures 15 to 17, HW6 and HW7
 
+
+---
+
+## Gallery: what production models draw
+
+<div style="display:flex; gap:10px; align-items:flex-end;">
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-flux-valley-1.jpg" class="media-shot" style="max-height:230px; max-width:100%;" alt="generated mountain valley with a river and a house at sunset"><small class="credit">FLUX.1 · public domain</small></div>
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-flux-valley-2.jpg" class="media-shot" style="max-height:230px; max-width:100%;" alt="the same valley prompt at sunset from a newer model"><small class="credit">FLUX 1.1, same prompt · public domain</small></div>
+</div>
+
+<div style="display:flex; gap:10px; align-items:flex-end; margin-top:8px;">
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-flux-tailor.jpg" class="media-shot" style="max-height:230px; max-width:100%;" alt="an elderly tailor cutting polka-dot fabric by a shop window"><small class="credit">Flux · public domain</small></div>
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-flux-fortress.jpg" class="media-shot" style="max-height:230px; max-width:100%;" alt="a fortress city in a mountain valley"><small class="credit">Flux · public domain</small></div>
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-mj-apple.jpg" class="media-shot" style="max-height:230px; max-width:100%;" alt="a green apple on linen"><small class="credit">Midjourney · public domain</small></div>
+</div>
+
+
+---
+
+## Gallery: impressive, and still not physics
+
+<div style="display:flex; gap:10px; align-items:flex-end;">
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-dalle3-mars-dome.jpg" class="media-shot" style="max-height:300px; max-width:100%;" alt="a city under a glass dome on Mars"><small class="credit">DALL·E 3 · public domain</small></div>
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-mj-food.jpg" class="media-shot" style="max-height:300px; max-width:100%;" alt="a photoreal grilled dish with salad"><small class="credit">Midjourney · CC0</small></div>
+<div style="flex:1 1 0; min-width:0; text-align:center;"><img src="../../media/generative/gallery-dalle3-mercury.jpg" class="media-shot" style="max-height:300px; max-width:100%;" alt="an astronaut on Mercury under a huge textured sun in a colored sky"><small class="credit">DALL·E 3 · public domain</small></div>
+</div>
+
+- the astronaut on **Mercury**: no atmosphere, yet a colored sky; the Sun drawn like a cratered moon, many times too large
+- the model draws what such photos usually look like; it has no light source to obey (the "what still breaks" table)
+

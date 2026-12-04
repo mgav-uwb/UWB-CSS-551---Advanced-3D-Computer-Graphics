@@ -1,11 +1,11 @@
 ---
 title: "S10 Generative Media Credits"
-version: "1.0"
+version: "1.1"
 status: draft
 created_by: "Claude"
 created_at: "2026-09-16T18:30"
 last_modified_by: "Claude"
-last_modified_at: "2026-09-16T18:30"
+last_modified_at: "2026-12-03T19:00"
 contributors:
   - "Claude"
 tags:
@@ -35,6 +35,14 @@ edge and re-exported as JPEG at or under 300 KB; originals are at the source URL
 | `cfg-row.jpg` | One row (50 sampling steps) of a Stable Diffusion grid varying the classifier-free guidance scale; five of the nine columns (2.5, 7.5, 12.5, 20, 30), relabeled "w = …" | MrAlanKoh | https://commons.wikimedia.org/wiki/File:Image_grid_to_show_correlations_between_CFG_and_Sampling_Steps_-_Original.png | CC BY-SA 4.0 | MrAlanKoh · CC BY-SA 4.0 · via Wikimedia Commons (one row of the original grid) |
 | `controlnet-depth.jpg` | ControlNet depth conditioning: the estimated depth map of a toy-robot photo (left) and a generated image for the prompt "Stormtrooper's lecture" (right); the top row of the README's depth example screenshot | lllyasviel (Lvmin Zhang), ControlNet repository README | https://github.com/lllyasviel/ControlNet (github_page/p15.png) | Apache-2.0 (repository license) | lllyasviel/ControlNet README, depth example · Apache-2.0 · github.com/lllyasviel/ControlNet |
 | `video-strip.jpg` | Six evenly spaced frames (of 52) from an AI-generated clip of a white dragon | prompted by Lumi's AI Dreams | https://commons.wikimedia.org/wiki/File:AI-generated_video_of_a_domestic_dragon.gif | Public domain (author dedication) | prompted by Lumi's AI Dreams · Public domain · via Wikimedia Commons (six frames) |
+| `gallery-flux-valley-1.jpg` | FLUX.1 Pro output. Prompt: "Afternoon valley with river flowing between mountains with pine trees and rocks and house on the right side." | VulcanSphere | https://commons.wikimedia.org/wiki/File:Scenic_Forest_Valley_in_the_Late_Afternoon_(FLUX.1).jpg | Public domain | FLUX.1 · public domain · via Wikimedia Commons |
+| `gallery-flux-valley-2.jpg` | FLUX 1.1 Pro (Raw) output, same prompt plus ", majestic afterglow vibe." | VulcanSphere | https://commons.wikimedia.org/wiki/File:Sunset_Valley_(FLUX_1.1_Pro_Raw).webp | Public domain | FLUX 1.1 · public domain · via Wikimedia Commons |
+| `gallery-flux-tailor.jpg` | Flux (ComfyUI) output: an elderly tailor cutting polka-dot fabric in a shop (fictional person) | uploader on Commons | https://commons.wikimedia.org/wiki/File:FLUX_P2-2.png | Public domain | Flux · public domain · via Wikimedia Commons |
+| `gallery-flux-fortress.jpg` | Flux output: a fortress city in a mountain valley | uploader on Commons | https://commons.wikimedia.org/wiki/File:The_fortress_city_(modern_digital_fantasy_art).png | Public domain | Flux · public domain · via Wikimedia Commons |
+| `gallery-dalle3-mars-dome.jpg` | DALL·E 3 output: "A city on Mars under a glass dome with forests, fields, lakes, houses" | uploader on Commons | https://commons.wikimedia.org/wiki/File:A_city_on_Mars_under_a_glass_dome_with_forests,_fields,_lakes,_houses.jpg | Public domain | DALL·E 3 · public domain · via Wikimedia Commons |
+| `gallery-dalle3-mercury.jpg` | DALL·E 3 output: "An astronaut in a spacesuit walking on the surface of Mercury." | uploader on Commons | https://commons.wikimedia.org/wiki/File:Astronaut_walking_on_the_surface_of_Mercury.jpg | Public domain | DALL·E 3 · public domain · via Wikimedia Commons |
+| `gallery-mj-food.jpg` | Midjourney output: a grilled dish with salad | Dennis Sylvester Hurd | https://commons.wikimedia.org/wiki/File:Generative_AI_can_be_used_to_create_realistic_images_of_food_dishes.jpg | CC0 1.0 | Midjourney · CC0 · via Wikimedia Commons |
+| `gallery-mj-apple.jpg` | Midjourney output: a green apple on linen | uploader on Commons | https://commons.wikimedia.org/wiki/File:Green_apple_gen.png | Public domain | Midjourney · public domain · via Wikimedia Commons |
 
 ## Notes
 
@@ -53,4 +61,5 @@ edge and re-exported as JPEG at or under 300 KB; originals are at the source URL
 
 | Version | Date             | Author | Summary       |
 | ------- | ---------------- | ------ | ------------- |
+| 1.1     | 2026-12-03T19:00 | Claude | Eight public-domain/CC0 gallery images (Flux, DALL·E 3, Midjourney) for L18 |
 | 1.0     | 2026-09-16T18:30 | Claude | Initial manifest: six license-verified assets for the S10 diffusion slides. |
