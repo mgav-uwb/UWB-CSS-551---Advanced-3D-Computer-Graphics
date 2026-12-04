@@ -12,7 +12,7 @@
 2. **Guidance**: how the denoiser follows a condition, and the cost
 3. **Space & scale**: compressed latents, captions via attention, DiT (diffusion transformer)
 4. **Speed**: flow matching, reflow, distillation (1,000 steps to 4)
-5. **Control & 3D**: ControlNet, inpainting, SDEdit (stochastic differential editing), score distillation
+5. **Control & 3D**: ControlNet, SDEdit (stochastic differential editing), score distillation
 6. **Evaluation**: FID (Fréchet inception distance), precision/recall, CLIP (contrastive language-image pretraining) score; **HW8** (homework 8)
 
 <small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 7 to 11</small>
@@ -143,7 +143,7 @@ Tuesday's MLP (multilayer perceptron) works on 20×20 digits; four gaps remain b
 
 ### 2. Guided generation: what function should the network learn?
 
-<small>(~24 min)</small>
+<small>(~18 min)</small>
 
 
 ---
@@ -237,18 +237,6 @@ Why is it called *classifier-free*? Dhariwal & Nichol (2021) first steered sampl
 
 ---
 
-<!-- .slide: class="demo-full" -->
-
-## Guidance on L17's exact lookup denoiser, live
-
-<div class="cockpit" data-demo="diffusion-digits" data-controls="smooth,guide"><pre class="viz-fallback">  2,000 MNIST digits (20×20); exact posterior-mean denoiser
-  digit buttons: condition (3)    guide: CFG weight w    smooth: bandwidth h
-  at smooth = 0 (exact), distance stays 0.000 at every w; at smooth = 3, rising w pulls back toward training 3s
-  MNIST (LeCun, Cortes, Burges) · CC BY-SA 3.0</pre></div>
-
-
----
-
 ## Tradeoff: guidance buys prompt fit, costs variety and saturation
 
 | `w` | pixels clamped at full white (eight 3s, 30 steps) | visual effect |
@@ -267,53 +255,19 @@ Why is it called *classifier-free*? Dhariwal & Nichol (2021) first steered sampl
 
 ---
 
-## Repair 1: dynamic thresholding (rescale, do not clip)
+## Two repairs for heavy guidance
 
-Imagen (Saharia et al. 2022, arXiv:2205.11487) rescales an overshooting estimate so bright pixels keep their relative contrast:
-
-<div class="def"><span class="tag">Definition (dynamic thresholding)</span>
-
-```text
-   s        =  a high percentile of pixel magnitudes |x̂₀|, at least 1
-   rescale  =  clip x̂₀ to [−s, s], then divide by s
-```
-
-- x̂₀: the guided clean-image estimate (one value per pixel)
-
-</div>
-
-```text
-   guided estimate (5 pixels):  ( 1.1,  −0.1,  0.4,  −0.9,  1.3 )
-   plain clip to [−1, 1]:       ( 1.0,  −0.1,  0.4,  −0.9,  1.0 )    brightest two flattened together
-   rescale by s = 1.3:          ( 0.846, −0.077, 0.308, −0.692, 1.0 )  relative ratios preserved
-```
-
-- clipping erases differences past `1.0`, causing posterized saturation; rescaling keeps structure intact (and remaining steps restore contrast)
-
-
----
-
-## Repair 2: guidance interval (guide only where it helps)
-
-Kynkäänniemi et al. (2024, arXiv:2404.07724): guidance is **harmful at high noise**, **unnecessary at low noise**, and helpful only in the **middle**
-
-```text
-   30 steps, guidance every step:       30 × 2 = 60 network passes
-   guidance on 10 middle steps only:    20 × 1 + 10 × 2 = 40 passes     (one-third cheaper)
-```
-
-- a pass: one evaluation of the network; a guided step needs two, with `c` and with `∅`
-
-- **at high noise**: every guess is near the dataset mean; extrapolating it shoves all seeds toward the **same** layout (killing variety)
-- **at low noise**: the object is already decided; guidance only cranks up contrast
-- restricting `w` to the middle improved ImageNet-512 **FID** (Fréchet inception distance; lower is better) from **1.81** to **1.40**
+- **1. Rescale, do not clip** (*dynamic thresholding*, Imagen, Saharia et al. 2022): hard-clipping `x̂₀` to `[−1, 1]` flattens bright pixels to the same rail value; dividing by a high percentile of `|x̂₀|` keeps relative contrast intact
+- **2. Guide only in the middle** (*guidance interval*, Kynkäänniemi et al. 2024):
+  - at **high noise**, extrapolating pushes all seeds toward the same mean layout (killing variety); at **low noise**, the image is already decided
+  - turning `w` on only for the middle third **cuts passes by a third** (60 → 40) and improves ImageNet-512 FID (`1.81 → 1.40`)
 
 
 ---
 
 ### 3. What space should `x` live in? Latents, text, and architecture
 
-<small>(~22 min)</small>
+<small>(~20 min)</small>
 
 
 ---
@@ -447,25 +401,11 @@ Replace the 64-number class slot with a sequence of **word vectors**, read by **
 
 ---
 
-## Cross-attention maps are spatial blueprints
+## Text in practice: editable maps & CLIP + T5
 
-- at every denoising step, each image patch scores every caption word; take one word's scores (say `"cube"`) and lay them back on the image grid: a **2D heatmap**, the silhouette of where that word is being drawn
-- so the **layout** of the image lives in the attention maps, word by word
-- **Prompt-to-Prompt** (Hertz et al. 2022): generate once and save the maps; swap `"cube"` → `"sphere"` and rerun with the **saved maps injected**: the new object takes the same place and pose, and the lighting and background stay
-
-
----
-
-## Why modern systems pair CLIP with T5
-
-| encoder | trained on | strength | weakness |
-| --- | --- | --- | --- |
-| **CLIP** text encoder | image-caption pairs | visual appearance, styles, textures | 77-token limit; weak grammar, counting, negation |
-| **T5** (a text-to-text transformer language model) | text only | relations, counting, negation, long prompts | never saw an image |
-
-- **complementary blind spots**: CLIP is a visual dictionary; T5 understands the sentence
-- **Imagen** (Saharia et al. 2022): a larger frozen text encoder (T5-XXL) fixed far more prompt-following errors than a larger image U-Net
-- adopted since: Stable Diffusion 3 and Flux feed CLIP **and** T5 embeddings to the denoiser together
+- **attention maps are spatial blueprints** (**Prompt-to-Prompt**, Hertz et al. 2022): one word's cross-attention weights form a 2D silhouette of where it acts; save them, swap `"cube"` → `"sphere"`, and replay to change only the object while locking layout and lighting
+- **CLIP vs. language models (T5)**: **CLIP** knows visual style (77-token cap, weak grammar/counting); **T5** (frozen text-only LLM; **Imagen**, Saharia et al. 2022) understands relations and composition, fixing more prompt errors than scaling the image U-Net
+- **modern standard**: Stable Diffusion 3 and Flux feed **both** CLIP and T5 embeddings together
 
 
 ---
@@ -581,7 +521,7 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 
 ### 5. Spatial & 3D control: back to the graphics pipeline
 
-<small>(~18 min)</small>
+<small>(~12 min)</small>
 
 
 ---
@@ -594,7 +534,7 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 
 - at step 0, zero-init leaves the frozen model **unchanged**
 - frozen backbone keeps appearance; copy learns *"respect this geometry"*
-- **graphics bridge**: your renderer already outputs exact depth and normals
+- **graphics bridge**: your renderer already outputs exact depth, normals, and edges (linearize perspective depth first; details in supplement)
 
 </div><div>
 
@@ -602,41 +542,6 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 <small class="credit">lllyasviel/ControlNet README · Apache-2.0</small>
 
 </div></div>
-
-
----
-
-## Graphics pitfall: your depth buffer is NOT a ControlNet depth map
-
-<img src="../../lectures/L18-diffusion-2/figures/depth-buffer.svg" class="media-shot" style="max-height: 225px;" alt="perspective depth buffer curving steeply near the camera and flattening far away against linear depth">
-
-- a perspective projection stores `1/d` (non-linear): with `near = 1, far = 8`, half the buffer's range is spent by distance **1.78**, squeezing everything from 3 to 8 into the top quarter
-- feed raw z-buffer values to ControlNet and the background looks like a **flat gray wall**
-- **fix**: linearize back to camera-space distance `d` first, then map to the model's convention
-
-
----
-
-## Exporting conditions from your own renderer
-
-<div class="def"><span class="tag">Definition (pipeline condition encodings)</span>
-
-```text
-   normals:   RGB (red, green, blue) = (n + 1) / 2 · 255
-   depth:     (far − d) / (far − near)       (near bright; check model convention)
-   edges:     silhouettes & creases, white on black
-```
-
-- n: view-space unit normal; RGB: red, green, blue; d: linearized distance; near, far: clip planes
-
-</div>
-
-```text
-   worked check:   n = (0, 0.6, 0.8)         →  (128, 204, 230)
-                   near = 1, far = 8, d = 2  →  0.857  →  219 of 255
-```
-
-- **inpainting (concatenation)**: Stable Diffusion inpainting feeds **9 channels** (`4` noisy latent + `4` masked image latent + `1` mask), with the 5 new input channels **zero-initialized**: cheapest spatial conditioning of all
 
 
 ---
