@@ -369,7 +369,7 @@ The student must land in **one** step where the teacher lands in **two**. On the
 
 ## The penalty, on one latent number
 
-The penalty is the Kullback-Leibler divergence from the encoder's Gaussian (center μ (mu), spread σ) to the standard normal, in closed form per number:
+The penalty is the Kullback-Leibler (KL) divergence from the encoder's Gaussian (center μ (mu), spread σ) to the standard normal, in closed form per number:
 
 ```text
    KL( N(μ, σ²) ‖ N(0, 1) ) = ½ ( μ² + σ² − 1 − ln σ² )
@@ -591,7 +591,7 @@ Scene: a 3D point `θ = (0.5, 0.5, 0.2)`. Camera A renders `(θx, θy)`, camera 
 
 ---
 
-## FID on one dimension
+## FID (Fréchet inception distance) on one dimension
 
 With one feature, the covariances are numbers and the trace term (tr, the sum of the diagonal) collapses:
 

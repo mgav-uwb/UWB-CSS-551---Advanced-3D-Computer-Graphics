@@ -5,15 +5,15 @@
   reveal.js FLAT deck; notes follow "Note:"; never two "_" on one markdown line outside code.
 -->
 
-## Tonight's arc: from the digit model to a production tool
+## Tonight: from the digit model to a production tool
 
 0. **Recap**: the big ideas of L17 (5-minute break after part 3)
-1. **Goals, properties & examples**: what turns a 20×20 digit denoiser into a production tool?
-2. **Guidance**: how does `f(x_t, t, c)` listen to a condition, and what does forcing it cost?
-3. **Space & scale**: compressed latents, captions via attention, DiT
-4. **Speed**: straight paths (flow matching, reflow) and distillation from 1,000 steps to 4
-5. **Pipeline control & 3D**: ControlNet on depth/normals, inpainting, SDEdit, score distillation
-6. **Evaluation & limits**: FID, precision/recall, CLIP score, memorization, and **HW8**
+1. **Goals & examples**: what a production tool needs
+2. **Guidance**: how the denoiser follows a condition, and the cost
+3. **Space & scale**: compressed latents, captions via attention, DiT (diffusion transformer)
+4. **Speed**: flow matching, reflow, distillation (1,000 steps to 4)
+5. **Control & 3D**: ControlNet, inpainting, SDEdit (stochastic differential editing), score distillation
+6. **Evaluation**: FID (Fréchet inception distance), precision/recall, CLIP (contrastive language-image pretraining) score; **HW8** (homework 8)
 
 <small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 7 to 11</small>
 
@@ -87,7 +87,7 @@
 
 ## Recap 5: sampling (unchanged tonight)
 
-<div class="def"><span class="tag">Definition (L17's forward jump and DDIM reverse step)</span>
+<div class="def"><span class="tag">Definition (DDIM: denoising diffusion implicit models)</span>
 
 ```text
    forward:   x_t   = √ᾱ_t · x₀ + √(1 − ᾱ_t) · ε
@@ -96,12 +96,12 @@
    DDIM:      x_t′  = √ᾱ_t′ · x̂₀ + √(1 − ᾱ_t′) · ε̂
 ```
 
-- x₀: clean image; x_t: image at noise level t (0 clean to 1 static); ε (epsilon): Gaussian noise; c: condition (or none)
-- `ᾱ_t`, `ᾱ_t′` (alpha-bar): signal share at t and next lower level t′; hats mark estimates
+- x₀: clean image; x_t: noisy at level t; ε (epsilon): Gaussian noise; c: condition
+- `ᾱ_t`, `ᾱ_t′` (alpha-bar): signal share at t and next lower level t′
 
 </div>
 
-- start from pure noise; guess `x̂₀`, then re-noise to a slightly lower level; repeat
+- from noise: guess `x̂₀`, re-noise a little less, repeat
 - tonight's thesis: every method changes **what goes into `x̂₀`**, **where `x` lives**, or **the path shape**; the engine stays
 
 
@@ -114,14 +114,14 @@
 
 ---
 
-## Where L17 left us, and the four gaps to close
+## Where L17 left us: four gaps
 
-Tuesday's 1,002,064-weight MLP proved the diffusion recipe works on 20×20 digits, but four gaps stand between it and a production graphics tool:
+Tuesday's MLP (multilayer perceptron) works on 20×20 digits; four gaps remain before a production tool:
 
 | gap left by L17 | what a real tool needs | tonight's answer |
 | --- | --- | --- |
-| **weak control** | obey text prompts, negative prompts, depth, edges, sketches | conditioning, **CFG**, cross-attention, **ControlNet**, **SDEdit** |
-| **tiny resolution** | 512×512+ color images on one consumer GPU (graphics processing unit) | **latent diffusion** (VAE compression, 48× smaller) |
+| **weak control** | obey text prompts, negative prompts, depth, edges, sketches | conditioning, **CFG** (classifier-free guidance), cross-attention, **ControlNet**, **SDEdit** |
+| **tiny resolution** | 512×512+ color images on one consumer GPU (graphics processing unit) | **latent diffusion** (VAE, variational autoencoder, compression, 48× smaller) |
 | **slow sampling** | interactive 4 to 20 steps instead of 1,000 | **flow matching**, reflow, progressive distillation |
 | **blind evaluation** | nearest-neighbor distance misses blur, variety & prompt fit | **FID**, **precision & recall**, **CLIP** score, extraction tests |
 
@@ -359,14 +359,48 @@ Denoising 786,432 pixel numbers 1,000 times per image is unaffordable. **Latent 
 
 ---
 
-## Why a VAE (variational autoencoder) sits behind the latent
+## Pixel diffusion vs. latent diffusion
 
-Why not use a plain autoencoder? Diffusion samples land **between** training latents; a plain decoder has "holes" and outputs garbled artifacts between points.
+<img src="../../textbook/figures/diff-pixel-vs-latent.svg" class="media-shot" style="max-height: 300px;" alt="top: noise of 786,432 numbers through a pixel denoiser for 1,000 steps to an image; bottom: noise of 16,384 numbers through a latent denoiser for 30 steps, then a VAE decoder once to the image; the VAE encoder is used only in training">
 
-A **VAE** (Kingma & Welling 2013) fixes that by training on **neighborhoods**:
-- the **encoder** maps each image to a small Gaussian **cloud** (center + spread), not a single point
-- the **decoder** trains on random draws from that cloud, so every point in the neighborhood decodes cleanly
-- a gentle penalty pulls clouds toward a standard bell curve: **no holes** in latent space
+- the denoiser, loss, schedule and sampler are **unchanged**; only the space they run in shrinks
+- two new pieces, trained **before** the diffusion model and then frozen: an **encoder** E (image to latent, training only) and a **decoder** D (latent to image, once per sample)
+
+
+---
+
+## Why a VAE (variational autoencoder)?
+
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 46%; font-size:0.74em;">
+
+- **autoencoder (AE)**: each image becomes **one point**; the gaps between points were never decoded in training, so a sample landing there decodes to garbage
+- **VAE** (Kingma & Welling 2013): each image becomes a **cloud** (mean and spread); the decoder trains on random draws from it, and a penalty pulls all clouds toward one standard bell curve, so they **overlap and fill the space**
+- diffusion samples land **between** training latents, so the space must have **no holes**
+
+</div><div style="flex:1 1 54%;">
+<img src="../../textbook/figures/diff-ae-vs-vae.svg" class="media-shot" style="width:100%; max-height:400px;" alt="left: an autoencoder puts each training image at one point with gaps between classes; right: a VAE puts each at an overlapping cloud inside a standard bell curve, so a point between classes is covered">
+</div></div>
+
+
+---
+
+## Autoencoder vs. VAE, side by side
+
+<div style="font-size:0.74em;">
+
+| | autoencoder (AE) | variational autoencoder (VAE) |
+| --- | --- | --- |
+| **latent of one image** | one fixed point | a Gaussian: mean and spread |
+| **latent space** | isolated points, gaps between | continuous, smooth, no holes |
+| **loss** | reconstruction only (e.g. MSE) | reconstruction **+ KL** (Kullback-Leibler) divergence to a standard Gaussian |
+| **same image twice** | the same code | a different draw each time; the decoder learns to tolerate it |
+| **sharpness** | sharper on training inputs | slightly blurrier |
+| **random latent → decoder** | usually nonsense | a plausible image |
+
+</div>
+
+- **AE** for compression, denoising, anomaly detection; **VAE** when new latents must decode (interpolation, diffusion)
+- KL trades accuracy for smoothness; Stable Diffusion keeps it **small** so the decoder stays sharp
 
 
 ---
@@ -378,7 +412,24 @@ Each latent cell summarizes an **8×8 block** of pixels (4,096 cells for a 512×
 <img src="../../lectures/L18-diffusion-2/figures/latent-blocks.svg" class="media-shot" style="max-height: 220px;" alt="12-pixel letter A spanning 1.5 latent cells and 32-pixel face spanning 16 cells">
 
 - **small text, distant faces, and fingers** occupy only a handful of latent cells: that is why latent models misspell signs and draw six fingers first
-- modern fixes: more latent channels (**16** instead of 4 in SD3 / Flux) and higher base resolutions
+- modern fixes: more latent channels (**16** instead of 4 in Stable Diffusion 3 and Flux) and higher base resolutions
+
+
+---
+
+## CLIP: one space for images and captions
+
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 44%; font-size:0.72em;">
+
+- **problem**: the denoiser needs a caption as numbers that say what the **picture** should contain; a class index cannot say "a red cube left of a blue sphere"
+- **CLIP** (contrastive language-image pretraining; Radford et al. 2021): an **image encoder** and a **text encoder**, each ending in a unit vector of the same length
+- **training**: 400 million web image-caption pairs; in each batch, raise the similarity of every matching pair (diagonal) and lower all mismatched ones
+- **result**: a caption's vector lands near the vectors of images it describes
+- tonight it does two jobs: its **text encoder** feeds Stable Diffusion's denoiser, and the **CLIP score** later judges prompt fit
+
+</div><div style="flex:1 1 56%;">
+<img src="../../textbook/figures/diff-clip-contrastive.svg" class="media-shot" style="width:100%; max-height:400px;" alt="four images through an image encoder and four captions through a text encoder; a 4 by 4 table of similarities with the matching pairs on the diagonal pushed up and the rest pushed down">
+</div></div>
 
 
 ---
@@ -396,26 +447,33 @@ Replace the 64-number class slot with a sequence of **word vectors**, read by **
 
 ---
 
-## Bonus: attention maps are editable, and text encoders matter
+## Cross-attention maps are spatial blueprints
 
-A word's cross-attention weights across image regions form a **2D spatial map** of where that word acts.
+- at every denoising step, each image patch scores every caption word; take one word's scores (say `"cube"`) and lay them back on the image grid: a **2D heatmap**, the silhouette of where that word is being drawn
+- so the **layout** of the image lives in the attention maps, word by word
+- **Prompt-to-Prompt** (Hertz et al. 2022): generate once and save the maps; swap `"cube"` → `"sphere"` and rerun with the **saved maps injected**: the new object takes the same place and pose, and the lighting and background stay
 
-- **Prompt-to-Prompt** (Hertz et al. 2022): generate once and save the attention maps; swap `"cube"` -> `"sphere"` and replay with the saved maps -> **only the object changes**, layout stays locked
 
-| model | text encoder | trained on | strength |
+---
+
+## Why modern systems pair CLIP with T5
+
+| encoder | trained on | strength | weakness |
 | --- | --- | --- | --- |
-| Stable Diffusion v1 | CLIP ViT-L/14 (vision transformer) | image-caption pairs | knows visual appearance |
-| **Imagen** (Saharia et al. 2022) | **T5** (frozen language model) | text only | knows composition, counting, negation |
+| **CLIP** text encoder | image-caption pairs | visual appearance, styles, textures | 77-token limit; weak grammar, counting, negation |
+| **T5** (a text-to-text transformer language model) | text only | relations, counting, negation, long prompts | never saw an image |
 
-- Imagen's headline finding: scaling the **language model** improved image-text alignment **much more** than scaling the image denoiser (modern systems often pair CLIP + T5)
+- **complementary blind spots**: CLIP is a visual dictionary; T5 understands the sentence
+- **Imagen** (Saharia et al. 2022): a larger frozen text encoder (T5-XXL) fixed far more prompt-following errors than a larger image U-Net
+- adopted since: Stable Diffusion 3 and Flux feed CLIP **and** T5 embeddings to the denoiser together
 
 
 ---
 
 ## Scaling the denoiser backbone: MLP -> U-Net -> DiT
 
-- **course digit net**: 3-layer MLP (`10⁶` weights, 15 min on CPU)
-- **2020 to 2022 (DDPM, SD v1/v2)**: **U-Net** (convolutional encoder-decoder with skip connections + attention at coarse scales)
+- **course digit net**: 3-layer MLP (`10⁶` weights, 15 min on a CPU, central processing unit)
+- **2020 to 2022 (DDPM, denoising diffusion probabilistic models; Stable Diffusion v1/v2)**: **U-Net** (convolutional encoder-decoder with skip connections + attention at coarse scales)
 - **2023 onward (DiT, Peebles & Xie 2023; SD3, Flux, Sora)**: **diffusion transformer**: patchify the latent into tokens and stack transformer blocks; quality scales cleanly with compute
 
 ```text
@@ -448,7 +506,7 @@ A word's cross-attention weights across image regions form a **2D spatial map** 
 
 - diffusion paths curve because signal and noise scale at nonlinear rates
 - **flow matching** (Lipman et al. 2022; Liu et al. 2022) joins each clean image `x₀` and noise `z` (L17's ε) by a **straight line**: `x_t = (1 − t)·x₀ + t·z`
-- train the net by plain MSE to predict the constant **velocity** `z − x₀` along that line
+- train the net by plain mean squared error (MSE) to predict the constant **velocity** `z − x₀` along that line
 - an Euler step (`Δt` along the current velocity) is exact on one straight line; the learned field is only **close** to straight (crossing pairs bend it, next slide), so far fewer steps suffice
 
 </div><div style="flex:1 1 50%;">
@@ -487,7 +545,7 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 
 | method | idea | steps |
 | --- | --- | --- |
-| DDPM (2020) / DDIM (2021) | stochastic reverse chain / deterministic ODE | 1,000 / 20 to 50 |
+| DDPM (2020) / DDIM (2021) | stochastic reverse chain / deterministic ODE (ordinary differential equation) | 1,000 / 20 to 50 |
 | **progressive distillation** (2022) | student learns 2 teacher steps in 1; repeat 8× (guidance distillation, Meng et al. 2023, folds CFG in too) | 1,024 -> **4** |
 | **consistency models** (2023) | map every point on an ODE trajectory straight to `x₀` | **1 to 2** |
 
@@ -539,7 +597,7 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 <div class="def"><span class="tag">Definition (pipeline condition encodings)</span>
 
 ```text
-   normals:   RGB = (n + 1) / 2 · 255
+   normals:   RGB (red, green, blue) = (n + 1) / 2 · 255
    depth:     (far − d) / (far − near)       (near bright; check model convention)
    edges:     silhouettes & creases, white on black
 ```
@@ -578,7 +636,7 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 
 ---
 
-## Bridge to 3D: score distillation sampling (DreamFusion)
+## Bridge to 3D: score distillation sampling (SDS, DreamFusion)
 
 Can a **2D** text-to-image denoiser build a **3D** scene with **no 3D training data**? **DreamFusion** (Poole et al. 2022) turns the frozen 2D denoiser into a critic of renders:
 

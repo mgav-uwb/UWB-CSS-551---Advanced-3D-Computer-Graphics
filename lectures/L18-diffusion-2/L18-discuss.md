@@ -45,7 +45,7 @@ Stable Diffusion denoises a 64×64×4 latent instead of a 512×512×3 image. Wha
 
 ## HW8: diffusion and learned scenes
 
-Due **Fri Dec 11, 11:59 PM** (last day accepted; no late token). JS or Python; six functions checked against the text:
+Due **Fri Dec 11, 11:59 PM** (last day accepted; no late token). JavaScript (JS) or Python; six functions checked against the text:
 
 <div style="font-size: 0.78em;">
 
