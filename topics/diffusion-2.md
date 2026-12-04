@@ -495,61 +495,86 @@ Replace the 64-number class slot with a sequence of **word vectors**, read by **
 
 ### 4. How do we make sampling fast? Straight paths & distillation
 
-<small>(~14 min)</small>
+<small>(~16 min)</small>
 
 
 ---
 
-## Flow matching: straighten the path
+## Flow matching: straight lines instead of arcs
 
-<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 50%; font-size:0.78em;">
+Diffusion (`√ᾱ_t·x₀ + √(1 − ᾱ_t)·ε`) traces a **quarter-circle arc** (`(√ᾱ)² + (√(1 − ᾱ))² = 1`), so big Euler steps overshoot. **Flow matching** (Lipman et al. 2022; Liu et al. 2022) drops the square roots for a **straight line**:
 
-- diffusion paths curve because signal and noise scale at nonlinear rates
-- **flow matching** (Lipman et al. 2022; Liu et al. 2022) joins each clean image `x₀` and noise `z` (L17's ε) by a **straight line**: `x_t = (1 − t)·x₀ + t·z`
-- train the net by plain mean squared error (MSE) to predict the constant **velocity** `z − x₀` along that line
-- an Euler step (`Δt` along the current velocity) is exact on one straight line; the learned field is only **close** to straight (crossing pairs bend it, next slide), so far fewer steps suffice
+<div class="def"><span class="tag">Definition (flow matching: blend, train, and sample)</span>
 
-</div><div style="flex:1 1 50%;">
-<img src="../../textbook/figures/diff-flow-paths.svg" class="media-shot" style="width:100%; max-height:370px;" alt="six particles under DDIM vs flow matching showing straighter flow paths">
-<small>same 6 starts: DDIM (curved) vs. flow matching (straight)</small>
-</div></div>
+```text
+   blend:   x_t      =  (1 − t)·x₀ + t·ε           straight segment from image (t = 0) to noise (t = 1)
+   train:   loss     =  mean( ‖ v_θ(x_t, t) − (ε − x₀) ‖² )     predict the constant velocity ε − x₀
+   sample:  x_{t−Δt} =  x_t − Δt · v_θ(x_t, t)     Euler steps backward from noise (t = 1) to image (0)
+```
+
+- x₀: clean image (or latent); ε (epsilon): standard Gaussian noise; t ∈ [0, 1]; v_θ: velocity net; Δt (delta t): step
+
+</div>
+
+- **L17's variance = 1?** variance dips mildly to `0.5` at `t = 0.5` (normalized nets absorb it); no `β_k`, `ᾱ_t`, or `√(1 − ᾱ_t)` blowup
+- **same stack**: Stable Diffusion 3 and Flux pair flow matching with the same VAE latents, cross-attention, DiT, and CFG
 
 
 ---
 
-## Straighter paths halve error at low step budgets
+## Crossing pairs and reflow
+
+<img src="../../lectures/L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 175px;" alt="left: random pairing between data and noise creates crossing straight lines so the learned average path bends; right: reflow re-pairs along the model's non-crossing paths so the lines stay straight">
+
+- **crossing pairs**: random `(x₀, ε)` pairs form an X; at an intersection the network cannot tell which pair it is on, so MSE predicts the **average velocity** (L17's denoiser in disguise: `v = (x_t − x̂₀) / t`), bending the path
+- **rectified flow (reflow; Liu et al. 2022)**: sample the trained model once to collect `(ε, generated x̃₀)` pairs, then **retrain** on those pairs
+- ODE trajectories **never cross**, so retraining eliminates crossings and straightens paths toward **1 to 4 steps** (toy squared path length drops 100×: `8.08 → 0.08`)
+
+
+---
+
+## Measured: straighter paths halve error at low step budgets
+
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 52%; font-size:0.78em;">
 
 Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is better):
 
-| steps | DDIM mean distance | flow matching mean distance |
+| steps | DDIM | flow matching |
 | --- | --- | --- |
 | 10 | 0.0641 | **0.0342** |
 | 20 | 0.0197 | **0.0099** |
 | 50 | 0.0086 | 0.0077 |
 | 100 | 0.0081 | 0.0055 |
 
-<img src="../../textbook/figures/diff-sampler-steps.svg" class="media-shot" style="max-height: 118px;" alt="mean distance vs step count for DDPM, DDIM, and flow matching on a log axis">
+- at **10 to 20 steps** (the interactive budget), straighter flow paths cut Euler discretization error in half
+- at 100 steps, both reach the dataset's own resolution
 
-- at 10 to 20 steps (the interactive budget), straight flow paths cut discretization error in half
+</div><div style="flex:1 1 48%; text-align:center;">
+<img src="../../textbook/figures/diff-flow-paths.svg" class="media-shot" style="width:100%; max-height:330px;" alt="six particles from the same starts under curved DDIM vs straighter flow matching">
+<small>same 6 starts: DDIM (curved) vs. flow matching (nearly straight)</small>
+</div></div>
 
 
 ---
 
-## Crossing paths, reflow, and distillation
+## From 1,000 steps to 4: distillation & consistency models
 
-<img src="../../lectures/L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 135px;" alt="random pairings cross so the average velocity bends; reflow re-pairs along non-crossing model trajectories so paths stay straight">
-
-- **reflow (rectified flow)**: random pairs cross and bend; re-pairing each `z` with the model's own non-crossing output straightens paths toward 1 to 4 steps
-
-<div style="font-size: 0.88em;">
+<div style="font-size: 0.86em;">
 
 | method | idea | steps |
 | --- | --- | --- |
-| DDPM (2020) / DDIM (2021) | stochastic reverse chain / deterministic ODE (ordinary differential equation) | 1,000 / 20 to 50 |
-| **progressive distillation** (2022) | student learns 2 teacher steps in 1; repeat 8× (guidance distillation, Meng et al. 2023, folds CFG in too) | 1,024 -> **4** |
-| **consistency models** (2023) | map every point on an ODE trajectory straight to `x₀` | **1 to 2** |
+| **DDPM** (2020) | stochastic reverse chain (fresh noise every step) | 1,000 |
+| **DDIM** (2021) | deterministic ODE (larger steps, repeatable) | 20 to 50 |
+| **flow matching + reflow** (2022) | straight paths from `(1 − t)x₀ + tε`, uncrossed by reflow | 4 to 20 |
+| **progressive distillation** (2022) | student learns 2 teacher steps in 1; repeat 8× (guidance distillation, Meng et al. 2023, folds CFG in too) | 1,024 → **4** |
+| **consistency models** (2023) | map every point along an ODE trajectory straight to its end `x₀` | **1 to 2** |
 
 </div>
+
+```text
+   a guided 50-step sampler:                             50 steps × 2 passes = 100 network evaluations
+   a 4-step sampler with guidance folded in:             4 evaluations       (25× fewer)
+```
 
 
 ---
@@ -667,7 +692,7 @@ Can a **2D** text-to-image denoiser build a **3D** scene with **no 3D training d
 Generated images have no single reference photo, so **FID** (Fréchet inception distance, Heusel et al. 2017) compares two **feature clouds** (2,048 features per image):
 
 - matches mean and covariance of real vs. generated embeddings (`0` = identical; compare only at equal sample count, e.g. 50,000)
-- **blind spot 1**: **exact copies score best** FID cannot catch memorization
+- **blind spot 1**: **exact copies score best**: FID cannot catch memorization
 - **blind spot 2**: only sees what its features see (great FID can still draw six fingers)
 
 ```text

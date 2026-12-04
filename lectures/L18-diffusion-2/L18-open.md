@@ -41,5 +41,5 @@
 
 <small>Song, Meng and Ermon, arXiv:2010.02502</small>
 
-<small>Autumn 2026 · Thu 5:45–7:45 PM (in person) · Dr. Marcel Gavriliu</small>
+<small>Autumn 2026 · Thu 5:45 to 7:45 PM (in person) · Dr. Marcel Gavriliu</small>
 
