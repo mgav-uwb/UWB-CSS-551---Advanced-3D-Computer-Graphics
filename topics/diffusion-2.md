@@ -505,14 +505,14 @@ Can a **2D** text-to-image denoiser build a **3D** scene with **no 3D training d
 
 ---
 
-## Judging distribution quality: FID
+## FID: compare two clouds
 
-Generated images have no single reference photo, so **FID** (Fréchet inception distance, Heusel et al. 2017) compares two **feature clouds** (2,048 features per image):
+<img src="../../textbook/figures/diff-fid-clouds.svg" class="media-shot" style="max-height: 200px;" alt="three panels of gray real features and red generated features: a close cloud scores FID 0.02, a shifted cloud 2.36, a too-narrow cloud 0.82">
 
-- matches mean and covariance of real vs. generated embeddings (`0` = identical; compare only at equal sample count, e.g. 50,000)
-- **blind spot 1**: **exact copies score best**: FID cannot catch memorization
-- **blind spot 2**: only sees what its features see (great FID can still draw six fingers)
-
+- no single right answer per image, so compare **sets**: each image becomes a feature vector (2,048 numbers from an image classifier)
+- **FID** (Fréchet inception distance, Heusel et al. 2017): how far apart the real and generated clouds are, in **average** and **spread**
+- **0** means the same cloud; a wrong average or too little variety both raise it
+- **blind spot**: copying the training images scores perfectly; FID cannot see memorization
 
 
 ---
