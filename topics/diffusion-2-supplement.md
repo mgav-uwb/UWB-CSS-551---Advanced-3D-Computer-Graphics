@@ -721,3 +721,119 @@ Dhariwal & Nichol (2021) steered the sampler with a **separate classifier**, tra
 
 </div>
 
+
+---
+
+### Moved from the lecture: inputs, guidance history and repairs, scalings, reflow, backbones
+
+
+---
+
+## Three scalings: from our digit MLP to Stable Diffusion
+
+| | course digit net | Stable Diffusion (2022) |
+| --- | --- | --- |
+| **the point `x`** | 20×20 gray (400 numbers) | **64×64×4 latent** (16,384 numbers) for a 512×512×3 image |
+| **the condition `c`** | class index (64-vector) | **caption** via CLIP (contrastive language-image pretraining) text encoder |
+| **the network** | 3-layer MLP (`10⁶` weights) | U-Net, later DiT (diffusion transformer), `~10⁹` weights |
+| **schedule, loss, sampler, CFG** | | **identical** |
+
+<img src="../../textbook/figures/diff-guidance-latent.svg" class="media-shot" style="max-height: 118px;" alt="left: guidance as extrapolation; right: latent diffusion encoder, denoiser with cross-attention, and decoder">
+
+
+---
+
+## Scaling the point: latent diffusion (48× smaller)
+
+Denoising 786,432 pixel numbers 1,000 times per image is unaffordable. **Latent diffusion** (Rombach et al. 2022 = Stable Diffusion) compresses once, diffuses in latent space, and decodes once:
+
+<div class="def"><span class="tag">Definition (latent diffusion)</span>
+
+```text
+   z = E(x)                 encode image once
+   sample z by diffusion    run the entire L17 recipe on z
+   x = D(z)                 decode once
+```
+
+- x: 512×512×3 image (786,432 numbers); z: 64×64×4 latent (16,384 numbers, **48× fewer**); E, D: encoder and decoder
+
+</div>
+
+```text
+   numbers pushed through the denoiser per image:
+     1,000 steps on pixels:    786,432,000
+        30 steps on latents:       491,520      (1,600× fewer: 48× from the latent, 33× from fewer steps)
+```
+
+- latent space holds **layout, shape, and color**; the decoder re-synthesizes fine high-frequency texture
+
+
+---
+
+## Inside the inputs: class slot and sinusoidal time
+
+The course's digit network (1,002,064 weights) concatenates three vectors into one flat input:
+
+```text
+   [ noisy image: 400 numbers | time t: 64 numbers | class c: 64 numbers ]  →  528 numbers
+
+   digit c = 0 … 9   →  learned 64-vector for that digit
+   "no class" (∅)    →  an eleventh learned 64-vector
+```
+
+- **time `t` becomes 64 sines & cosines** at 32 frequencies (same Fourier idea as L15 & L19): slow waves mark rough position in the run; fast waves separate neighboring steps
+- **one coin flip in training** (drop `c` to `∅` with probability **0.15**): one network learns **both** `net(x_t, t, c)` and `net(x_t, t, ∅)` with shared weights
+- drop too rarely -> weak unconditional baseline; too often -> weak conditional guess (10 to 20 % is standard)
+
+
+---
+
+## History and negative prompts
+
+Why is it called *classifier-free*? Dhariwal & Nichol (2021) first steered samplers with a **separate classifier** trained on noisy images at every noise level (only worked for fixed class lists like ImageNet's 1,000 classes).
+
+- **Ho & Salimans (2022)** showed via Bayes' rule that `x̂₀(c) − x̂₀(∅)` points in the same direction as the classifier gradient, removing the extra network and unlocking free-form **captions** and **depth**
+
+**Negative prompts** reuse the same formula: put what you **do not** want into the `∅` slot (still two passes, as for plain CFG)
+
+<div class="problem-card"><b>Guidance with a negative prompt</b><p>x̂₀(neg) + w · (x̂₀(c) − x̂₀(neg))</p><p>steps toward prompt c and away from negative caption neg (two passes, as for plain CFG)</p></div>
+
+- typing `"blurry, extra fingers"` pushes away from the model's own notion of those (and can over-correct at high `w`)
+
+
+---
+
+## Two repairs for heavy guidance
+
+- **1. Rescale, do not clip** (*dynamic thresholding*, Imagen, Saharia et al. 2022): hard-clipping `x̂₀` to `[−1, 1]` flattens bright pixels to the same rail value; dividing by a high percentile of `|x̂₀|` keeps relative contrast intact
+- **2. Guide only in the middle** (*guidance interval*, Kynkäänniemi et al. 2024):
+  - at **high noise**, extrapolating pushes all seeds toward the same mean layout (killing variety); at **low noise**, the image is already decided
+  - turning `w` on only for the middle third **cuts passes by a third** (60 → 40) and improves ImageNet-512 FID (`1.81 → 1.40`)
+
+
+---
+
+## Crossing pairs and reflow
+
+<img src="../../lectures/L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 175px;" alt="left: random pairing between data and noise creates crossing straight lines so the learned average path bends; right: reflow re-pairs along the model's non-crossing paths so the lines stay straight">
+
+- **crossing pairs**: random `(x₀, ε)` pairs form an X; at an intersection the network cannot tell which pair it is on, so MSE predicts the **average velocity** (L17's denoiser in disguise: `v = (x_t − x̂₀) / t`), bending the path
+- **rectified flow (reflow; Liu et al. 2022)**: sample the trained model once to collect `(ε, generated x̃₀)` pairs, then **retrain** on those pairs
+- ODE trajectories **never cross**, so retraining eliminates crossings and straightens paths toward **1 to 4 steps** (toy squared path length drops 100×: `8.08 → 0.08`)
+
+
+---
+
+## Scaling the denoiser backbone: MLP -> U-Net -> DiT
+
+- **course digit net**: 3-layer MLP (`10⁶` weights, 15 min on a CPU, central processing unit)
+- **2020 to 2022 (DDPM, denoising diffusion probabilistic models; Stable Diffusion v1/v2)**: **U-Net** (convolutional encoder-decoder with skip connections + attention at coarse scales)
+- **2023 onward (DiT, Peebles & Xie 2023; SD3, Flux, Sora)**: **diffusion transformer**: patchify the latent into tokens and stack transformer blocks; quality scales cleanly with compute
+
+```text
+   64×64×4 latent, 2×2 patches  →  32×32 = 1,024 tokens (16 numbers each)
+   one full self-attention layer scores every pair:  1,024² = 1,048,576 scores
+```
+
+- remember that `n²` token-pair bill: it becomes the central bottleneck of **video diffusion** in Lecture 20
+

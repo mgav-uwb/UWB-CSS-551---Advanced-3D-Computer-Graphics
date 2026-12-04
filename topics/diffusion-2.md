@@ -10,8 +10,8 @@
 0. **Recap**: the big ideas of L17 (5-minute break after part 3)
 1. **Goals & examples**: what a production tool needs
 2. **Guidance**: how the denoiser follows a condition, and the cost
-3. **Space & scale**: compressed latents, captions via attention, DiT (diffusion transformer)
-4. **Speed**: flow matching, reflow, distillation (1,000 steps to 4)
+3. **Space & scale**: compressed latents (VAE), captions (CLIP, cross-attention)
+4. **Speed**: flow matching, distillation (1,000 steps to 4)
 5. **Control & 3D**: ControlNet, SDEdit (stochastic differential editing), score distillation
 6. **Evaluation**: FID (Fréchet inception distance), precision/recall, CLIP (contrastive language-image pretraining) score; **HW8** (homework 8)
 
@@ -122,7 +122,7 @@ Tuesday's MLP (multilayer perceptron) works on 20×20 digits; four gaps remain b
 | --- | --- | --- |
 | **weak control** | obey text prompts, negative prompts, depth, edges, sketches | conditioning, **CFG** (classifier-free guidance), cross-attention, **ControlNet**, **SDEdit** |
 | **tiny resolution** | 512×512+ color images on one consumer GPU (graphics processing unit) | **latent diffusion** (VAE, variational autoencoder, compression, 48× smaller) |
-| **slow sampling** | interactive 4 to 20 steps instead of 1,000 | **flow matching**, reflow, progressive distillation |
+| **slow sampling** | interactive 4 to 20 steps instead of 1,000 | **flow matching**, distillation |
 | **blind evaluation** | nearest-neighbor distance misses blur, variety & prompt fit | **FID**, **precision & recall**, **CLIP** score, extraction tests |
 
 
@@ -143,7 +143,7 @@ Tuesday's MLP (multilayer perceptron) works on 20×20 digits; four gaps remain b
 
 ### 2. Guided generation: what function should the network learn?
 
-<small>(~18 min)</small>
+<small>(~14 min)</small>
 
 
 ---
@@ -159,24 +159,6 @@ Tuesday's MLP (multilayer perceptron) works on 20×20 digits; four gaps remain b
 | **guidance** | amplifies conditional minus unconditional guess at sampling time | stacks with **all** of the above |
 
 - the first four decide **what the network sees**; guidance decides **how hard the sampler listens**
-
-
----
-
-## Inside the inputs: class slot and sinusoidal time
-
-The course's digit network (1,002,064 weights) concatenates three vectors into one flat input:
-
-```text
-   [ noisy image: 400 numbers | time t: 64 numbers | class c: 64 numbers ]  →  528 numbers
-
-   digit c = 0 … 9   →  learned 64-vector for that digit
-   "no class" (∅)    →  an eleventh learned 64-vector
-```
-
-- **time `t` becomes 64 sines & cosines** at 32 frequencies (same Fourier idea as L15 & L19): slow waves mark rough position in the run; fast waves separate neighboring steps
-- **one coin flip in training** (drop `c` to `∅` with probability **0.15**): one network learns **both** `net(x_t, t, c)` and `net(x_t, t, ∅)` with shared weights
-- drop too rarely -> weak unconditional baseline; too often -> weak conditional guess (10 to 20 % is standard)
 
 
 ---
@@ -199,7 +181,7 @@ Plain conditioning (`w = 1`) often produces muddy, hesitant prompt matches. Run 
 
 - `w = 0`: ignores `c`; `w = 1`: plain conditioning; `w > 1`: exaggerates `c`
 - Stable Diffusion's "guidance scale" is this `w`; Ho & Salimans's weight is this `w − 1`
-- guiding `x̂₀` or `ε̂` gives the **same** step
+- one network gives both guesses: training drops `c` to `∅` with probability 0.15
 - **cost**: two forward passes per step (**doubles** compute)
 
 </div><div style="flex:1 1 48%;">
@@ -210,17 +192,17 @@ Plain conditioning (`w = 1`) often produces muddy, hesitant prompt matches. Run 
 
 ---
 
-## History and negative prompts
+## Guidance is extrapolation
 
-Why is it called *classifier-free*? Dhariwal & Nichol (2021) first steered samplers with a **separate classifier** trained on noisy images at every noise level (only worked for fixed class lists like ImageNet's 1,000 classes).
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 42%; font-size:0.8em;">
 
-- **Ho & Salimans (2022)** showed via Bayes' rule that `x̂₀(c) − x̂₀(∅)` points in the same direction as the classifier gradient, removing the extra network and unlocking free-form **captions** and **depth**
+- from one noisy point, the denoiser makes two guesses: with no condition (`w = 0`) and with the class (`w = 1`)
+- guidance steps **past** the class guess along the line between them: `w = 2`, `w = 4`
+- far past it, the guess leaves the data: bold strokes, clamped pixels
 
-**Negative prompts** reuse the same formula: put what you **do not** want into the `∅` slot (still two passes, as for plain CFG)
-
-<div class="problem-card"><b>Guidance with a negative prompt</b><p>x̂₀(neg) + w · (x̂₀(c) − x̂₀(neg))</p><p>steps toward prompt c and away from negative caption neg (two passes, as for plain CFG)</p></div>
-
-- typing `"blurry, extra fingers"` pushes away from the model's own notion of those (and can over-correct at high `w`)
+</div><div style="flex:1 1 58%;">
+<img src="../../textbook/figures/diff-cfg-extrapolate.svg" class="media-shot" style="width:100%; max-height:400px;" alt="on the spiral, a noisy point; the unconditional guess near the center, the inner-class guess, and guesses at w = 2 and 4 further along the same line, leaving the spiral">
+</div></div>
 
 
 ---
@@ -250,65 +232,14 @@ Why is it called *classifier-free*? Dhariwal & Nichol (2021) first steered sampl
 <small class="credit">MrAlanKoh · CC BY-SA 4.0 · via Wikimedia Commons</small>
 
 - at scale, text-to-image sits near `w ≈ 7`; past that, colors clip and layouts collapse
-- **two clean repairs**: (1) **rescale** instead of clipping; (2) apply `w` only in the **middle** of sampling
-
-
----
-
-## Two repairs for heavy guidance
-
-- **1. Rescale, do not clip** (*dynamic thresholding*, Imagen, Saharia et al. 2022): hard-clipping `x̂₀` to `[−1, 1]` flattens bright pixels to the same rail value; dividing by a high percentile of `|x̂₀|` keeps relative contrast intact
-- **2. Guide only in the middle** (*guidance interval*, Kynkäänniemi et al. 2024):
-  - at **high noise**, extrapolating pushes all seeds toward the same mean layout (killing variety); at **low noise**, the image is already decided
-  - turning `w` on only for the middle third **cuts passes by a third** (60 → 40) and improves ImageNet-512 FID (`1.81 → 1.40`)
+- **negative prompt**: put the unwanted caption in the `∅` slot, so the step points away from it
 
 
 ---
 
 ### 3. What space should `x` live in? Latents, text, and architecture
 
-<small>(~20 min)</small>
-
-
----
-
-## Three scalings: from our digit MLP to Stable Diffusion
-
-| | course digit net | Stable Diffusion (2022) |
-| --- | --- | --- |
-| **the point `x`** | 20×20 gray (400 numbers) | **64×64×4 latent** (16,384 numbers) for a 512×512×3 image |
-| **the condition `c`** | class index (64-vector) | **caption** via CLIP (contrastive language-image pretraining) text encoder |
-| **the network** | 3-layer MLP (`10⁶` weights) | U-Net, later DiT (diffusion transformer), `~10⁹` weights |
-| **schedule, loss, sampler, CFG** | | **identical** |
-
-<img src="../../textbook/figures/diff-guidance-latent.svg" class="media-shot" style="max-height: 118px;" alt="left: guidance as extrapolation; right: latent diffusion encoder, denoiser with cross-attention, and decoder">
-
-
----
-
-## Scaling the point: latent diffusion (48× smaller)
-
-Denoising 786,432 pixel numbers 1,000 times per image is unaffordable. **Latent diffusion** (Rombach et al. 2022 = Stable Diffusion) compresses once, diffuses in latent space, and decodes once:
-
-<div class="def"><span class="tag">Definition (latent diffusion)</span>
-
-```text
-   z = E(x)                 encode image once
-   sample z by diffusion    run the entire L17 recipe on z
-   x = D(z)                 decode once
-```
-
-- x: 512×512×3 image (786,432 numbers); z: 64×64×4 latent (16,384 numbers, **48× fewer**); E, D: encoder and decoder
-
-</div>
-
-```text
-   numbers pushed through the denoiser per image:
-     1,000 steps on pixels:    786,432,000
-        30 steps on latents:       491,520      (1,600× fewer: 48× from the latent, 33× from fewer steps)
-```
-
-- latent space holds **layout, shape, and color**; the decoder re-synthesizes fine high-frequency texture
+<small>(~16 min)</small>
 
 
 ---
@@ -317,7 +248,8 @@ Denoising 786,432 pixel numbers 1,000 times per image is unaffordable. **Latent 
 
 <img src="../../textbook/figures/diff-pixel-vs-latent.svg" class="media-shot" style="max-height: 300px;" alt="top: noise of 786,432 numbers through a pixel denoiser for 1,000 steps to an image; bottom: noise of 16,384 numbers through a latent denoiser for 30 steps, then a VAE decoder once to the image; the VAE encoder is used only in training">
 
-- the denoiser, loss, schedule and sampler are **unchanged**; only the space they run in shrinks
+- **latent diffusion** (Rombach et al. 2022, Stable Diffusion): encode once, run the whole L17 recipe on the latent, decode once
+- the denoiser, loss, schedule and sampler are **unchanged**; only the space shrinks, 48×
 - two new pieces, trained **before** the diffusion model and then frozen: an **encoder** E (image to latent, training only) and a **decoder** D (latent to image, once per sample)
 
 
@@ -410,22 +342,6 @@ Replace the 64-number class slot with a sequence of **word vectors**, read by **
 
 ---
 
-## Scaling the denoiser backbone: MLP -> U-Net -> DiT
-
-- **course digit net**: 3-layer MLP (`10⁶` weights, 15 min on a CPU, central processing unit)
-- **2020 to 2022 (DDPM, denoising diffusion probabilistic models; Stable Diffusion v1/v2)**: **U-Net** (convolutional encoder-decoder with skip connections + attention at coarse scales)
-- **2023 onward (DiT, Peebles & Xie 2023; SD3, Flux, Sora)**: **diffusion transformer**: patchify the latent into tokens and stack transformer blocks; quality scales cleanly with compute
-
-```text
-   64×64×4 latent, 2×2 patches  →  32×32 = 1,024 tokens (16 numbers each)
-   one full self-attention layer scores every pair:  1,024² = 1,048,576 scores
-```
-
-- remember that `n²` token-pair bill: it becomes the central bottleneck of **video diffusion** in Lecture 20
-
-
----
-
 ## Break (5 minutes)
 
 <div style="text-align:center; font-size:2em; margin-top:1.5em;">5-minute break</div>
@@ -457,18 +373,23 @@ Diffusion (`√ᾱ_t·x₀ + √(1 − ᾱ_t)·ε`) traces a **quarter-circle ar
 </div>
 
 - **L17's variance = 1?** variance dips mildly to `0.5` at `t = 0.5` (normalized nets absorb it); no `β_k`, `ᾱ_t`, or `√(1 − ᾱ_t)` blowup
-- **same stack**: Stable Diffusion 3 and Flux pair flow matching with the same VAE latents, cross-attention, DiT, and CFG
+- **same stack**: Stable Diffusion 3 and Flux pair flow matching with the same VAE latents, cross-attention and CFG
 
 
 ---
 
-## Crossing pairs and reflow
+## Arc vs. straight line
 
-<img src="../../lectures/L18-diffusion-2/figures/reflow-crossing.svg" class="media-shot" style="max-height: 175px;" alt="left: random pairing between data and noise creates crossing straight lines so the learned average path bends; right: reflow re-pairs along the model's non-crossing paths so the lines stay straight">
+<div style="display:flex; gap:18px; align-items:center;"><div style="flex:0 0 42%; font-size:0.8em;">
 
-- **crossing pairs**: random `(x₀, ε)` pairs form an X; at an intersection the network cannot tell which pair it is on, so MSE predicts the **average velocity** (L17's denoiser in disguise: `v = (x_t − x̂₀) / t`), bending the path
-- **rectified flow (reflow; Liu et al. 2022)**: sample the trained model once to collect `(ε, generated x̃₀)` pairs, then **retrain** on those pairs
-- ODE trajectories **never cross**, so retraining eliminates crossings and straightens paths toward **1 to 4 steps** (toy squared path length drops 100×: `8.08 → 0.08`)
+- plot each method's two weights, on the image and on the noise
+- **diffusion** walks a quarter circle: `ᾱ_t + (1 − ᾱ_t) = 1`, so the variance stays **1**
+- **flow matching** walks the straight chord: at `t = 0.5`, variance `0.5² + 0.5² = 0.5`, a mild dip normalization layers absorb
+- a straight path is what lets big Euler steps stay on it
+
+</div><div style="flex:1 1 58%;">
+<img src="../../textbook/figures/diff-arc-vs-line.svg" class="media-shot" style="width:100%; max-height:420px;" alt="weight on the image against weight on the noise: diffusion follows a quarter circle from image to noise, flow matching the straight chord, with t = 0.5 marked on each">
+</div></div>
 
 
 ---
@@ -505,7 +426,7 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 | --- | --- | --- |
 | **DDPM** (2020) | stochastic reverse chain (fresh noise every step) | 1,000 |
 | **DDIM** (2021) | deterministic ODE (larger steps, repeatable) | 20 to 50 |
-| **flow matching + reflow** (2022) | straight paths from `(1 − t)x₀ + tε`, uncrossed by reflow | 4 to 20 |
+| **flow matching** (2022) | straight paths from `(1 − t)x₀ + tε` | 4 to 20 |
 | **progressive distillation** (2022) | student learns 2 teacher steps in 1; repeat 8× (guidance distillation, Meng et al. 2023, folds CFG in too) | 1,024 → **4** |
 | **consistency models** (2023) | map every point along an ODE trajectory straight to its end `x₀` | **1 to 2** |
 
@@ -548,20 +469,12 @@ Exact denoiser on the 2D spiral (300 samples, mean distance to data; lower is be
 
 ## SDEdit: start from a sketch or rough render
 
-**SDEdit** (Meng et al. 2021): noise a rough input to intermediate time `t₀`, then run DDIM to `0` (spiral sketch `(0.9, 0.9)`, 20 steps):
+**SDEdit** (Meng et al. 2021): noise a rough input to an intermediate level `t₀`, then denoise to 0
 
-```text
-   t₀ = 0.2  →  lands at (0.467, 0.377)   dist to data 0.016   moved from sketch 0.678
-   t₀ = 0.5  →  lands at (0.517, 0.248)   dist to data 0.006   moved from sketch 0.756
-   t₀ = 0.8  →  lands at (0.156, 0.084)   dist to data 0.010   moved from sketch 1.104
-```
+<img src="../../textbook/figures/diff-sdedit-strength.svg" class="media-shot" style="max-height: 230px;" alt="one sketch point off the spiral noised to t0 = 0.2, 0.5 and 0.8 with 40 seeds each; at 0.2 the results stay on the arm nearest the sketch, at 0.8 they spread over the whole spiral">
 
-<div style="display:flex; gap:18px; justify-content:center; align-items:flex-start;">
-<div style="text-align:center;"><img src="../../media/ai/hair-render-source.jpg" style="max-height:145px; width:auto; border-radius:6px;" alt="primitive hair render"><small class="credit">course primitive render</small></div>
-<div style="text-align:center;"><img src="../../media/ai/hair-render-realistic.jpg" style="max-height:145px; width:auto; border-radius:6px;" alt="realistic Gemini edit"><small class="credit">Gemini: "more realistic"</small></div>
-</div>
-
-- small `t₀` preserves composition closely; large `t₀` invents freely ("denoise strength" slider)
+- small `t₀` keeps the result near the sketch; large `t₀` keeps little of it: the "denoise strength" slider
+- the same idea on images: a primitive render in, a realistic one out (the examples slide)
 
 
 ---
@@ -600,12 +513,6 @@ Generated images have no single reference photo, so **FID** (Fréchet inception 
 - **blind spot 1**: **exact copies score best**: FID cannot catch memorization
 - **blind spot 2**: only sees what its features see (great FID can still draw six fingers)
 
-```text
-   toy 2-feature FID on digits:
-     half of real data vs. other half   0.12     exact copier (memorized)   0.40
-     blurred average                    0.65     guided network (w = 2)     0.88
-     uniform noise                     59.7
-```
 
 
 ---
@@ -625,13 +532,8 @@ Kynkäänniemi et al. (2019, arXiv:1904.06991) separate fidelity from variety us
 
 ## Judging prompt fit & originality: CLIP score and extraction tests
 
-**CLIP score** embeds image and caption into the same space and takes their **cosine similarity** (dot product of unit vectors):
+**CLIP score**: embed the image and the caption with CLIP's two encoders and take their **cosine similarity**
 
-```text
-   image embedding   (0.6, 0.8, 0)
-   caption A         (0.8, 0.6, 0)   →   cosine 0.96   (strong match)
-   caption B         (0,   0.6, 0.8) →   cosine 0.48   (weak match)
-```
 
 - measures prompt following, **not** visual quality (a blurry image matching the caption can score high)
 
