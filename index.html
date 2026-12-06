@@ -102,7 +102,7 @@
   .chip.lec .t{font-weight:600} .chip.lec .d{display:block;font-size:11.5px;color:var(--dim)}
   .marks{display:flex;gap:8px;margin-top:8px;align-items:center}
   .marks:empty{display:none}
-  a.chip.hwc{padding:4px 11px} .chip.hwc .t::before{content:"🛠 "}
+  a.chip.hwc{padding:4px 11px} .chip.hwc .t::before{content:"🛠 "} .chip.hwc.prc .t::before{content:"📄 "}
   .qm{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:7px;padding:3px 9px;color:var(--ink)}
   .qm.exam{border-color:#bf6a14;color:#bf6a14}
 
@@ -284,6 +284,7 @@ const QUICKLINKS = [
   { href:"syllabus/index.html", emo:"📜", title:"Syllabus", desc:"format, grading, policies" },
   { href:"schedule/index.html", emo:"🗓️", title:"Schedule", desc:"every meeting, quiz, homework" },
   { href:"homework/index.html", emo:"🛠️", title:"Homework", desc:"eight assignments, two tracks" },
+  { href:"practice/final/index.html", emo:"📝", title:"Practice final", desc:"part 1's format, the topic list, the essay question" },
   { href:"#demos", emo:"🎛️", title:"Demos", desc:"every interactive demo" },
   { href:"glossary/index.html", emo:"🔤", title:"Glossary", desc:"244 terms, linked to the text and lectures" },
   { href:"people/index.html", emo:"🧑‍🔬", title:"People", desc:"212 people and 115 organizations of graphics history" },
@@ -543,9 +544,9 @@ const WEEKS = [
     handouts:["images"], demos:["diffusion-image","image-lab","dims-lab","dct-lab"] },
   { id:"W10", title:"Diffusion models I and II", tue:"L17", thu:"L18", hw:HW(8), quiz:"Q7 (Canvas)", neural:true,
     handouts:["diffusion"], demos:["diffusion-image","diffusion-2d","diffusion-digits","diffusion-net","diffusion-path"] },
-  { id:"W11", title:"Learned scenes; generative 3D and video", tue:"L19", thu:"L20", hw:null, quiz:"Q8 (Canvas)", neural:true,
+  { id:"W11", title:"Learned scenes; generative 3D and video", tue:"L19", thu:"L20", hw:null, quiz:"Q8 (Canvas)", practice:true, neural:true,
     handouts:["scenes"], demos:["volume-lab","gsplat"] },
-  { id:"F",   title:"Final examination, Thursday December 17, 5:45 PM", tue:null, thu:null, hw:null, quiz:"Final", handouts:[], demos:[] },
+  { id:"F",   title:"Final examination, Thursday December 17, 5:45 PM", tue:null, thu:null, hw:null, quiz:"Final", practice:true, handouts:[], demos:[] },
 ];
 
 const quickCell = q => `
@@ -566,7 +567,7 @@ const sessionCell = w => `
         <div><div class="ctitle">${w.title}</div></div>
       </div>
       ${w.id === "F" ? "" : `<div class="pair">${lecChip("Tue", w.tue) + lecChip("Thu", w.thu)}</div>`}
-      <div class="marks">${[].concat(w.hw || []).map(h => `<a class="chip hwc" href="${h.href}"><span class="t">HW${h.n}</span></a>`).join("")}${w.quiz ? `<span class="qm${/Final/.test(w.quiz) ? " exam" : ""}">${w.quiz}</span>` : ""}</div>
+      <div class="marks">${[].concat(w.hw || []).map(h => `<a class="chip hwc" href="${h.href}"><span class="t">HW${h.n}</span></a>`).join("")}${w.quiz ? `<span class="qm${/Final/.test(w.quiz) ? " exam" : ""}">${w.quiz}</span>` : ""}${w.practice ? `<a class="chip hwc prc" href="practice/final/index.html"><span class="t">Practice final</span></a>` : ""}</div>
     </div>
   </div>`;
 
