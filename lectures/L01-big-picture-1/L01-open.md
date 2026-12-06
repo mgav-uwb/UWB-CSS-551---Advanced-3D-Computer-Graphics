@@ -29,6 +29,9 @@
   outside a code fence.
   EDIT 2026-11-30: the Grading slide follows the syllabus as re-planned 2026-10-25 (final 500, quizzes 250 as the
   best 5 of 8 at 50, homework 250 at 31.25 each, no midterm); the plan above is superseded.
+  EDIT 2026-12-05: the final in two parts (redesign of 2026-12-04): 15 questions on paper (300), then an essay
+  on Canvas in the room (200); the cheat sheet kept through both parts, penalty 250.
+  EDIT 2026-12-06: part 1 is 25 questions (15 quick at 8, 5 conceptual at 16, 5 computed at 20), still 300.
 -->
 
 ## CSS 551
@@ -76,13 +79,13 @@ How a computer turns a description of a 3D world into a picture, and, increasing
 
 | Component | Points | Detail |
 | --- | --- | --- |
-| Final | 500 | Thursday December 17, 5:45 to 7:45 PM, on paper, 25 questions × 20 points, cumulative |
+| Final | 500 | Thursday December 17, 5:45 to 7:45 PM, cumulative: 25 questions on paper (300), then an essay on Canvas in the room (200) |
 | Weekly quizzes, 8 | 250 | 50 points each, **best 5 count**; Quizzes 1 and 2 on paper, 3 to 8 on Canvas; no make-ups |
 | Homework, 8 | 250 | 31.25 each: the rubric score out of 100, times 0.3125 |
 
 There is no midterm.
 
-**The final**: one **handwritten** cheat sheet, both sides. **Everyone hands in a sheet**: the cheat sheet, or your name and "I did not use a cheat sheet". Otherwise **50 %** off.
+**The final**: one **handwritten** cheat sheet, both sides, kept through both parts. **Everyone hands in a sheet**: the cheat sheet, or your name and "I did not use a cheat sheet". Otherwise **250 points** off, half the exam.
 
 
 ---

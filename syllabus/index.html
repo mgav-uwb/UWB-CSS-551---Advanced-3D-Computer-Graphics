@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!-- CSS 551 AU26 syllabus: the authority for grading and policies (Canvas holds only submissions, grades and
      announcements; see canvas/README.md). Points and policies decided 2026-09-30, mirroring CSS 343 AU26;
-     re-planned 2026-10-25 (no midterm, Canvas quizzes from Quiz 3, final 500 / quizzes 250 / homework 250).
+     re-planned 2026-10-25 (no midterm, Canvas quizzes from Quiz 3, final 500 / quizzes 250 / homework 250);
+     the final redesigned 2026-12-04 (questions on paper, 300, and an essay on Canvas in the room, 200); part 1
+     as 25 questions in three sections 2026-12-06 (15 quick at 8, 5 conceptual at 16, 5 computed at 20).
      Styled like the hub. -->
 <html lang="en">
 <head>
@@ -90,10 +92,10 @@
 </ul>
 
 <h2>Grading</h2>
-<p>The course is worth <b>1000 points</b>, and a point is always 0.1 % of the grade: your points divided by 10 is your percentage. Half the points (the final) are on paper, in person. There is no midterm.</p>
+<p>The course is worth <b>1000 points</b>, and a point is always 0.1 % of the grade: your points divided by 10 is your percentage. Half the points (the final) are earned in person: 300 on paper and 200 for an essay written in the room on Canvas. There is no midterm.</p>
 <table>
   <tr><th>Component</th><th>Items</th><th>Points each</th><th>Counted</th><th>Points</th><th>Weight</th></tr>
-  <tr><td>Final exam</td><td>1</td><td>500 (25 questions, 20 each)</td><td>1</td><td>500</td><td>50 %</td></tr>
+  <tr><td>Final exam</td><td>1</td><td>500 (25 questions on paper, 300; an essay, 200)</td><td>1</td><td>500</td><td>50 %</td></tr>
   <tr><td>Weekly quizzes</td><td>8</td><td>50 (8 questions)</td><td>best 5</td><td>250</td><td>25 %</td></tr>
   <tr><td>Homework</td><td>8</td><td>31.25 (the rubric score out of 100 times 0.3125)</td><td>all 8</td><td>250</td><td>25 %</td></tr>
   <tr><th>Total</th><td></td><td></td><td></td><th>1000</th><th>100 %</th></tr>
@@ -177,16 +179,30 @@
 </div>
 <h3>Final exam</h3>
 <p>
-  One exam, the final: multiple choice, on paper, in person, 500 points (25 questions, 20 points each),
-  Thursday, December 17, 5:45&ndash;7:45 PM, cumulative over the whole course. There is no midterm. No
-  make-up exam, earlier or later. Bring a pencil; no devices.
+  One exam, the final: Thursday, December 17, 5:45&ndash;7:45 PM, in person, cumulative over the whole
+  course (inverse rendering is not on it), 500 points in two parts. There is no midterm, and no make-up
+  exam, earlier or later.
 </p>
+<ul>
+  <li><b>Part 1, on paper</b> (60 minutes, 300 points): 25 multiple-choice questions in three sections.
+  Fifteen quick questions (about a minute each), 8 points each; five conceptual questions, 16 points each;
+  five computed by hand (the quaternion sign under slerp, world to local through a scene graph, a point to
+  its pixel, aliasing in time, a ray against a triangle), 20 points each. The last page is a formula sheet.
+  Bring a pencil; no devices.</li>
+  <li><b>Part 2, on Canvas</b> (50 minutes, 200 points): one essay, typed in the room after part 1 is
+  collected, on your laptop, with Canvas the only window open and no AI tools. The question, given in
+  advance: &ldquo;Where do you see computer graphics going in the next five years? Make one or two specific predictions about how images, 3D content, or interactive graphics will be created. Ground your argument in methods from this course: name the specific methods involved, explain where they succeed and fall short today, and identify what would have to change in computation, data, or methods for your prediction to come true. Finally, discuss what could stop it (technical, economic, legal, or ethical obstacles) or what will stay hard.&rdquo; It is
+  graded on four criteria, 50 points each: grounding in the course's methods, a claim specific enough to
+  check, an argument from today's strengths and failures, and the limits (technical, economic, legal, or ethical). Without a laptop, you write on paper: tell the
+  instructor by Tuesday, December 15.</li>
+</ul>
+<p>The <a href="../practice/final/index.html">practice final</a> has part 1's format with other questions and worked answers, and the essay question with its rubric.</p>
 <div class="box warn">
   <b>One handwritten cheat sheet.</b> You may bring one sheet of US Letter paper, both sides,
-  written by hand by you: not printed, photocopied, typed, or printed from a tablet. <b>Everyone hands in
-  a sheet with the exam</b>: your cheat sheet, or, if you did not use one, a sheet with your name and the
+  written by hand by you: not printed, photocopied, typed, or printed from a tablet. It stays with you
+  through both parts. <b>Everyone hands in a sheet on leaving</b>: your cheat sheet, or, if you did not use one, a sheet with your name and the
   written statement &ldquo;I did not use a cheat sheet.&rdquo; No sheet handed in, or a cheat sheet that is
-  not handwritten, costs <b>50 % of the exam's points</b>.
+  not handwritten, costs <b>250 points</b>, half of the exam's 500.
 </div>
 
 <h2>Policies</h2>
@@ -234,7 +250,7 @@
 </p>
 
 <footer>
-  CSS 551 · Autumn 2026 · Dr. Marcel Gavriliu. Syllabus v3.0, 2026-10-25.
+  CSS 551 · Autumn 2026 · Dr. Marcel Gavriliu. Syllabus v3.1, 2026-12-04.
 </footer>
 <script type="module">import { mountExtras } from "../lib/site-extras.js?v=27"; mountExtras();</script>
 </body>
