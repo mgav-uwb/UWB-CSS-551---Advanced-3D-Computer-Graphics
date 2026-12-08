@@ -57,7 +57,7 @@ Note: State the inverse problem, list what a good answer must deliver, and fly a
 
 ## The goal: flip the rendering arrow (inverse rendering)
 
-All quarter we built **forward** rendering: an artist authors geometry and lights, and the pipeline projects them into pixels. Tonight runs the arrow the other way:
+Traditional 3D graphics runs **forward**, from geometry to images: an artist authors geometry and lights, and the pipeline projects them into pixels. Tonight runs the arrow the other way:
 
 ```text
    forward rendering:   3D scene (meshes, materials, lights)  ──render──▶  image
