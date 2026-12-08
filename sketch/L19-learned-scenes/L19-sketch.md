@@ -365,10 +365,10 @@ Note: The scene is flat so training runs live: circles, a rotated box, a mirror,
 ## Fit the field: run the march backwards, live
 
 <div class="cockpit" data-demo="volume-lab" data-controls="view:train.fit"><pre class="viz-fallback">  Volume Lab, Fit the field: a 64 x 64 grid of density and color, rendered by the same
-  sum as the one-ray slides and fit to the photos by Adam; the loss falls from 0.080
-  to 0.00076 in 90 steps (11.0 dB to 31.8 dB on the training photos).</pre></div>
+  sum as the one-ray slides and fit to the photos by Adam; the loss falls from 0.070
+  to 0.00053 in 90 steps (11.5 dB to 33.3 dB on the training photos).</pre></div>
 
-Note: A 64 by 64 grid holds a density sigma and a color at each node; a pixel is the same sum as on the one-ray slides, the sum of T alpha c plus what is left times the background. The loss is the squared error against the photos, and its gradient runs back through the sum to the grid. Press play and watch the density gather on the circles and the box out of a uniform haze; restart and plus 10 step by hand. Every step uses all the photos, so the run is the same every time: the loss falls from 0.080 to 0.00076 in 90 steps, 11.0 to 31.8 dB on the training photos. The color cannot depend on direction here, so the mirror and the glass are only approximated.
+Note: A 64 by 64 grid holds a density sigma and a color at each node; a pixel is the same sum as on the one-ray slides, the sum of T alpha c plus what is left times the background. The loss is the squared error against the photos, and its gradient runs back through the sum to the grid. Press play and watch the density gather on the circles and the box out of a uniform haze; restart and plus 10 step by hand. Every step uses all the photos, so the run is the same every time: the loss falls from 0.070 to 0.00053 in 90 steps, 11.5 to 33.3 dB on the training photos. The color cannot depend on direction here, so the mirror and the glass are only approximated.
 
 ---
 
@@ -377,10 +377,10 @@ Note: A 64 by 64 grid holds a density sigma and a color at each node; a pixel is
 ## A camera the training never used, live
 
 <div class="cockpit" data-demo="volume-lab" data-controls="view:train.unseen"><pre class="viz-fallback">  Volume Lab, No photo reaches: drag a new camera around the ring. Full ring of 16:
-  31.8 dB on the photos, 22.0 dB from new cameras. One side only: 24.6 dB near the
-  photos, 10.4 dB from the far side; unseen nodes hold density where there is none.</pre></div>
+  33.3 dB on the photos, 21.7 dB from new cameras. One side only: 20.7 dB near the
+  photos, 10.8 dB from the far side; unseen nodes hold density where there is none.</pre></div>
 
-Note: Drag the new camera around the ring and watch the error curve: it peaks at each training camera and falls between them; even with the full ring, a camera 10 degrees from the nearest photo gets only about 15 dB, against 31.8 on the photos themselves. Switch to "one side only" and drag the camera to the far side: the learned strip is nearly black, 10.4 dB, because no photo saw the far side of anything. With three clusters of cameras, nodes that no ray sees hold a density of about 7.8 where the true density is zero: floaters. More photos from more directions close the gap: 32 photos give 27.4 dB on average. The view train.novel shows the true and learned strips side by side.
+Note: Drag the new camera around the ring and watch the error curve: it peaks at each training camera and falls between them; even with the full ring, a camera 10 degrees from the nearest photo gets only about 16 dB, against 33.3 on the photos themselves. Switch to "one side only" and drag the camera to the far side: the learned strip is nearly black, 10.8 dB, because no photo saw the far side of anything. With three clusters of cameras, nodes that no ray sees hold a density of about 9.0 where the true density is zero: floaters. More photos from more directions close the gap: 32 photos give 24.8 dB on average. The view train.novel shows the true and learned strips side by side.
 
 ---
 
@@ -561,11 +561,11 @@ Note: Computed: two splats 0.3 apart, each with peak opacity 0.7, one pixel ray 
 The same fitting objective, with no network: `$\theta$` is **every number of every splat** (center, scale, rotation, opacity, color).
 
 - `$\operatorname{render}$` is project, sort, blend; each step renders a training view, compares, and Adam nudges every splat: too red gets less red, misplaced slides over
-- `$\operatorname{error}$`: pixel difference plus SSIM (structural similarity)
+- `$\operatorname{error}$`: pixel difference plus **SSIM** (structural similarity): compares small windows of the two images for matching mean brightness, contrast and pattern (1 = identical), so it catches blur and lost texture that a per-pixel average forgives
 - unlike a network's weights, every parameter **means something**: you can read the scene straight off `$\theta$`
 - and the number of parameters can change during training (next slide)
 
-Note: Contrast with NeRF: there theta is the MLP's weights, and the scene is only available by querying the network. Here theta is the scene. The course's own fit of the ray-traced scene (19,791 splats, about 70 s, pure JavaScript) is exactly this loop without growing or pruning.
+Note: Contrast with NeRF: there theta is the MLP's weights, and the scene is only available by querying the network. Here theta is the scene. The loss is 0.8 times the mean absolute pixel difference plus 0.2 times (1 − SSIM); SSIM uses 11 by 11 pixel windows and multiplies three comparisons: means (brightness), standard deviations (contrast) and correlation (structure). The course's own fit of the ray-traced scene (19,791 splats, about 70 s, pure JavaScript) is exactly this loop without growing or pruning.
 
 ---
 
@@ -573,7 +573,7 @@ Note: Contrast with NeRF: there theta is the MLP's weights, and the scene is onl
 
 3DGS **grows and prunes** splats during optimization (about 30,000 steps, under an hour):
 
-- **start**: one splat per SfM point; loss is pixel error plus **SSIM** (structural similarity)
+- **start**: one splat per SfM point; same loss, pixel error plus SSIM
 - **prune**: delete nearly transparent splats; periodically reset all opacities near zero so floaters must earn their place again
 
 <img src="../../lectures/L19-learned-scenes/figures/clone-split.svg" class="media-shot" style="max-height: 170px;" alt="small Gaussian under high pull is cloned along gradient; large Gaussian is split into two smaller Gaussians">
@@ -598,14 +598,14 @@ Note: Score the methods, compare all three representations against the opening t
 | --- | --- | --- |
 | **PSNR** (peak signal-to-noise ratio, dB) | per-pixel squared error, log scale | higher |
 | **SSIM** (structural similarity) | local brightness, contrast, structure | higher |
-| **LPIPS** (learned perceptual image patch similarity) | distance between deep features | lower |
+| **LPIPS** (learned perceptual image patch similarity) | distance between a trained network's features, weighted to match human judgments | lower |
 
 **Mip-NeRF 360 benchmark** (Kerbl et al. 2023):
 - **Mip-NeRF 360**: `27.69 dB` · `48 hours` training · `0.06 fps`
 - **3D Gaussian splatting**: `27.21 dB` · `41 minutes` training · `134 fps` · `734 MB`
 - `0.48 dB` lower PSNR (about 12 % more squared error) for **over 2,000× faster rendering**
 
-Note: Diffusion had no reference photo, hence FID in L18. Learned scenes keep some photos out of training and compare against them directly.
+Note: LPIPS (Zhang et al. 2018) uses features from a classification network such as AlexNet or VGG; the per-channel weights were fit to about 150,000 human two-alternative judgments. 0 means the features match. It scores blur as bad even when PSNR is fine. Diffusion had no reference photo, hence FID in L18. Learned scenes keep some photos out of training and compare against them directly.
 
 ---
 
