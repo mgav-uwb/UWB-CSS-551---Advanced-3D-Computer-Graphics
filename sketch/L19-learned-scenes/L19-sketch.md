@@ -252,6 +252,23 @@ Note: The gradient intuition: if a pixel is too red, the samples that contribute
 
 ---
 
+## Volume Lab's training: what is simplified
+
+| real NeRF | Volume Lab |
+| --- | --- |
+| a 3D scene, photos with millions of pixels | a **flat 2D scene**; each "photo" is **one row of 48 pixels** |
+| poses estimated by structure from motion | poses **known exactly** |
+| a multilayer perceptron (MLP) with positional encoding | a **64 × 64 grid** of density and color, blended between cells |
+| color depends on the view direction | **one color per cell**, the same from every direction |
+| random batches of rays, hours on a GPU | **every ray every step**, seconds in the browser |
+| real photos: noise, exposure, moving things | **noise-free** ray-traced photos |
+
+- kept: the march and its sum `C = Σ Tᵢ αᵢ cᵢ`, the loss against the photos, and Adam moving every number
+
+Note: The grid replacing the network is the same move Plenoxels and DVGO made, so it is not a toy trick. Things the simplification hides: the cost of a network query, view-dependent highlights (the mirror and glass come out as averages here, as in the 3D figure later), and pose errors. Things it keeps: what training can and cannot see, which is the point of the next three slides.
+
+---
+
 <!-- .slide: class="demo-full" -->
 
 ## Training photos: one scene, sixteen cameras
