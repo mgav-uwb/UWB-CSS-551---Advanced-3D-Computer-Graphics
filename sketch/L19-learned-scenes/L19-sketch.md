@@ -367,6 +367,18 @@ Note: The limitation in one picture. The ray-traced mirror reflects the red and 
 
 ---
 
+## Glass and mirror: no single color per point
+
+<img src="../../textbook/figures/ls-glass-views.png" class="media-shot" style="max-height: 290px;" alt="close-ups of the glass ball and the mirror ball from four cameras round the ring: the true render changes with the camera, the learned grid and the fitted splats stay one blurry ball; peak signal-to-noise ratio under each column">
+
+- photo fitting, like triangulation, assumes a point has **one color from every camera**; glass and mirrors break that
+- grid and splats both fall back to an **average**: about 12 dB on the glass ball, 18 dB on the mirror, 24 to 25 dB elsewhere
+- larger NeRF and 3DGS fits may instead build a false **virtual scene** behind the surface
+
+Note: Same eight held-out ring views as the 23 dB average, split by what the ray hit first. Glass pixels: full-ring grid 12.3 dB, fitted splats 12.2 dB (peak signal-to-noise ratio, PSNR). Mirror pixels: 18.1 and 18.0 dB. Everything else: 25.3 and 23.6 dB. The one-sided grid is worse everywhere, 11.6, 14.4 and 20.2 dB. In the pictures, the true glass ball shows the checker floor upside down and shifted, differently from each side; the learned ball is a pale lump. Triangulation (the camera-poses section) works because the same scene point looks the same from two cameras; refraction and reflection break that, so the fit has nothing consistent to find and averages. A fit with enough freedom, a network that sees the viewing direction or splats with spherical harmonics, can instead put a copy of the reflected scene behind the mirror, which looks right from the photographed cameras and wrong from others.
+
+---
+
 ### 5. Back to primitives: 3D Gaussian splatting
 
 <small>(~20 min)</small>
