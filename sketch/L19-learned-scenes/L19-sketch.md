@@ -280,20 +280,21 @@ Note: Computed with the Volume Lab program's own fitter (Encoding topic, "Fit a 
 
 ## NeRF's samples: density along the ray (HW8 `renderRay`)
 
-Step along each pixel's ray by `$\delta$` (delta), query `$F$` at each sample for `$\sigma_i$` and `$\mathbf{c}_i$`, and turn density into opacity:
+Step along each pixel's ray by `$\delta$` (delta); at each sample, call both branches, then turn density into opacity:
 
 <div class="def"><span class="tag">Volume rendering (HW8 <code>renderRay</code>)</span>
 
-<div class="tex" role="img" aria-label="αᵢ = 1 − exp(−σᵢ δ), then the compositing law C = Σ Tᵢ αᵢ cᵢ">
+<div class="tex" role="img" aria-label="pᵢ = o + i δ d; (σᵢ, hᵢ) = F_σ(pᵢ); cᵢ = F_c(hᵢ, d); αᵢ = 1 − exp(−σᵢ δ); then C = Σ Tᵢ αᵢ cᵢ">
+\[ \mathbf{p}_i = \mathbf{o} + i\,\delta\,\mathbf{d}, \qquad (\sigma_i, \mathbf{h}_i) = F_{\sigma}(\mathbf{p}_i), \qquad \mathbf{c}_i = F_{\mathbf{c}}(\mathbf{h}_i, \mathbf{d}) \]
 \[ \alpha_i = 1 - e^{-\sigma_i \delta}, \qquad \text{then} \qquad C = \sum_i T_i\, \alpha_i\, \mathbf{c}_i \]
 </div>
 
-- `$\sigma_i$` (sigma): density at sample `$i$`; `$\delta$`: the step; the sum is the compositing law of the building blocks
+- `$\mathbf{o}$`: the camera center; `$\mathbf{d}$`: the ray direction, the same for every sample on the ray; `$\sigma_i$` (sigma): density at sample `$i$`; the sum is the compositing law of the building blocks
 
 </div>
 
 - storing **density** rather than opacity makes the result independent of the step: two half-steps stop the same light as one full step
-- about 192 samples per ray, each one network query
+- about 192 samples per ray, each one call to both branches
 
 Note: The only NeRF-specific line is alpha from density. Everything else is the compositing slide.
 
