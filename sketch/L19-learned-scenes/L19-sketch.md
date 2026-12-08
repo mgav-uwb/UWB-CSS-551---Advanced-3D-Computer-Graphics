@@ -91,7 +91,7 @@ Note: Each design choice tonight answers one row of this table. Return to it on 
 
 ## A real learned scene, live
 
-<div class="cockpit" data-demo="gsplat" data-controls="fov"><pre class="viz-fallback">  a real 3D Gaussian Splatting scene rendered live: ~240,000 translucent
+<div class="cockpit" data-demo="gsplat" data-controls="fov,orbit,elev"><pre class="viz-fallback">  a real 3D Gaussian Splatting scene rendered live: ~240,000 translucent
   3D Gaussians projected and blended in your browser. Drag fov (field of view);
   click to orbit and fly. The leaves are soft translucent blobs: no triangle mesh, no textures.
 
@@ -393,7 +393,7 @@ Note: This is the course's project-and-rasterize pipeline with soft ellipsoids i
 
 ## 3DGS live: the bonsai, rasterized
 
-<div class="cockpit" data-demo="gsplat" data-controls="fov"><pre class="viz-fallback">  the bonsai again, now read as 3DGS: about 240,000 Gaussians, each projected to a
+<div class="cockpit" data-demo="gsplat" data-controls="fov,orbit,elev"><pre class="viz-fallback">  the bonsai again, now read as 3DGS: about 240,000 Gaussians, each projected to a
   screen ellipse, sorted by depth and blended front to back, every frame, in your browser.
   Drag fov: every ellipse rescales together. Fly close to a leaf: single splats show.
 
@@ -409,7 +409,7 @@ Note: Same scene as the opening, now with the vocabulary. Fly into a leaf until 
 
 ## 3DGS live: our scene as splats
 
-<div class="cockpit" data-demo="gsplat-learned" data-controls="fov"><pre class="viz-fallback">  the ray traced scene of the last two slides, as 19,791 fitted 3D Gaussians (a 0.6 MB .splat file)
+<div class="cockpit" data-demo="gsplat-learned" data-controls="fov,orbit,elev"><pre class="viz-fallback">  the ray traced scene of the last two slides, as 19,791 fitted 3D Gaussians (a 0.6 MB .splat file)
   in the same viewer as the bonsai: each splat is projected to a screen ellipse, sorted by depth
   and blended front to back, every frame, in your browser.
 

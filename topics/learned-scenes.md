@@ -515,7 +515,7 @@ Every few hundred iterations, a Gaussian whose **screen-space position gradient*
 
 ## A real splat scene, live
 
-<div class="cockpit" data-demo="gsplat" data-controls="fov"><pre class="viz-fallback">  a real 3D Gaussian Splatting scene, rendered live: ~240,000 translucent
+<div class="cockpit" data-demo="gsplat" data-controls="fov,orbit,elev"><pre class="viz-fallback">  a real 3D Gaussian Splatting scene, rendered live: ~240,000 translucent
   3D Gaussians, projected and blended back-to-front: a rasterizer, in your
   browser. Drag fov (field of view), the lens; click to explore and fly. Notice the soft,
   translucent edges: no triangle mesh, no textures, only fuzzy blobs.
