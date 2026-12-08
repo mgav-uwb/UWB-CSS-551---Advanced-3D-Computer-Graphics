@@ -34,10 +34,10 @@ Note: Tonight has one idea that carries both methods: a pixel's color is a runni
 
 ## Tonight's arc
 
-1. **Goal**: inverse rendering, the live bonsai, and camera poses
-2. **What function is a 3D scene?**: NeRF `$F(\mathbf{p}, \mathbf{d}) = (\mathbf{c}, \sigma)$`, why direction enters late, positional encoding
-3. **Rendering a field**: one ray, the compositing law (HW8), occlusion, Volume Lab
-4. **Training**: run the march backwards, and what training cannot see
+1. **Goal**: inverse rendering and the live bonsai
+2. **Building blocks**: cameras and rays, poses from SfM (structure from motion), the compositing law, fitting through a renderer
+3. **NeRF**: the scene as a function `$F(\mathbf{p}, \mathbf{d}) = (\mathbf{c}, \sigma)$`, its samples along a ray (HW8), Volume Lab
+4. **Training NeRF**: random rays, and what training cannot see
 5. **3D Gaussian splatting**: projection, sort and blend (HW8), popping, growing and pruning splats
 6. **Close**: evaluation, choosing a representation, scene vs. image
 
@@ -49,9 +49,9 @@ Note: L18 ended on a limitation: image diffusion has no 3D scene and no movable 
 
 ### 1. The goal, and a learned scene live
 
-<small>(~10 min)</small>
+<small>(~8 min)</small>
 
-Note: State the inverse problem, list what a good answer must deliver, fly around a real capture, and name the one prerequisite: known camera poses.
+Note: State the inverse problem, list what a good answer must deliver, and fly around a real capture.
 
 ---
 
@@ -103,14 +103,33 @@ Note: Fly around the bonsai. Point at the leaf edges: soft and translucent, no t
 
 ---
 
-## Prerequisite: camera poses from structure from motion (SfM)
+### 2. Building blocks
 
-Training needs **where every camera stood**; SfM recovers it from the photos alone:
+<small>(~15 min)</small>
+
+Note: Four pieces that NeRF and 3DGS share: rays from known cameras, where the cameras come from, how samples along a ray become one pixel, and how a renderer becomes something gradient descent can fit. After this section the two methods differ only in what the samples are and what the parameters are.
+
+---
+
+## Cameras and rays
+
+- a camera **pose** is a rotation and a position `$(R, t)$`; with the projection it gives L09's `$V$` and `$P$`
+- run `$V$` and `$P$` backwards: every pixel becomes **one 3D ray**, an origin (the camera center) and a direction `$\mathbf{d}$`
+- a pixel's color is whatever light arrives along its ray; a learned scene must explain **every ray of every photo**
+- the same point seen by several cameras lies on several rays: where they **cross**, the photos pin it down
+
+Note: Everything tonight is about rays: NeRF samples along them, 3DGS projects splats onto the pixels they come from. The rays only exist once the poses are known, which is the next slide.
+
+---
+
+## Poses from photos: structure from motion (SfM)
+
+Rays need **where every camera stood**; SfM recovers it from the photos alone:
 
 1. **detect and match features**: distinctive keypoints in each photo, found again in overlapping photos
 2. **estimate camera poses**: solve for each photo's rotation and position `$(R, t)$`
 3. **triangulate and bundle-adjust**: intersect matched rays into a **sparse 3D point cloud**, then jointly nudge all poses and points until every point reprojects onto its keypoints
-4. **hand off**: 3DGS starts one Gaussian at each sparse point and uses the poses to render every training view
+4. **hand off**: the poses define every training ray; 3DGS (section 5) also starts its blobs at the sparse points
 
 - the standard tool is **COLMAP** (Schönberger and Frahm 2016); on large or unordered photo sets it can take longer than training itself
 
@@ -131,11 +150,61 @@ Note: Every learned-scene paper assumes the poses are given. They come from this
 
 ---
 
-### 2. What function represents a 3D scene? (NeRF)
+## Front-to-back compositing: one law for both methods
 
-<small>(~12 min)</small>
+Along a ray, samples `$i = 1, 2, \dots$` come nearest first. Each has an opacity `$\alpha_i$` (alpha, 0 to 1: how much light it stops) and a color `$\mathbf{c}_i$`:
 
-Note: L17 lens: a neural network is a smooth function approximator y = f(x) with weights θ. If the scene has no triangles, what function is the scene?
+<div class="def"><span class="tag">Compositing law</span>
+
+<div class="tex" role="img" aria-label="Tᵢ = Π over j less than i of (1 − αⱼ),  C = Σ Tᵢ αᵢ cᵢ + T_end · background">
+\[ T_i = \prod_{j \lt i} (1 - \alpha_j), \qquad C = \sum_i T_i\, \alpha_i\, \mathbf{c}_i \; + \; T_{\text{end}} \cdot \text{background} \]
+</div>
+
+- `$T_i$`: transmittance, the light still left when the ray reaches sample `$i$` (Π, capital pi, is a product; Σ, capital sigma, a sum)
+
+</div>
+
+- read `$C$` aloud: **what is left (`$T_i$`) × what this sample stops (`$\alpha_i$`) × its color (`$\mathbf{c}_i$`)**
+- **NeRF** gets its samples by marching through a field; **3DGS** gets them from sorted splats; the sum is the same
+
+Note: This is the over operator from L10's blending, applied front to back. Every later slide that composites (HW8 renderRay and compositeSplats) is this law with a different source of samples.
+
+---
+
+## Occlusion without a depth buffer
+
+<img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 260px;" alt="transmittance stepping down from 1 to 0.07 across five samples with weights peaking on the dense red samples">
+
+- a dense sample drives `$T$` toward **zero**, so everything behind it is multiplied by almost zero
+- **no z-buffer, no sorting of surfaces**: occlusion comes out of the running product
+- HW8's five-sample check: `$C = (0.791, 0.217, 0.226)$`, `$T_{\text{end}} = 0.0672$`
+
+Note: Walk the five samples: empty air, faint gray haze, two dense red samples that drop T to 0.0672, and a blue sample behind them that barely shows.
+
+---
+
+## Fitting through a differentiable renderer
+
+Both methods store the scene in parameters `$\theta$` (theta) and choose them so that rendering reproduces the photos:
+
+<div class="tex" role="img" aria-label="theta star = argmin over theta of the sum over photos k of the error between render(theta, camera k) and photo k">
+\[ \theta^{*} = \arg\min_{\theta} \sum_{k} \operatorname{error}\big(\operatorname{render}(\theta, \text{camera}_k),\ \text{photo}_k\big) \]
+</div>
+
+- `$\text{camera}_k$`, `$\text{photo}_k$`: the SfM pose and its photo; `$\operatorname{error}$`: how far the rendered pixels are from the photo's
+- `$\operatorname{render}$` is **differentiable**: each pixel's error has a derivative with respect to every parameter that touched it, so gradient descent (Adam, L15) can move them
+- **no 3D labels**: only photos that must agree where their rays cross
+- **NeRF**: `$\theta$` = a network's weights; **3DGS**: `$\theta$` = the splats themselves
+
+Note: Bundle adjustment in SfM is this same pattern with poses and points as theta and reprojection error as the error. Training NeRF or 3DGS is this loop with a different renderer.
+
+---
+
+### 3. NeRF: the scene as a function
+
+<small>(~18 min)</small>
+
+Note: Samples along a ray need an opacity and a color. NeRF answers: ask a function. L17 lens: a neural network is a smooth function approximator y = f(x) with weights θ. If the scene has no triangles, what function is the scene?
 
 ---
 
@@ -193,44 +262,24 @@ Note: Computed with the Volume Lab program's own fitter (Encoding topic, "Fit a 
 
 ---
 
-### 3. Rendering a field
+## NeRF's samples: density along the ray (HW8 `renderRay`)
 
-<small>(~15 min)</small>
-
-Note: We have F(p, d) = (c, σ) at every point. Turn it into one pixel color, in a way gradient descent can differentiate.
-
----
-
-## One ray, one sum (HW8 `renderRay`)
-
-Each pixel defines a **3D ray** (L09's `$V$` and `$P$` run backwards). Step along it by `$\delta$` (delta), query `$F$` at each sample, and composite front to back:
+Step along each pixel's ray by `$\delta$` (delta), query `$F$` at each sample for `$\sigma_i$` and `$\mathbf{c}_i$`, and turn density into opacity:
 
 <div class="def"><span class="tag">Volume rendering (HW8 <code>renderRay</code>)</span>
 
-<div class="tex" role="img" aria-label="αᵢ = 1 − exp(−σᵢ δ),  Tᵢ = Π over j less than i of (1 − αⱼ),  C = Σ Tᵢ αᵢ cᵢ">
-\[ \alpha_i = 1 - e^{-\sigma_i \delta}, \qquad T_i = \prod_{j \lt i} (1 - \alpha_j), \qquad C = \sum_i T_i\, \alpha_i\, \mathbf{c}_i \]
+<div class="tex" role="img" aria-label="αᵢ = 1 − exp(−σᵢ δ), then the compositing law C = Σ Tᵢ αᵢ cᵢ">
+\[ \alpha_i = 1 - e^{-\sigma_i \delta}, \qquad \text{then} \qquad C = \sum_i T_i\, \alpha_i\, \mathbf{c}_i \]
 </div>
 
-- `$i$`: samples, nearest first; `$\sigma_i, \mathbf{c}_i$`: density and color; `$\alpha_i$` (alpha): how much this sample stops; `$T_i$`: how much light is still left (Π, capital pi, is a product)
+- `$\sigma_i$` (sigma): density at sample `$i$`; `$\delta$`: the step; the sum is the compositing law of the building blocks
 
 </div>
 
-- read `$C$` aloud: **what is left of the ray (`$T_i$`) × what this sample stops (`$\alpha_i$`) × its color (`$\mathbf{c}_i$`)**; whatever is left at the end, `$T_{\text{end}}$`, shows the background
 - storing **density** rather than opacity makes the result independent of the step: two half-steps stop the same light as one full step
+- about 192 samples per ray, each one network query
 
-Note: This sum is the whole lecture: 3DGS uses it unchanged with different samples.
-
----
-
-## Occlusion without a depth buffer
-
-<img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 260px;" alt="transmittance stepping down from 1 to 0.07 across five samples with weights peaking on the dense red samples">
-
-- a dense sample drives `$T$` toward **zero**, so everything behind it is multiplied by almost zero
-- **no z-buffer, no sorting of surfaces**: occlusion comes out of the running product
-- HW8's five-sample check: `$C = (0.791, 0.217, 0.226)$`, `$T_{\text{end}} = 0.0672$`
-
-Note: Walk the five samples: empty air, faint gray haze, two dense red samples that drop T to 0.0672, and a blue sample behind them that barely shows.
+Note: The only NeRF-specific line is alpha from density. Everything else is the compositing slide.
 
 ---
 
@@ -246,7 +295,7 @@ Note: Live: raise the red bump's height and watch the blue bump behind it lose i
 
 ---
 
-### 4. Training
+### 4. Training NeRF
 
 <small>(~12 min)</small>
 
@@ -254,12 +303,12 @@ Note: Put the differentiable ray march inside gradient descent, then ask what th
 
 ---
 
-## Training: run the march backwards
+## Training NeRF: random rays
 
-- every line of `renderRay` is differentiable, so the error in `$C$` flows back to every `$\sigma_i$` and `$\mathbf{c}_i$` on the ray, and from there to the network's weights
-- each step: pick random pixels from the photos, march their rays, minimize **plain RGB MSE** (mean squared error, `$(C - \text{photo})^2$`) with **no 3D labels**
+- the fitting objective of the building blocks with `$\theta$` = the network's weights and `$\operatorname{error}$` = **plain RGB MSE** (mean squared error, `$(C - \text{photo})^2$`)
+- each step: pick random pixels from all photos, march their rays, and push the error back through every `$\sigma_i$` and `$\mathbf{c}_i$` into the weights
 - a point is pinned down only where rays from **several cameras** cross it and must agree
-- sampling detail (coarse samples first, then more samples where the weights are large) is in the supplement
+- sampling detail (coarse samples first, then more where the weights are large) is in the supplement
 
 Note: The gradient intuition: if a pixel is too red, the samples that contributed most red (largest Tᵢ αᵢ) get pushed hardest. Nothing else in the loop knows about 3D.
 
@@ -472,7 +521,7 @@ Note: Keep it a picture. The ellipse is computed with the same local approximati
 
 </div>
 
-- same sum as NeRF; only the samples changed: a handful of sorted splats instead of about 192 network queries
+- the compositing law of the building blocks; only `$\alpha_k$` changed: a handful of sorted splats instead of about 192 network queries
 
 Note: Put the two definitions side by side if the board allows. Tile binning details are in the supplement.
 
@@ -490,20 +539,16 @@ Note: Computed: two splats 0.3 apart, each with peak opacity 0.7, one pixel ray 
 
 ---
 
-## Training 3DGS: function fitting without a network
+## Training 3DGS: the parameters are the scene
 
-No hidden layers, same kind of fitting. The unknowns `$\theta$` (theta) are **every number of every splat** (center, scale, rotation, opacity, color):
+The same fitting objective, with no network: `$\theta$` is **every number of every splat** (center, scale, rotation, opacity, color).
 
-<div class="tex" role="img" aria-label="theta star = argmin over theta of the sum over photos k of the error between render(theta, camera k) and photo k">
-\[ \theta^{*} = \arg\min_{\theta} \sum_{k} \operatorname{error}\big(\operatorname{render}(\theta, \text{camera}_k),\ \text{photo}_k\big) \]
-</div>
-
-- `$\operatorname{render}$`: project, sort, blend; **differentiable**, so each pixel's error reaches every splat that touched it
-- `$\text{camera}_k$`, `$\text{photo}_k$`: the SfM pose and the photo it belongs to; `$\operatorname{error}$`: pixel difference plus SSIM (structural similarity)
-- each step: render a training view, compare, and Adam nudges every splat: too red gets less red, misplaced slides over
+- `$\operatorname{render}$` is project, sort, blend; each step renders a training view, compares, and Adam nudges every splat: too red gets less red, misplaced slides over
+- `$\operatorname{error}$`: pixel difference plus SSIM (structural similarity)
 - unlike a network's weights, every parameter **means something**: you can read the scene straight off `$\theta$`
+- and the number of parameters can change during training (next slide)
 
-Note: Contrast with NeRF: there theta is the MLP's weights, and the scene is only available by querying the network. Here theta is the scene. The course's own fit of the ray-traced scene (19,791 splats, about 70 s, pure JavaScript) is exactly this loop without growing or pruning. The next slide adds the part a fixed-size network cannot do: changing the number of parameters during training.
+Note: Contrast with NeRF: there theta is the MLP's weights, and the scene is only available by querying the network. Here theta is the scene. The course's own fit of the ray-traced scene (19,791 splats, about 70 s, pure JavaScript) is exactly this loop without growing or pruning.
 
 ---
 
