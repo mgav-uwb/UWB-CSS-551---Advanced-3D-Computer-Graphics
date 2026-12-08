@@ -249,6 +249,22 @@ Note: Ask the room first: "what goes wrong if density depends on direction?" The
 
 ---
 
+## How the network enforces it: two branches
+
+<img src="../../textbook/figures/l19-nerf-branches.svg" class="media-shot" style="max-height: 190px;" alt="position p enters an 8-layer density branch that outputs density sigma and a feature vector h; h and the view direction d enter a small color branch that outputs the RGB color c">
+
+<div class="tex" role="img" aria-label="(σ, h) = F_σ(p),   c = F_c(h, d)">
+\[ (\sigma, \mathbf{h}) = F_{\sigma}(\mathbf{p}), \qquad \mathbf{c} = F_{\mathbf{c}}(\mathbf{h}, \mathbf{d}) \]
+</div>
+
+- **density branch** `$F_{\sigma}$`: sees only the position `$\mathbf{p}$`; outputs `$\sigma$` and a feature vector `$\mathbf{h}$` describing the point. With no `$\mathbf{d}$` input, density **cannot** change when the camera moves
+- **color branch** `$F_{\mathbf{c}}$`: combines `$\mathbf{h}$` with the direction `$\mathbf{d}$`, so a highlight or reflection can shift with the camera angle
+- the color branch outputs only color: it can **tint** what the trunk decided, never move geometry
+
+Note: In the original NeRF the trunk is 8 layers of 256 units, and the direction joins in one 128-unit layer. Both inputs pass through positional encoding first (next slide). The figure's F_theta is this whole network; F_sigma and F_c are its two parts sharing the trunk.
+
+---
+
 ## Constraint 2: positional encoding sharpens edges
 
 A small MLP fed raw `$x$` fits only slow, smooth curves. NeRF first lifts each coordinate into sines and cosines of doubling frequency, `$\gamma(x)$` (gamma):
