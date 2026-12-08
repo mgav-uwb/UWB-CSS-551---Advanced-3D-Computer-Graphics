@@ -127,7 +127,7 @@ Note: L17 lens: a neural network is a smooth function approximator y = f(x) with
 
 ## What function is a 3D scene? (NeRF)
 
-A neural network approximates a function `y = f(x)` with weights `θ` (theta). Color alone, `F(p) = color`, cannot say where space is empty or let a highlight move. **NeRF** (Mildenhall et al. 2020) outputs **color `c`** and **density `σ`** (sigma):
+**NeRF** (neural radiance field, Mildenhall et al. 2020) stores a scene as a function `F`, learned from photos alone:
 
 <div style="display:flex; gap:14px; align-items:center;"><div style="flex:0 0 46%; font-size:0.8em;">
 
@@ -137,14 +137,13 @@ A neural network approximates a function `y = f(x)` with weights `θ` (theta). C
    F(p, d)  =  (c, σ)
 ```
 
-- `p = (x, y, z)`: 3D position
-- `d`: viewing direction
-- `c`: RGB (red, green, blue) color; `σ`: density, 0 in empty air
+- `F`: an MLP (multilayer perceptron), about 600,000 weights (the figure's `F_θ`, θ (theta) for the weights)
+- `p = (x, y, z)`: a point in the scene (world coordinates)
+- `d`: the ray's direction at `p`, a unit vector (in the figure, two angles)
+- `c`: RGB (red, green, blue) color leaving `p` along the ray
+- `σ` (sigma): density, light stopped per unit length: 0 in air
 
 </div>
-
-- one MLP (multilayer perceptron) of about 600,000 weights per scene
-- no 3D labels: only photos that must agree
 
 </div><div style="flex:1 1 54%; text-align:center;">
 <img src="../../media/history/paper-nerf-commons.jpg" class="media-shot" style="width:100%; max-height:255px;" alt="NeRF pipeline diagram: 5D input (x, y, z, theta, phi) into MLP producing color and density, volume rendered along camera rays, compared against ground-truth photo via rendering loss">
