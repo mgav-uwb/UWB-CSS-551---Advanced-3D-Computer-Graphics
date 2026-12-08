@@ -1,0 +1,63 @@
+{
+ "note": "tools/fit-learned-splats.mjs: isotropic 3D Gaussians initialized from the full-ring voxel grid, refined on the 48 training photos",
+ "splats": 19791,
+ "fileBytes": 633312,
+ "shift": [
+  0,
+  -0.7,
+  0
+ ],
+ "iterations": 500,
+ "viewsPerStep": 2,
+ "trainRes": 96,
+ "evalRes": 128,
+ "heldOutRingPsnr": {
+  "grid": 23.06,
+  "initialSplats": 16.5,
+  "fitted": 22.01,
+  "fittedFromFile": 22.01,
+  "fittedEach": [
+   23.18,
+   22.31,
+   21.33,
+   21.5,
+   21.28,
+   21.52,
+   22.77,
+   22.2
+  ]
+ },
+ "history": [
+  {
+   "it": 100,
+   "loss": 0.008198111742508278,
+   "heldOutPsnr": 21.84,
+   "splats": 25375
+  },
+  {
+   "it": 200,
+   "loss": 0.005895637397896702,
+   "heldOutPsnr": 21.82,
+   "splats": 20263
+  },
+  {
+   "it": 300,
+   "loss": 0.005516183754413448,
+   "heldOutPsnr": 21.82,
+   "splats": 19791
+  },
+  {
+   "it": 400,
+   "loss": 0.005202734680392639,
+   "heldOutPsnr": 22.02,
+   "splats": 19791
+  },
+  {
+   "it": 500,
+   "loss": 0.005044090792959441,
+   "heldOutPsnr": 22.01,
+   "splats": 19791
+  }
+ ],
+ "seconds": 73
+}

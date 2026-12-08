@@ -405,6 +405,22 @@ Note: Same scene as the opening, now with the vocabulary. Fly into a leaf until 
 
 ---
 
+<!-- .slide: class="demo-full" -->
+
+## 3DGS live: our scene as splats
+
+<div class="cockpit" data-demo="gsplat-learned" data-controls="fov"><pre class="viz-fallback">  the ray traced scene of the last two slides, as 19,791 fitted 3D Gaussians (a 0.6 MB .splat file)
+  in the same viewer as the bonsai: each splat is projected to a screen ellipse, sorted by depth
+  and blended front to back, every frame, in your browser.
+
+  Fit to the same 48 photos as the grid: initialized at the grid's dense voxels (16.5 dB), then
+  color, opacity, size and position refined by gradient descent (22.0 dB on the 8 held-out views;
+  the grid scores 23.1 dB). Fly into the floor until single splats show; go round to the mirror ball.</pre></div>
+
+Note: Same scene, same photos, third representation. The Gaussians start at the dense voxels of the grid, so they begin as a rough copy of it, then gradient descent on the photo error moves their colors, opacities, sizes and positions: held-out views go from 16.5 to 22.0 decibels, a little below the grid's 23.1, with about 20,000 splats and 0.6 megabytes. These splats are round and have one color each, so the mirror ball is again a cloudy average; the full method adds per-splat shape, rotation and view-dependent color, and grows and prunes splats during training. Fly close to the floor and the checker pattern dissolves into single translucent blobs; compare with the grid from the same side.
+
+---
+
 ## Projecting a splat: an ellipsoid becomes an ellipse (HW8 `projectSplat`)
 
 <img src="../../textbook/figures/l19-splat-projection.svg" class="media-shot" style="max-height: 280px;" alt="left: side view of a camera, an image plane, and the same Gaussian at depth 2 and depth 4, whose shadows on the image plane differ by a factor of two; right: the two screen ellipses on the same pixel, the far one half the size">

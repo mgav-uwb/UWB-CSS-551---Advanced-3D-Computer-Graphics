@@ -475,6 +475,8 @@ const DEMOS = {
     desc:"orbit a real ~240K-splat Mip-NeRF 360 bonsai scene; drag orbitAz/dist; a rasterizer, not a mesh (attribution in media/gsplat/)" },
   "learned-grid": { title:"Learned Grid, Live: a Ray Traced Scene Fitted to Photos, Seen from Anywhere",
     desc:"an 80&times;48&times;80 grid of density and color fitted to 48 ray traced photos, ray marched on the GPU: orbit it, switch between a full ring of photos and a 120&deg; arc, compare with the true render and its error, with the live PSNR; the unseen side shows fog and floaters and the mirror is a cloudy ball." },
+  "gsplat-learned": { title:"3D Gaussian Splats of Our Scene: a Ray Traced Scene Fitted from 48 Photos",
+    desc:"the same ray traced scene as about 20,000 fitted 3D Gaussians in the course's splat viewer: fly through the checker floor, the spheres and the cloudy mirror; held-out PSNR 22.0 dB against the grid's 23.1." },
   "simplify-compare": { title:"Mesh Simplification: QEM vs Progressive Meshes vs Gavriliu 2001",
     desc:"drag tris: the same bunny scan simplified three ways at once (QEM snapped levels, PM's exact continuous stream, MG2001's mesh-graph adaptive extraction); per-algorithm tris/maxErr/minAspect readout" },
   "cloth": { title:"Cloth: Springs vs Constraints, and Why Stiff Springs Explode",
@@ -550,7 +552,7 @@ const WEEKS = [
   { id:"W10", title:"Diffusion models I and II", tue:"L17", thu:"L18", hw:HW(8), quiz:"Q7 (Canvas)", neural:true,
     handouts:["diffusion"], demos:["diffusion-image","diffusion-2d","diffusion-digits","diffusion-net","diffusion-path"] },
   { id:"W11", title:"Learned scenes; generative 3D and video", tue:"L19", thu:"L20", hw:null, quiz:"Q8 (Canvas)", practice:true, neural:true,
-    handouts:["scenes"], demos:["volume-lab","learned-grid","gsplat"] },
+    handouts:["scenes"], demos:["volume-lab","learned-grid","gsplat","gsplat-learned"] },
   { id:"F",   title:"Final examination, Thursday December 17, 5:45 PM", tue:null, thu:null, hw:null, quiz:"Final", practice:true, handouts:[], demos:[] },
 ];
 
@@ -627,7 +629,7 @@ const CATALOG = [
   ["Image processing", ["image-lab", "dct-lab"]],
   ["Networks and the space of images", ["forward-pass", "mlp-fit", "optim-lab", "attention-lab", "embed-map", "diffusion-image", "dims-lab"]],
   ["Diffusion models", ["diffusion-2d", "diffusion-digits", "diffusion-net", "diffusion-path"]],
-  ["Learned scenes", ["volume-lab", "learned-grid", "gsplat", "inverse-render"]],
+  ["Learned scenes", ["volume-lab", "learned-grid", "gsplat", "gsplat-learned", "inverse-render"]],
 ];
 const listed = new Set(CATALOG.flatMap(([, ks]) => ks));
 const extra = Object.keys(DEMOS).filter((k) => !listed.has(k));

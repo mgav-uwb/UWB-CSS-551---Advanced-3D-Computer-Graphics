@@ -33,7 +33,7 @@
       h1.className = 'demo-title';
       h1.textContent = demo.title;
       root.appendChild(h1);
-      demo.make(root, { stage: 'full', controls });
+      demo.make(root, { stage: 'full', controls, ...(params.get('scene') ? { scene: params.get('scene') } : {}) });
     }
   </script>
 </body>
