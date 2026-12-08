@@ -103,14 +103,28 @@ Note: Fly around the bonsai. Point at the leaf edges: soft and translucent, no t
 
 ---
 
-## Prerequisite: camera poses first (structure from motion)
+## Prerequisite: camera poses from structure from motion (SfM)
 
-**Structure from motion** (SfM; the COLMAP program, Schönberger and Frahm 2016) matches features across photos and solves for **every camera's pose** `$(R, t)$` plus a sparse 3D point cloud:
+Training needs **where every camera stood**; SfM recovers it from the photos alone:
+
+1. **detect and match features**: distinctive keypoints in each photo, found again in overlapping photos
+2. **estimate camera poses**: solve for each photo's rotation and position `$(R, t)$`
+3. **triangulate and bundle-adjust**: intersect matched rays into a **sparse 3D point cloud**, then jointly nudge all poses and points until every point reprojects onto its keypoints
+4. **hand off**: 3DGS starts one Gaussian at each sparse point and uses the poses to render every training view
+
+- the standard tool is **COLMAP** (Schönberger and Frahm 2016); on large or unordered photo sets it can take longer than training itself
+
+Note: Bundle adjustment is itself function fitting: the unknowns are poses and 3D points, the loss is reprojection error in pixels. The same pattern returns for training the scene. NeRF uses the poses only; 3DGS also uses the points.
+
+---
+
+## Where SfM fails, and how to capture for it
 
 <img src="../../lectures/L19-learned-scenes/figures/sfm-triangulation.svg" class="media-shot" style="max-height: 170px;" alt="wide-baseline rays intersect sharply with tiny uncertainty; narrow-baseline rays smear depth">
 
 - **triangulation**: rays from far-apart cameras cross sharply; nearly parallel rays smear depth
-- **capture**: 100 to 300 photos of a static scene from 2 to 3 heights, exposure locked; mirrors and blank walls defeat matching
+- **feature-poor scenes**: blank walls, repeated patterns, mirrors and motion blur give no reliable matches, so poses go wrong
+- **capture**: 100 to 300 photos of a static scene from 2 to 3 heights, with overlap and exposure locked
 - **wrong poses blur the result, and no amount of training repairs them**
 
 Note: Every learned-scene paper assumes the poses are given. They come from this step, and their accuracy limits everything after it.
@@ -473,6 +487,23 @@ Note: Put the two definitions side by side if the board allows. Tile binning det
 - seen as shimmer on overlapping thin leaves as the camera moves
 
 Note: Computed: two splats 0.3 apart, each with peak opacity 0.7, one pixel ray through both. The jump is about 0.4 of the pixel's color at the instant the centers swap. Trading per-pixel depth for one global sort buys speed and costs this.
+
+---
+
+## Training 3DGS: function fitting without a network
+
+No hidden layers, same kind of fitting. The unknowns `$\theta$` (theta) are **every number of every splat** (center, scale, rotation, opacity, color):
+
+<div class="tex" role="img" aria-label="theta star = argmin over theta of the sum over photos k of the error between render(theta, camera k) and photo k">
+\[ \theta^{*} = \arg\min_{\theta} \sum_{k} \operatorname{error}\big(\operatorname{render}(\theta, \text{camera}_k),\ \text{photo}_k\big) \]
+</div>
+
+- `$\operatorname{render}$`: project, sort, blend; **differentiable**, so each pixel's error reaches every splat that touched it
+- `$\text{camera}_k$`, `$\text{photo}_k$`: the SfM pose and the photo it belongs to; `$\operatorname{error}$`: pixel difference plus SSIM (structural similarity)
+- each step: render a training view, compare, and Adam nudges every splat: too red gets less red, misplaced slides over
+- unlike a network's weights, every parameter **means something**: you can read the scene straight off `$\theta$`
+
+Note: Contrast with NeRF: there theta is the MLP's weights, and the scene is only available by querying the network. Here theta is the scene. The course's own fit of the ray-traced scene (19,791 splats, about 70 s, pure JavaScript) is exactly this loop without growing or pruning. The next slide adds the part a fixed-size network cannot do: changing the number of parameters during training.
 
 ---
 
