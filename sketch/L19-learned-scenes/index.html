@@ -20,6 +20,9 @@
     .reveal section ul { margin: 0.22em 0; }
     .reveal section li { margin: 0.07em 0; line-height: 1.26; }
     .reveal table { font-size: 0.78em; }
+    /* MathJax display formulas (lib/deck-math.js): the ASCII form stays as aria-label */
+    .reveal .tex { font-size: 0.88em; margin: 0.3em auto; text-align: center; }
+    .reveal .tex mjx-container[display="true"] { margin: 0.15em 0 !important; }
     .reveal pre { width: 100%; box-shadow: none; font-size: 0.48em; margin: 0.36em auto; }
     .reveal pre code { border-radius: 8px; }
     .reveal p code, .reveal li code, .reveal td code { font-size: 0.8em; }
@@ -68,6 +71,7 @@
   <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+  <script src="../../lib/deck-math.js?v=20261029a"></script>
 
   <script type="module">
     import { initDeckDemos } from '../../lib/deck.js';
@@ -79,6 +83,7 @@
       plugins: [RevealMarkdown, RevealHighlight, RevealNotes],
     }).then(() => {
       initDeckDemos();
+      typesetDeckMath();
       document.querySelectorAll('[data-demo] input[type=range]').forEach((el) => {
         let pointerDown = false, kbd = false;
         el.addEventListener('pointerdown', () => { pointerDown = true; });

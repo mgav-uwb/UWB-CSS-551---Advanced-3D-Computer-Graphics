@@ -35,7 +35,7 @@ Note: Tonight has one idea that carries both methods: a pixel's color is a runni
 ## Tonight's arc
 
 1. **Goal**: inverse rendering, the live bonsai, and camera poses
-2. **What function is a 3D scene?**: NeRF `F(p, d) = (c, σ)`, why direction enters late, positional encoding
+2. **What function is a 3D scene?**: NeRF `$F(\mathbf{p}, \mathbf{d}) = (\mathbf{c}, \sigma)$`, why direction enters late, positional encoding
 3. **Rendering a field**: one ray, the compositing law (HW8), occlusion, Volume Lab
 4. **Training**: run the march backwards, and what training cannot see
 5. **3D Gaussian splatting**: projection, sort and blend (HW8), popping, growing and pruning splats
@@ -105,7 +105,7 @@ Note: Fly around the bonsai. Point at the leaf edges: soft and translucent, no t
 
 ## Prerequisite: camera poses first (structure from motion)
 
-**Structure from motion** (SfM; the COLMAP program, Schönberger and Frahm 2016) matches features across photos and solves for **every camera's pose** `(R, t)` plus a sparse 3D point cloud:
+**Structure from motion** (SfM; the COLMAP program, Schönberger and Frahm 2016) matches features across photos and solves for **every camera's pose** `$(R, t)$` plus a sparse 3D point cloud:
 
 <img src="../../lectures/L19-learned-scenes/figures/sfm-triangulation.svg" class="media-shot" style="max-height: 170px;" alt="wide-baseline rays intersect sharply with tiny uncertainty; narrow-baseline rays smear depth">
 
@@ -127,21 +127,21 @@ Note: L17 lens: a neural network is a smooth function approximator y = f(x) with
 
 ## What function is a 3D scene? (NeRF)
 
-**NeRF** (neural radiance field, Mildenhall et al. 2020) stores a scene as a function `F`, learned from photos alone:
+**NeRF** (neural radiance field, Mildenhall et al. 2020) stores a scene as a function `$F$`, learned from photos alone:
 
 <div style="display:flex; gap:14px; align-items:center;"><div style="flex:0 0 46%; font-size:0.8em;">
 
 <div class="def"><span class="tag">Neural radiance field</span>
 
-```text
-   F(p, d)  =  (c, σ)
-```
+<div class="tex" role="img" aria-label="F(p, d) = (c, σ)">
+\[ F(\mathbf{p}, \mathbf{d}) = (\mathbf{c}, \sigma) \]
+</div>
 
-- `F`: an MLP (multilayer perceptron), about 600,000 weights (the figure's `F_θ`, θ (theta) for the weights)
-- `p = (x, y, z)`: a point in the scene (world coordinates)
-- `d`: the ray's direction at `p`, a unit vector (in the figure, two angles)
-- `c`: RGB (red, green, blue) color leaving `p` along the ray
-- `σ` (sigma): density, light stopped per unit length: 0 in air
+- `$F$`: an MLP (multilayer perceptron), about 600,000 weights (the figure's `$F_\theta$`, θ (theta) for the weights)
+- `$\mathbf{p} = (x, y, z)$`: a point in the scene (world coordinates)
+- `$\mathbf{d}$`: the ray's direction at `$\mathbf{p}$`, a unit vector (in the figure, two angles)
+- `$\mathbf{c}$`: RGB (red, green, blue) color leaving `$\mathbf{p}$` along the ray
+- `$\sigma$` (sigma): density, light stopped per unit length: 0 in air
 
 </div>
 
@@ -158,9 +158,9 @@ Note: Walk the diagram left to right: (a) sample points along camera rays, (b) a
 
 <img src="../../textbook/figures/l19-density-direction.svg" class="media-shot" style="max-height: 250px;" alt="left: one orange blob seen by cameras A, B and C; right: two crossed cards, each solid only to camera A or camera B, and a third camera C looking through both">
 
-- **left**: density `σ(p)` depends on **position only**, so every camera sees the same solid
-- **right**: if density could depend on `d`, each photo could get its own card; A and B match their photos, and a new camera C sees nonsense
-- color `c(p, d)` may still depend on `d` (a highlight moves with the eye), so `d` enters only in a small branch at the end of the network
+- **left**: density `$\sigma(\mathbf{p})$` depends on **position only**, so every camera sees the same solid
+- **right**: if density could depend on `$\mathbf{d}$`, each photo could get its own card; A and B match their photos, and a new camera C sees nonsense
+- color `$\mathbf{c}(\mathbf{p}, \mathbf{d})$` may still depend on `$\mathbf{d}$` (a highlight moves with the eye), so `$\mathbf{d}$` enters only in a small branch at the end of the network
 
 Note: Ask the room first: "what goes wrong if density depends on direction?" The right panel is the answer: the training loss is perfect and the scene is useless from any new view. One wiring decision forces a shared geometry.
 
@@ -168,11 +168,11 @@ Note: Ask the room first: "what goes wrong if density depends on direction?" The
 
 ## Constraint 2: positional encoding sharpens edges
 
-A small MLP fed raw `x` fits only slow, smooth curves. NeRF first lifts each coordinate into sines and cosines of doubling frequency, `γ(x)` (gamma):
+A small MLP fed raw `$x$` fits only slow, smooth curves. NeRF first lifts each coordinate into sines and cosines of doubling frequency, `$\gamma(x)$` (gamma):
 
 <img src="../../textbook/figures/l19-posenc-fit.svg" class="media-shot" style="max-height: 240px;" alt="three fits of a 1D density with a slab and a narrow bump: raw x gives a smooth blur, an encoding with L = 4 fits both edges and the bump, and L = 6 on 48 noisy points passes through every point and wiggles between them">
 
-- **raw `x`**: edges blur; **`L = 4` frequencies**: edges and the bump fit; **too many frequencies for the data**: every training point fits and the curve is wrong between them
+- **raw `$x$`**: edges blur; **`$L = 4$` frequencies**: edges and the bump fit; **too many frequencies for the data**: every training point fits and the curve is wrong between them
 - NeRF uses **10** frequencies for position and **4** for direction (highlights change slowly with angle)
 
 Note: Computed with the Volume Lab program's own fitter (Encoding topic, "Fit a signal"). The third panel is the same failure students will see as speckle in novel views: perfect on the training photos, wrong in between. Same cosine-basis idea as L16.
@@ -189,19 +189,19 @@ Note: We have F(p, d) = (c, σ) at every point. Turn it into one pixel color, in
 
 ## One ray, one sum (HW8 `renderRay`)
 
-Each pixel defines a **3D ray** (L09's `V` and `P` run backwards). Step along it by `δ` (delta), query `F` at each sample, and composite front to back:
+Each pixel defines a **3D ray** (L09's `$V$` and `$P$` run backwards). Step along it by `$\delta$` (delta), query `$F$` at each sample, and composite front to back:
 
-<div class="def"><span class="tag">Volume rendering (HW8 `renderRay`)</span>
+<div class="def"><span class="tag">Volume rendering (HW8 <code>renderRay</code>)</span>
 
-```text
-   αᵢ = 1 − exp(−σᵢ δ),    Tᵢ = Π_{j<i}(1 − αⱼ),    C = Σ Tᵢ αᵢ cᵢ
-```
+<div class="tex" role="img" aria-label="αᵢ = 1 − exp(−σᵢ δ),  Tᵢ = Π over j less than i of (1 − αⱼ),  C = Σ Tᵢ αᵢ cᵢ">
+\[ \alpha_i = 1 - e^{-\sigma_i \delta}, \qquad T_i = \prod_{j \lt i} (1 - \alpha_j), \qquad C = \sum_i T_i\, \alpha_i\, \mathbf{c}_i \]
+</div>
 
-- `i`: samples, nearest first; `σᵢ, cᵢ`: density and color; `αᵢ` (alpha): how much this sample stops; `Tᵢ`: how much light is still left (Π, capital pi, is a product)
+- `$i$`: samples, nearest first; `$\sigma_i, \mathbf{c}_i$`: density and color; `$\alpha_i$` (alpha): how much this sample stops; `$T_i$`: how much light is still left (Π, capital pi, is a product)
 
 </div>
 
-- read `C` aloud: **what is left of the ray (`Tᵢ`) × what this sample stops (`αᵢ`) × its color (`cᵢ`)**; whatever is left at the end, `T(end)`, shows the background
+- read `$C$` aloud: **what is left of the ray (`$T_i$`) × what this sample stops (`$\alpha_i$`) × its color (`$\mathbf{c}_i$`)**; whatever is left at the end, `$T_{\text{end}}$`, shows the background
 - storing **density** rather than opacity makes the result independent of the step: two half-steps stop the same light as one full step
 
 Note: This sum is the whole lecture: 3DGS uses it unchanged with different samples.
@@ -212,9 +212,9 @@ Note: This sum is the whole lecture: 3DGS uses it unchanged with different sampl
 
 <img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 260px;" alt="transmittance stepping down from 1 to 0.07 across five samples with weights peaking on the dense red samples">
 
-- a dense sample drives `T` toward **zero**, so everything behind it is multiplied by almost zero
+- a dense sample drives `$T$` toward **zero**, so everything behind it is multiplied by almost zero
 - **no z-buffer, no sorting of surfaces**: occlusion comes out of the running product
-- HW8's five-sample check: `C = (0.791, 0.217, 0.226)`, `T(end) = 0.0672`
+- HW8's five-sample check: `$C = (0.791, 0.217, 0.226)$`, `$T_{\text{end}} = 0.0672$`
 
 Note: Walk the five samples: empty air, faint gray haze, two dense red samples that drop T to 0.0672, and a blue sample behind them that barely shows.
 
@@ -242,8 +242,8 @@ Note: Put the differentiable ray march inside gradient descent, then ask what th
 
 ## Training: run the march backwards
 
-- every line of `renderRay` is differentiable, so the error in `C` flows back to every `σᵢ` and `cᵢ` on the ray, and from there to the network's weights
-- each step: pick random pixels from the photos, march their rays, minimize **plain RGB MSE** (mean squared error, `(C − photo)²`) with **no 3D labels**
+- every line of `renderRay` is differentiable, so the error in `$C$` flows back to every `$\sigma_i$` and `$\mathbf{c}_i$` on the ray, and from there to the network's weights
+- each step: pick random pixels from the photos, march their rays, minimize **plain RGB MSE** (mean squared error, `$(C - \text{photo})^2$`) with **no 3D labels**
 - a point is pinned down only where rays from **several cameras** cross it and must agree
 - sampling detail (coarse samples first, then more samples where the weights are large) is in the supplement
 
@@ -262,7 +262,7 @@ Note: The gradient intuition: if a pixel is too red, the samples that contribute
 | random batches of rays, hours on a GPU | **every ray every step**, seconds in the browser |
 | real photos: noise, exposure, moving things | **noise-free** ray-traced photos |
 
-- kept: the march and its sum `C = Σ Tᵢ αᵢ cᵢ`, the loss against the photos, and Adam moving every number
+- kept: the march and its sum `$C = \sum T_i\, \alpha_i\, \mathbf{c}_i$`, the loss against the photos, and Adam moving every number
 
 Note: The grid replacing the network is the same move Plenoxels and DVGO made, so it is not a toy trick. Things the simplification hides: the cost of a network query, view-dependent highlights (the mirror and glass come out as averages here, as in the 3D figure later), and pose errors. Things it keeps: what training can and cannot see, which is the point of the next three slides.
 
@@ -360,7 +360,7 @@ Note: Same two fits as the figure, now with a camera you control. Start on the o
 <img src="../../textbook/figures/ls-view-dependent.png" class="media-shot" style="max-height: 400px;" alt="the mirror sphere from three directions: ray traced truth, the learned grid with one color per voxel, and with spherical harmonics color; both learned versions are blurred">
 
 - a mirror shows a different picture from each direction; one color per voxel can only store an **average**: a cloudy ball
-- color that varies with direction (spherical harmonics, as in 3DGS) helps about 1 dB; NeRF feeds the direction `d` to the network for this reason
+- color that varies with direction (spherical harmonics, as in 3DGS) helps about 1 dB; NeRF feeds the direction `$\mathbf{d}$` to the network for this reason
 
 Note: The limitation in one picture. The ray-traced mirror reflects the red and yellow spheres and the sky, differently from each direction. A grid that stores one color per voxel bakes an average of all the reflections it saw, so the learned mirror looks like a translucent glass ball. Adding degree-2 spherical harmonics per voxel gives about one decibel on the mirror pixels, 17 to 18 dB rising to 18 to 19, but still no sharp reflection: the basis is too smooth for a mirror. This is why NeRF's color takes the viewing direction as an input, and why 3DGS stores spherical harmonics per splat.
 
@@ -393,7 +393,7 @@ Note: Keep the photo-matching loss and the compositing law; drop the network and
 <img src="../../media/history/paper-3dgs.png" class="media-shot" style="max-height: 185px;" alt="3D Gaussian splatting pipeline: SfM points initialized as 3D Gaussians, projected and rasterized by a tile renderer with adaptive density control">
 <small class="credit">Kerbl et al., 3D Gaussian Splatting (2023) · CC BY 4.0</small>
 
-- each Gaussian stores a center `μ` (mu), a scale and a rotation (its ellipsoid), an opacity, and a view-dependent color: **59 numbers**, of which **48 are color**
+- each Gaussian stores a center `$\mu$` (mu), a scale and a rotation (its ellipsoid), an opacity, and a view-dependent color: **59 numbers**, of which **48 are color**
 - **rendered by rasterization**: project each ellipsoid to a screen ellipse, sort by depth, blend front to back: **100+ fps**, no network at render time
 
 Note: This is the course's project-and-rasterize pipeline with soft ellipsoids in place of triangles.
@@ -448,13 +448,13 @@ Note: Keep it a picture. The ellipse is computed with the same local approximati
 
 <img src="../../lectures/L19-learned-scenes/figures/splat-row.svg" class="media-shot" style="max-height: 165px;" alt="three colored splats along one pixel row composited front to back at u = 0.45">
 
-<div class="def"><span class="tag">Splat blending (HW8 `compositeSplats`)</span>
+<div class="def"><span class="tag">Splat blending (HW8 <code>compositeSplats</code>)</span>
 
-```text
-   αₖ  =  opacityₖ · (Gaussian falloff at the pixel)       C  =  Σ Tₖ αₖ cₖ
-```
+<div class="tex" role="img" aria-label="αₖ = opacityₖ · (Gaussian falloff at the pixel),  C = Σ Tₖ αₖ cₖ">
+\[ \alpha_k = \text{opacity}_k \cdot (\text{Gaussian falloff at the pixel}), \qquad C = \sum_k T_k\, \alpha_k\, \mathbf{c}_k \]
+</div>
 
-- `k`: splats sorted front to back; `Tₖ`: light still left; stop early once `T ≈ 0`
+- `$k$`: splats sorted front to back; `$T_k$`: light still left; stop early once `$T \approx 0$`
 
 </div>
 
@@ -550,7 +550,7 @@ Note: Score each column against the opening four-row table. Getting a mesh back 
 ```
 
 - **where they meet**: score distillation (L18, L20: an image model trains a 3D scene) and ControlNet (L18: a scene's depth steers an image model)
-- **neither replaces the pipeline**: 3DGS rasterizes with your `V` and a local approximation of your `P`
+- **neither replaces the pipeline**: 3DGS rasterizes with your `$V$` and a local approximation of your `$P$`
 
 Note: This contrast organizes the last two weeks of CSS 551 and sets up L20 (generative 3D, video, neural rendering, and VR).
 
@@ -588,7 +588,7 @@ Note: Answer: B. The same rule as NeRF's split: geometry (where light stops) ign
 
 ## Wrap & reading
 
-- **NeRF** represents a scene as a function `F(p, d) = (c, σ)` and renders it with the compositing law `C = Σ Tᵢ αᵢ cᵢ`
+- **NeRF** represents a scene as a function `$F(\mathbf{p}, \mathbf{d}) = (\mathbf{c}, \sigma)$` and renders it with the compositing law `$C = \sum T_i\, \alpha_i\, \mathbf{c}_i$`
 - **3D Gaussian splatting** keeps the photo-matching loss and returns to rasterized primitives (project, sort, blend), reaching **134 fps**
 - both use the same compositing math (`renderRay`, `projectSplat`, `compositeSplats` in **HW8**) and leave **relighting** and **inventing new 3D assets** to **Lecture 20**
 
@@ -615,7 +615,7 @@ Note: Details cut from the core: sampling, background and depth, the NeRF follow
 
 - coarse uniform samples can **miss** a thin leaf completely, or land inside it and treat it as filling the whole step: **flicker** as the camera moves
 - **jitter** (L10 stratified sampling): one random depth per bin, a new one each step
-- **coarse to fine** (L13 importance sampling): **64** coarse samples find where the weights `Tᵢ αᵢ` are large, then **128** fine samples go there
+- **coarse to fine** (L13 importance sampling): **64** coarse samples find where the weights `$T_i\, \alpha_i$` are large, then **128** fine samples go there
 
 Note: Volume Lab views "A thin surface" and "Coarse to fine" (Samples topic) show both live.
 
@@ -634,8 +634,8 @@ Note: Drag the coarse count down until the fine samples lose the surface.
 
 ## Background and expected depth
 
-- whatever light is left, `T(end)`, shows the background color; train with a white background and render with black, and silhouettes get a gray **halo**
-- **expected depth** falls out of the same weights: `z̄ = Σ Tᵢ αᵢ zᵢ` (the weighted average of sample depths)
+- whatever light is left, `$T_{\text{end}}$`, shows the background color; train with a white background and render with black, and silhouettes get a gray **halo**
+- **expected depth** falls out of the same weights: `$\bar z = \sum T_i\, \alpha_i\, z_i$` (the weighted average of sample depths)
 - to steer L18's **ControlNet** with it, convert first: ControlNet's depth models expect **inverse depth** (disparity, near is bright), normalized to the image range, not a linear z-buffer
 
 Note: Correction from v3: the expected depth is not ready for ControlNet as is; it is linear depth, and the depth ControlNets were trained on inverse depth (see L18's pitfall slide).
@@ -647,7 +647,7 @@ Note: Correction from v3: the expected depth is not ready for ControlNet as is; 
 <img src="../../lectures/L19-learned-scenes/figures/hash-grid-neus.svg" class="media-shot" style="max-height: 215px;" alt="left: Instant-NGP coarse and fine grids hashed into a table feeding a tiny MLP; right: fuzzy NeRF density vs crisp NeuS SDF zero crossing">
 
 - **Instant-NGP** (Müller et al. 2022): most capacity moves into a multiresolution **hash table** of learned features with a **tiny MLP** after it; training drops from days to minutes
-- **NeuS** (Wang et al. 2021): replace density with a **signed distance function** (SDF), so opacity concentrates at `SDF = 0` and a clean surface can be extracted
+- **NeuS** (Wang et al. 2021): replace density with a **signed distance function** (SDF), so opacity concentrates at `$\text{SDF} = 0$` and a clean surface can be extracted
 
 Note: Instant-NGP solves speed with a data structure; NeuS solves geometry by replacing fog with a zero crossing. Volume Lab "Signed distance" (Surface topic) shows the opacity spike.
 
@@ -675,7 +675,7 @@ A pixel sees a widening **cone**, not a thin ray; a scene trained up close **shi
 </div>
 
 - **Mip-NeRF** (Barron et al. 2021): encodes a Gaussian **region** of the cone; frequencies finer than the pixel footprint fade out (L12 prefiltering)
-- **Mip-NeRF 360** (Barron et al. 2022): contracts unbounded outdoor space so detail falls off like `1/z` (57 % lower MSE than Mip-NeRF)
+- **Mip-NeRF 360** (Barron et al. 2022): contracts unbounded outdoor space so detail falls off like `$1/z$` (57 % lower MSE than Mip-NeRF)
 
 Note: Connects to mipmapping (L12) and to 1/z depth precision (L09). Volume Lab "Footprint" (Encoding topic) shows frequencies switching off.
 
@@ -683,10 +683,10 @@ Note: Connects to mipmapping (L12) and to 1/z depth precision (L09). Volume Lab 
 
 ## Projection formulas (HW8 `projectSplat`)
 
-- center: `μ` into camera space with `V`, then `(f·x/z, f·y/z)` as in L09
-- covariance: the 3D ellipsoid `Σ` (here a covariance matrix, not a sum) maps to a 2D screen ellipse by the local linear approximation `Σ′ = J Σ Jᵀ`, with `J` the Jacobian of the projection at the center
-- screen radius: from the larger eigenvalue of the 2×2 `Σ′` (3 standard deviations covers the splat)
-- why store **scale and rotation** instead of a raw 3×3 `Σ`: any gradient step keeps a valid ellipsoid; a raw step can break symmetry or go negative
+- center: `$\mu$` into camera space with `$V$`, then `$(f x / z,\ f y / z)$` as in L09
+- covariance: the 3D ellipsoid `$\Sigma$` (here a covariance matrix, not a sum) maps to a 2D screen ellipse by the local linear approximation `$\Sigma' = J\, \Sigma\, J^{\mathsf T}$`, with `$J$` the Jacobian of the projection at the center
+- screen radius: from the larger eigenvalue of the 2×2 `$\Sigma'$` (3 standard deviations covers the splat)
+- why store **scale and rotation** instead of a raw 3×3 `$\Sigma$`: any gradient step keeps a valid ellipsoid; a raw step can break symmetry or go negative
 
 <img src="../../textbook/figures/ls-splat-projection.svg" class="media-shot" style="max-height: 170px;" alt="splat 1, 2, and 3 sigma ellipses at depth 2 solid and depth 4 dashed at half size">
 
@@ -698,7 +698,7 @@ Note: Students implement the 2×2 eigenvalue radius in HW8 projectSplat.
 
 - the screen is cut into **16×16-pixel tiles**; each splat's 3-standard-deviation ellipse is listed in every tile it touches
 - one GPU (graphics processing unit) sort per frame on the key (tile ID, center depth) gives each tile its splats front to back
-- each tile blends its list and stops once `T ≈ 0`
+- each tile blends its list and stops once `$T \approx 0$`
 
 Note: This is why the sort is per splat and not per pixel, and why popping happens.
 
