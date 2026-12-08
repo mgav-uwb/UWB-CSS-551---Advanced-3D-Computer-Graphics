@@ -832,7 +832,7 @@ public static class VolumeLab
     public const int Mirror = 1;
     public const int Glass = 2;
     public const int MaxDepth = 4;
-    public const double Ambient = 0.14;
+    public const double Ambient = 0.35;
     public const double LightPower = 1.5;
     public const double GlassIndex = 1.5;
     public const double Skin = 1e-4;            // a secondary ray starts this far from its surface
