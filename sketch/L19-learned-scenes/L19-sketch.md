@@ -353,6 +353,22 @@ Note: This is the course's project-and-rasterize pipeline with soft ellipsoids i
 
 ---
 
+<!-- .slide: class="demo-full" -->
+
+## 3DGS live: the bonsai, rasterized
+
+<div class="cockpit" data-demo="gsplat" data-controls="fov"><pre class="viz-fallback">  the bonsai again, now read as 3DGS: about 240,000 Gaussians, each projected to a
+  screen ellipse, sorted by depth and blended front to back, every frame, in your browser.
+  Drag fov: every ellipse rescales together. Fly close to a leaf: single splats show.
+
+  Scene: "bonsai" from Mip-NeRF 360 (Barron et al., CVPR 2022, Google Research);
+  3D Gaussian .splat reconstruction by dylanebert (huggingface.co/datasets/dylanebert/3dgs).
+  See media/gsplat/ATTRIBUTION.md.</pre></div>
+
+Note: Same scene as the opening, now with the vocabulary. Fly into a leaf until individual ellipses separate; point out that nothing here is a network query. Then go to the next three slides: project, sort and blend, popping (look for shimmer while orbiting).
+
+---
+
 ## Projecting a splat: an ellipsoid becomes an ellipse (HW8 `projectSplat`)
 
 <img src="../../textbook/figures/l19-splat-projection.svg" class="media-shot" style="max-height: 280px;" alt="left: side view of a camera, an image plane, and the same Gaussian at depth 2 and depth 4, whose shadows on the image plane differ by a factor of two; right: the two screen ellipses on the same pixel, the far one half the size">
