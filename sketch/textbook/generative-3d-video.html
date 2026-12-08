@@ -48,7 +48,7 @@
       </blockquote>
 
       <p class="lead">
-        Lectures 17 through 19 gave us two extraordinary halves: diffusion models that invent any image on demand (with no 3D camera or persistent scene), and learned scenes (NeRF and 3DGS) that capture one real place with an exact movable camera (with no ability to invent new worlds). This capstone chapter examines how the frontier merges them from both directions: first pushing generative models into <strong>3D assets</strong>, <strong>video</strong>, and <strong>world models</strong> (where consistency is the central battle), and then placing fast neural networks <strong>inside</strong> our real-time and <strong>VR</strong> rendering loops (where exact engine buffers make them stable and interactive).
+        Lectures 17 through 19 gave us two halves: diffusion models that invent any image on demand (with no 3D camera or persistent scene), and learned scenes (NeRF and 3DGS) that capture one real place with an exact movable camera (with no ability to invent new worlds). This capstone chapter examines how the frontier merges them from both directions: first pushing generative models into <strong>3D assets</strong>, <strong>video</strong>, and <strong>world models</strong> (where consistency is the central battle), and then placing fast neural networks <strong>inside</strong> our real-time and <strong>VR</strong> rendering loops (where exact engine buffers make them stable and interactive).
       </p>
 
       <div class="toc">
@@ -121,6 +121,12 @@
         Rather than generating views independently, Route 2 feeds camera poses (e.g., four <code>lookAt</code> cameras on a ring) as conditioning and allows tokens to attend <strong>across views</strong>. Geometric consistency means every 3D surface point projects through \(V\) and \(P\) onto matching pixels along the corresponding <strong>epipolar line</strong> in other views. Joint attention across 4 views costs 4&times; the scores of 4 separate views; every extra score enforces cross-view agreement. Still, 4 to 12 generated views leave far more unconstrained space than 200 real photos, so any tiny inconsistency turns into floaters or ghosted blur during reconstruction.
       </p>
       <figure>
+        <img src="../../textbook/figures/g20-multiview.svg" alt="Top-down view: four cameras around an object. Generated one at a time, the views place the surface point at four different depths along their rays; generated jointly, all four rays meet at one point." />
+        <figcaption>
+          Consistency seen from above: views generated one at a time each invent a depth along their own ray, and reconstruction averages the guesses into blur; joint generation makes the rays meet at one surface point.
+        </figcaption>
+      </figure>
+      <figure>
         <img src="../../lectures/L20-generative-3d-video/figures/epipolar-views.svg" alt="Ray from camera 0 projecting onto an epipolar line in camera 90." />
         <figcaption>
           Two-view geometry: all candidate depths along one pixel&rsquo;s ray in Camera 0 project onto a single epipolar line in Camera 90.
@@ -157,6 +163,12 @@
         </ul>
       </div>
       <figure>
+        <img src="../../textbook/figures/g20-attention-growth.svg" alt="Attention scores per layer against clip length: full space-time attention reaches 15.1 billion at 120 frames, 56 times the 16-frame clip; full attention after 4x time compression reaches 0.94 billion; factorized attention stays near 0.14 billion." />
+        <figcaption>
+          Clip length is the expensive axis: full attention grows with the square of the token count, while factorizing or compressing time keeps the curve nearly flat (1,024 tokens per frame).
+        </figcaption>
+      </figure>
+      <figure>
         <img src="../../lectures/L20-generative-3d-video/figures/attention-cost.svg" alt="Log bar chart comparing one frame attention (1M), factorized attention (17M), and full space-time attention (268M)." />
         <figcaption>
           Attention scores per layer on a log scale: factorizing into spatial attention per frame followed by temporal attention per position cuts cost ~16&times;, at the price that one layer cannot compare distant pixels across frames under fast motion.
@@ -168,10 +180,10 @@
 
       <h3>World models: next-frame prediction, compounding drift, and GameNGen</h3>
       <p>
-        A <strong>world model</strong> replaces the entire interactive engine loop (read controller &rarr; update scene state &rarr; render) with a single conditional sampler whose only &ldquo;state&rdquo; is a rolling window of recent frames (e.g., the last 8 frames). Because each output becomes the next step&rsquo;s input, small errors compound relentlessly: a 1% per-frame velocity error on a thrown ball is invisible at frame 10 yet drifts to <strong>7&times;</strong> the true height by frame 60, and objects that leave the context window are permanently forgotten.
+        A <strong>world model</strong> replaces the entire interactive engine loop (read controller &rarr; update scene state &rarr; render) with a single conditional sampler whose only &ldquo;state&rdquo; is a rolling window of recent frames (e.g., the last 8 frames). Because each output becomes the next step&rsquo;s input, small errors compound: a 1% per-frame velocity error on a thrown ball is invisible at frame 10, yet after one second (60 frames) the predicted ball is 0.70 m too high while the true ball is 0.10 m above the ground, and objects that leave the context window are permanently forgotten.
       </p>
       <figure>
-        <img src="../../lectures/L20-generative-3d-video/figures/drift.svg" alt="Thrown ball trajectory over 60 frames: exact renderer arc vs predictor drifting 7x too high." />
+        <img src="../../lectures/L20-generative-3d-video/figures/drift.svg" alt="Thrown ball trajectory over 60 frames: exact renderer arc vs predictor ending 0.7 m too high." />
         <figcaption>
           A classical renderer computes frame 60 from exact physics state; a next-frame predictor compounds its own errors with no state to correct against.
         </figcaption>
@@ -197,8 +209,14 @@
       </p>
       <div class="demo">
         <span class="tag">Live interactive WebGL2 demo (GameNGen-Pong)</span>
-        Play <a href="../pong/index.html">GameNGen-Pong (WebGL2 Diffusion World Model)</a>: a 159.6K-weight CoordConv U-Net (312 KB fp16) running 4 DDIM steps per frame entirely as GLSL fragment shaders with zero game-state variables. Switch mid-rally between <strong>Noise-Aug ON</strong> and <strong>Noise-Aug OFF</strong> to watch autoregressive drift appear and disappear live!
+        Play <a href="../pong/index.html">GameNGen-Pong (WebGL2 Diffusion World Model)</a>: a 159.6K-weight CoordConv U-Net (312 KB fp16) running 4 DDIM steps per frame entirely as GLSL fragment shaders with zero game-state variables. Switch mid-rally between <strong>Noise-Aug ON</strong> and <strong>Noise-Aug OFF</strong> to watch autoregressive drift appear and disappear.
       </div>
+      <figure>
+        <img src="../../textbook/figures/g20-drift-rollout.svg" alt="Error against frames generated for an illustrative model: trained on clean context, a 1 percent error compounds past 1.0 within 45 frames; trained on noisy context, it settles near 0.067; a renderer stays at 0." />
+        <figcaption>
+          Noise augmentation, as an error model: a predictor trained on clean context treats its own error as truth and extends it (red); one trained on noisy context pulls error back, so it settles (green). Illustrative model, not GameNGen data.
+        </figcaption>
+      </figure>
       <div class="demo">
         <span class="tag">Live demo (the 4-step budget)</span>
         Open <a href="../../lib/demo.html?demo=diffusion-2d&amp;controls=steps,stochastic">2D Spiral Reverse Sampling</a> and set <em>steps</em> to 4: from pure static, particles stall between arms (mean distance \(0.098\) vs. \(0.009\) at 50 steps). GameNGen succeeds in 4 steps because its 64 context frames and action already pin down nearly the entire next frame.
@@ -211,8 +229,8 @@
       </p>
       <ul>
         <li><strong>Temporal upscaling (DLSS / FSR / XeSS):</strong> render only a quarter of the pixels (\(960 \times 540\) for 1080p) while shifting projection \(P\) by a sub-pixel <strong>Halton jitter</strong> offset each frame (supersampling spread over time), then reconstruct full resolution from motion-warped history.</li>
-        <li><strong>Frame generation:</strong> place pixels halfway along engine motion vectors between real frames A and B; depth flags disoccluded strips visible in only one frame for a small network to fill (combining upscaling + frame generation shades only 1 displayed pixel in 8, though input latency still tracks real frames).</li>
-        <li><strong>Path-tracing denoising and Neural Radiance Caching:</strong> Monte Carlo noise falls only as \(1/\sqrt{N}\) (4&times; less noise costs 16&times; samples), so real-time denoisers clean 1 to 4 samples per pixel, while <strong>Neural Radiance Caching</strong> (M&uuml;ller et al., 2021; ~2.6 ms at 1080p) self-trains online while rendering to predict multi-bounce indirect light.</li>
+        <li><strong>Frame generation:</strong> place pixels halfway along engine motion vectors between real frames A and B; depth flags disoccluded strips visible in only one frame for a small network to fill (combining upscaling + frame generation shades only 1 displayed pixel in 8). The in-between frame needs frame B, so B reaches the screen later: motion looks smoother, but input latency goes up.</li>
+        <li><strong>Path-tracing denoising and Neural Radiance Caching:</strong> Monte Carlo noise falls only as \(1/\sqrt{N}\) (half the noise costs 4&times; the samples), so real-time denoisers clean 1 to 4 samples per pixel, while <strong>Neural Radiance Caching</strong> (M&uuml;ller et al., 2021; ~2.6 ms at 1080p) self-trains online while rendering to predict multi-bounce indirect light.</li>
       </ul>
       <div class="def">
         <span class="tag">Update rule (temporal accumulation)</span>
@@ -227,6 +245,18 @@
         <img src="../../lectures/L20-generative-3d-video/figures/disocclusion.svg" alt="Foreground object moving 8 pixels between frame A and B creating a 4-pixel uncovered strip and 4-pixel covered strip." />
         <figcaption>
           Disocclusion during frame generation: engine depth tells the network which newly uncovered pixels exist only in Frame B and which covered pixels exist only in Frame A.
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="../../textbook/figures/g20-framegen-timeline.svg" alt="Timeline: the GPU renders A, B, C at 33 ms each; without generation B is shown at 67 ms; with generation A, the in-between frame, then B are shown, so B reaches the screen later." />
+        <figcaption>
+          Frame generation doubles the frames on screen, but each real frame, and the input it answers, is shown later (simplified schedule).
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="../../textbook/figures/g20-taa-accum.svg" alt="A thin slanted wire: one sample at pixel centers gives broken dots; one jittered frame gives different broken dots; 32 jittered frames blended with alpha 0.1 match the 256-sample reference." />
+        <figcaption>
+          Temporal accumulation on a wire 0.35 px wide: any single frame misses most of it; jittered frames blended with \(\alpha = 0.1\) converge to the supersampled reference (errors are root-mean-square against it).
         </figcaption>
       </figure>
       <figure>
@@ -249,7 +279,7 @@
 
       <h3>Virtual reality (VR): where every reuse trick becomes mandatory</h3>
       <p>
-        A headset like the Meta Quest 3 drives \(2064 \times 2208\) pixels <em>per eye</em> at 90 Hz: <strong>6.6&times;</strong> the pixel throughput of 1080p60 inside an <strong>11.1 ms</strong> frame budget (8.3 ms at 120 Hz), while still resolving only ~20 pixels per degree (one-third of human 20/20 acuity at 60 px/deg, making antialiasing critical).
+        A headset like the Meta Quest 3 drives \(2064 \times 2208\) pixels <em>per eye</em> at 90 Hz: <strong>6.6&times;</strong> the pixel throughput of 1080p60 inside an <strong>11.1 ms</strong> frame budget (8.3 ms at 120 Hz), while resolving about 25 pixels per degree (human 20/20 acuity is about 60 px/deg, so aliasing stays visible).
       </p>
       <div class="def">
         <span class="tag">Definition (motion-to-photon lag)</span>
@@ -257,12 +287,18 @@
           \text{lag} \;=\; \text{head speed} \times \text{latency}
         \]
         <ul>
-          <li>Latency from head motion to photons reaching the eye must stay under <strong>~20 ms</strong> to avoid nausea: at a \(200^{\circ}/\text{s}\) turn, 20 ms produces \(4^{\circ}\) = <strong>80 pixels</strong> of visible drag.</li>
+          <li>Latency from head motion to photons reaching the eye must stay under <strong>~20 ms</strong> to avoid nausea: at a \(200^{\circ}/\text{s}\) turn, 20 ms produces \(4^{\circ}\) = <strong>100 pixels</strong> of visible drag at 25 px/deg.</li>
         </ul>
       </div>
+      <figure>
+        <img src="../../textbook/figures/g20-vr-lag.svg" alt="Image drag in pixels against latency for head speeds of 50, 100, and 200 degrees per second at 25 pixels per degree; the 200 degrees per second line reaches 100 px at 20 ms." />
+        <figcaption>
+          Motion-to-photon drag grows linearly with latency and head speed; a fast turn drags 100 px at the 20 ms limit.
+        </figcaption>
+      </figure>
       <ul>
-        <li><strong>Reprojection:</strong> right before scan-out, warp the finished frame by the latest head <em>rotation</em> (pure rotation moves pixels independent of depth and takes &lt;1 ms; also synthesizes late frames using motion vectors).</li>
-        <li><strong>Foveated rendering:</strong> render the \(20^{\circ}\) gaze center (4% of a \(100^{\circ}\) field) at full resolution and the remaining 96% periphery at quarter rate, cutting total shading work to <strong>28%</strong>!</li>
+        <li><strong>Reprojection:</strong> right before scan-out, warp the finished frame by the latest head <em>rotation</em> (a pure rotation needs no depth: the warp is one 3&times;3 homography for the whole image and takes &lt;1 ms; when a frame is late, a warped copy of the previous one fills in).</li>
+        <li><strong>Foveated rendering:</strong> render the \(20^{\circ}\) gaze center (4% of a \(100^{\circ}\) field) at full resolution and the remaining 96% periphery at quarter rate, cutting total shading work to <strong>28%</strong>.</li>
       </ul>
       <figure>
         <img src="../../lectures/L20-generative-3d-video/figures/foveation.svg" alt="100 degree field of view with 20 degree full-rate center and quarter-rate periphery totaling 28 percent shading." />
@@ -274,7 +310,7 @@
 <!-- ============================================================ -->
       <h2 id="merged-field">5 &middot; Scale, provenance, and the merged field</h2>
       <p>
-        Across Lectures 17 to 20, the exact same core mathematics scales across seven orders of magnitude: our course&rsquo;s digit denoiser trained on 60,000 images in 15 minutes on one CPU, whereas Stable Diffusion v1 trained on <strong>LAION-5B</strong> (5.85 billion image-text pairs; 2.32B English) for 150,000 A100 GPU-hours, leaving unresolved legal and ethical questions around consent, licensing, and memorization. To track media origin, the industry deploys two complementary tools: <strong>C2PA Content Credentials</strong> (tamper-evident origin/edit metadata, which fails if stripped) and <strong>invisible pixel watermarks</strong> such as <strong>SynthID</strong> (survives crops/resizes, probabilistic detection). Neither proves an unmarked image is real.
+        Across Lectures 17 to 20, the same core mathematics scales across seven orders of magnitude: our course&rsquo;s digit denoiser trained on 60,000 images in 15 minutes on one CPU, whereas Stable Diffusion v1 trained on subsets of <strong>LAION-5B</strong> (5.85 billion image-text pairs; 2.32B English) for about 150,000 A100 GPU-hours, leaving unresolved legal and ethical questions around consent, licensing, and memorization. To track media origin, the industry deploys two complementary tools: <strong>C2PA Content Credentials</strong> (tamper-evident origin/edit metadata, which fails if stripped) and <strong>invisible pixel watermarks</strong> such as <strong>SynthID</strong> (survives crops/resizes, probabilistic detection). Neither proves an unmarked image is real.
       </p>
       <table>
         <tr><th>Frontier area</th><th>What it builds</th><th>CSS 551 pipeline it stands on</th></tr>

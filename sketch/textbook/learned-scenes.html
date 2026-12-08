@@ -131,6 +131,18 @@
           using 10 frequency bands for position \(p\) and 4 bands for smooth viewing highlights \(d\). Too few bands blur edges; too many overfit noise between training views and flicker.
         </li>
       </ol>
+      <figure>
+        <img src="../../textbook/figures/l19-density-direction.svg" alt="Left: one blob seen by cameras A, B and C. Right: two crossed cards, each solid only to camera A or camera B, and a third camera C looking through both." />
+        <figcaption>
+          Why density ignores direction. Left: \(\sigma(p)\) gives every camera the same solid. Right: a direction-dependent density could give each photo its own card; photos A and B match, and a new camera C sees nonsense.
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="../../textbook/figures/l19-posenc-fit.svg" alt="Three fits of a 1D density with a slab and a narrow bump: raw x blurs, L = 4 fits edges and bump, L = 6 on 48 noisy points passes every point and wiggles between them." />
+        <figcaption>
+          Positional encoding on a 1D density, computed with the Volume Lab fitter: the raw coordinate blurs the edges (held-out error 0.23); \(L = 4\) frequencies fit them (0.08); \(L = 6\) on 48 noisy points fits every training point and is wrong between them (0.23).
+        </figcaption>
+      </figure>
 
 <!-- ============================================================ -->
       <h2 id="volume-rendering">3 &middot; Differentiable volume rendering, interleaved with its math</h2>
@@ -161,7 +173,7 @@
       <h3>Three mathematical details that make volume rendering behave</h3>
       <ul>
         <li><strong>Why store density \(\sigma\) instead of opacity \(\alpha\)?</strong> Splitting a step in half must not double opacity. For \(\sigma = 4\), one step of \(\delta = 0.2\) yields \(\alpha = 1 - e^{-0.8} = 0.551\); two half-steps of \(\delta = 0.1\) each have \(\alpha = 0.330\), and together block \(1 - (1 - 0.330)^2 = 0.551\) identically.</li>
-        <li><strong>Background matching and free depth:</strong> training transparent assets over the wrong background color (black vs. white) paints a permanent halo onto object silhouettes. Meanwhile, the expected depth \(\hat{z} = \sum_i (T_i \alpha_i) z_i\) yields a <em>linear</em> depth map for free (ready for ControlNet without depth-buffer conversion!).</li>
+        <li><strong>Background matching and free depth:</strong> training transparent assets over the wrong background color (black vs. white) paints a permanent halo onto object silhouettes. Meanwhile, the expected depth \(\hat{z} = \sum_i (T_i \alpha_i) z_i\) yields a <em>linear</em> depth map for free. To steer a depth ControlNet with it, convert first: ControlNet&rsquo;s depth models expect <em>inverse</em> depth (disparity, near is bright), normalized to the image range.</li>
         <li><strong>Thin surfaces and coarse-to-fine importance sampling:</strong> uniform coarse samples can straddle a thin leaf (making it invisible) or land inside it (overshooting to full opacity across the whole step), causing flicker. NeRF solves this with <strong>jittered bins</strong> during training plus a <strong>coarse-to-fine</strong> two-pass march (64 coarse samples locate high weights \(T_i \alpha_i\), and 128 fine samples concentrate there).</li>
       </ul>
       <figure>
@@ -224,6 +236,12 @@
         </ul>
       </div>
       <figure>
+        <img src="../../textbook/figures/l19-splat-projection.svg" alt="Side view of a camera, an image plane, and the same Gaussian at depth 2 and depth 4; on the screen the far ellipse is half the size of the near one." />
+        <figcaption>
+          The same 3D Gaussian at depth 2 and at depth 4, projected with the local approximation \(\Sigma' = J \Sigma J^{\mathsf T}\): one pixel, and the far ellipse is exactly half the size.
+        </figcaption>
+      </figure>
+      <figure>
         <img src="../../textbook/figures/ls-splat-projection.svg" alt="Splat 1, 2, and 3 sigma ellipses at depth 2 solid and depth 4 dashed at half size." />
         <figcaption>
           The same 3D Gaussian projected at depth \(z = 2\) (solid) and \(z = 4\) (dashed): every radius halves under perspective divide. Thin stretched ellipses carve crisp edges and leaves.
@@ -251,10 +269,16 @@
 
       <h3>Two splatting pitfalls and adaptive training</h3>
       <ul>
-        <li><strong>Popping:</strong> because sorting orders splats by their <em>centers</em>, two overlapping translucent splats (\(\alpha = 0.7\) each) whose centers swap depth flip their composited weights from \((0.70, 0.21)\) to \((0.21, 0.70)\) in a single frame.</li>
-        <li><strong>Zooming out (Mip-Splatting):</strong> far away, splats shrink below the fixed \(0.3\text{ px}^2\) floor, making distant twigs look fat and bright; Mip-Splatting (Yu et al., 2023) ties filtering to the training sampling rate.</li>
+        <li><strong>Popping:</strong> because sorting orders splats by their <em>centers</em>, two overlapping translucent splats (\(\alpha = 0.7\) each) whose centers swap depth flip their composited weights from \((0.70, 0.21)\) to \((0.21, 0.70)\) in a single frame. Ray marching the same two Gaussians changes smoothly instead (figure below).</li>
+        <li><strong>Zooming out (Mip-Splatting):</strong> far away, splats shrink below the fixed \(0.3\text{ px}^2\) floor, making distant twigs look fat and bright; Mip-Splatting (Yu et al., 2024) ties filtering to the training sampling rate.</li>
         <li><strong>Adaptive density control:</strong> starting from COLMAP&rsquo;s sparse cloud, 3DGS optimizes L1 + SSIM loss for ~30,000 steps (&lt;1 hour), periodically resets opacities near zero to kill floaters, prunes transparent blobs, and <strong>clones</strong> small high-gradient splats or <strong>splits</strong> large ones into two smaller splats (growing the bonsai scene to ~240,000 splats).</li>
       </ul>
+      <figure>
+        <img src="../../textbook/figures/l19-popping.svg" alt="Red share of one pixel as the camera turns: sorted by center depth it jumps from about 0.3 to 0.7 at 0 degrees; ray marching the same two Gaussians changes smoothly around 0.5." />
+        <figcaption>
+          Popping, computed: one pixel behind two overlapping splats as the camera turns. Sorting by center depth jumps when the centers swap; a ray march through the same Gaussians does not.
+        </figcaption>
+      </figure>
       <figure>
         <img src="../../lectures/L19-learned-scenes/figures/clone-split.svg" alt="Small Gaussian under large gradient is cloned and shifted; large Gaussian is split into two smaller Gaussians." />
         <figcaption>
@@ -276,8 +300,14 @@
 
       <h3>Evaluating learned scenes against held-out photographs</h3>
       <p>
-        Unlike diffusion models, learned scenes have exact ground-truth held-out photographs, so they are judged directly with <strong>PSNR</strong> (log squared error, higher is better), <strong>SSIM</strong> (local window structure, higher is better), and <strong>LPIPS</strong> (deep feature perceptual distance, lower is better). On the Mip-NeRF 360 benchmark (Kerbl et al., 2023), Mip-NeRF 360 achieves \(27.69\text{ dB}\) after 48 hours of training at <strong>0.06 fps</strong>, while 3DGS achieves \(27.21\text{ dB}\) in 41 minutes at <strong>134 fps</strong> (using 734 MB): a tiny \(0.48\text{ dB}\) gap (~12% MSE) traded for a <strong>2,000&times;</strong> speedup.
+        Unlike diffusion models, learned scenes have exact ground-truth held-out photographs, so they are judged directly with <strong>PSNR</strong> (log squared error, higher is better), <strong>SSIM</strong> (local window structure, higher is better), and <strong>LPIPS</strong> (deep feature perceptual distance, lower is better). On the Mip-NeRF 360 benchmark (Kerbl et al., 2023), Mip-NeRF 360 achieves \(27.69\text{ dB}\) after 48 hours of training at <strong>0.06 fps</strong>, while 3DGS achieves \(27.21\text{ dB}\) in 41 minutes at <strong>134 fps</strong> (using 734 MB): a \(0.48\text{ dB}\) gap (~12% MSE) traded for a <strong>2,000&times;</strong> speedup.
       </p>
+      <figure>
+        <img src="../../textbook/figures/l19-three-representations.svg" alt="One leaf-shaped cross-section three ways: a polygon of vertices, a density field sampled along a ray, and overlapping soft ellipses." />
+        <figcaption>
+          One shape, three representations: a mesh stores the surface, NeRF stores density everywhere and samples it along rays, 3DGS stores a list of soft ellipsoids.
+        </figcaption>
+      </figure>
       <table>
         <tr><th></th><th>Triangle Mesh</th><th>NeRF</th><th>3D Gaussian Splatting</th></tr>
         <tr><td><strong>Representation</strong></td><td>Vertices, triangles, textures, PBR</td><td>Neural field \(F_{\theta}(p, d)\)</td><td>Millions of 3D Gaussians</td></tr>

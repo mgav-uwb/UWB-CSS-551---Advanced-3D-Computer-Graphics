@@ -1,19 +1,22 @@
 <!--
-  CSS 551 · L19 SKETCH v3 (Visual-First Overhaul):
-  Learned Scenes (NeRF & 3D Gaussian Splatting).
-  Same conceptual lens as L17/L18:
-    1. End goals, desirable properties, live bonsai demo (gsplat), and camera poses
-    2. What function IS a 3D scene? (NeRF F(p, d) = (c, σ), direction late, positional encoding + visual fits)
-    3. Differentiable rendering: rays, volume compositing (HW8), live Volume Lab demo, thin surfaces & coarse-to-fine
-    4. Training, floaters visual, and NeRF's targeted fixes (Instant-NGP + NeuS visual, Mip-NeRF cone)
-    5. Flipping the representation: 3DGS (primitives, visual projection, tiles/sort/blend, popping visual, SH breakdown, clone/split)
-    6. Meshes back out (marching cubes, 2DGS visual), evaluation, Mesh vs NeRF vs 3DGS, Scene vs Image, Quick Checks
+  CSS 551 · L19 SKETCH v4 (cover less, explain clearly; 2026-12-07):
+  Learned Scenes (NeRF and 3D Gaussian Splatting).
+  Spine: one compositing law, C = Σ Tᵢ αᵢ cᵢ, shared by NeRF and 3DGS, both trained by matching photos.
+    1. Goal, properties, live bonsai (gsplat), camera poses
+    2. What function is a scene: F(p, d) = (c, σ); density ignores direction (figure); positional encoding (figure)
+    3. Rendering a field: the ray and the composite (HW8); occlusion; Volume Lab view:ray.march
+    4. Training: run the march backwards; Volume Lab Train (photos, fit, unseen); what training cannot see; 3D learned scene (novel views, one side, reflections)
+    5. 3DGS: primitives; projection as a picture; sort and blend (HW8); popping (figure); adaptive density control
+    6. Close: evaluation; three representations (figure + table); scene vs. image; two quick checks; wrap
+    Supplement after the wrap: thin surfaces and coarse-to-fine, background and depth, the NeRF fixes, the
+    projection formulas, tiles, Mip-Splatting, spherical harmonics, marching cubes and 2DGS.
+  New computed figures: node tools/gen-lecture-figures-l19-visual.mjs -> textbook/figures/l19-*.svg
 
   reveal.js: FLAT deck ("---" only); Note: speaker notes; plain unicode math;
   zero em-dashes or en-dashes; never two "_" on one line outside code/backticks.
 -->
 
-<span class="sketch-pill">Draft Sketch v3 · Visual-First</span>
+<span class="sketch-pill">Draft Sketch v4 · Cover less, explain clearly</span>
 
 ## CSS 551
 
@@ -25,47 +28,47 @@
 
 <small>Autumn 2026 · Tue 5:45 to 7:45 PM (in person) · Dr. Marcel Gavriliu · <a href="../index.html">Sketch Studio</a> · <a href="../textbook/learned-scenes.html">Chapter Sketch</a></small>
 
-Note: L19 uses the same conceptual flow as L17 and L18: open with the goal, properties, and live 240,000-splat bonsai demo up front; ask what function represents a 3D scene; build differentiable volume rendering interactively in Volume Lab; diagnose NeRF's blind spots and fixes; flip to explicit rasterizable 3D Gaussians; and close with mesh extraction, evaluation, and the contrast against diffusion.
+Note: Tonight has one idea that carries both methods: a pixel's color is a running sum along its ray, C = Σ Tᵢ αᵢ cᵢ (Σ, capital sigma, is the sum). NeRF fills space with a function and samples it; 3D Gaussian splatting fills space with blobs and rasterizes them. Both are trained the same way: render, compare to a photo, adjust. The details of the follow-up papers are in the supplement after the wrap.
 
 ---
 
 ## Tonight's arc
 
-1. **Goals, properties & live example**: inverse rendering, the live 240,000-splat bonsai, and camera poses
-2. **What function is a 3D scene?**: NeRF `F(p, d) = (c, σ)`, why direction enters late, and positional encoding
-3. **Differentiable rendering**: rays, volume compositing (HW8), **live Volume Lab**, and thin surfaces
-4. **Training & NeRF fixes**: ray convergence vs. floaters, the speed wall, Instant-NGP, Mip-NeRF, and NeuS
-5. **Back to explicit primitives (3DGS)**: projection, tile-sort and blend (HW8), popping, spherical harmonics, clone/split
-6. **Meshes, evaluation & synthesis**: marching cubes, 2DGS, PSNR/SSIM/LPIPS, Mesh vs. NeRF vs. 3DGS, Scene vs. Image
+1. **Goal**: inverse rendering, the live bonsai, and camera poses
+2. **What function is a 3D scene?**: NeRF `F(p, d) = (c, σ)`, why direction enters late, positional encoding
+3. **Rendering a field**: one ray, the compositing law (HW8), occlusion, Volume Lab
+4. **Training**: run the march backwards, and what training cannot see
+5. **3D Gaussian splatting**: projection, sort and blend (HW8), popping, growing and pruning splats
+6. **Close**: evaluation, choosing a representation, scene vs. image
 
 <small>Reading: <a href="../textbook/learned-scenes.html">Learned Scenes (Sketch v2)</a> · Live comparison: <a href="../../lectures/L19-learned-scenes/index.html">current L19</a></small>
 
-Note: Highlight how this directly answers L18's closing limitation: image diffusion had no 3D scene or movable camera; learned scenes put V and P back at the center.
+Note: L18 ended on a limitation: image diffusion has no 3D scene and no movable camera. Tonight both come back: a learned scene is one real place, and the camera is the V and P matrices from L09.
 
 ---
 
-### 1. Goals, desirable properties, and live example
+### 1. The goal, and a learned scene live
 
 <small>(~10 min)</small>
 
-Note: Flip the forward graphics arrow, define what a good learned scene must deliver, fly around a real 3DGS capture before writing a single equation, and establish the camera-pose prerequisite.
+Note: State the inverse problem, list what a good answer must deliver, fly around a real capture, and name the one prerequisite: known camera poses.
 
 ---
 
 ## The goal: flip the rendering arrow (inverse rendering)
 
-All quarter we built **forward** rendering: an artist authors geometry and lights, and the pipeline projects them into pixels. Tonight flips the arrow:
+All quarter we built **forward** rendering: an artist authors geometry and lights, and the pipeline projects them into pixels. Tonight runs the arrow the other way:
 
 ```text
    forward rendering:   3D scene (meshes, materials, lights)  ──render──▶  image
    inverse rendering:   many ordinary photographs             ──optimize──▶  re-renderable 3D scene
 ```
 
-- **novel-view synthesis**: recover a 3D representation from photos of a real place, then render it from **new** camera angles nobody photographed
-- instead of an artist placing vertices, **gradient descent** adjusts the 3D scene until its renders match the photos
-- two landmark methods carry tonight: **NeRF** (neural radiance fields, 2020) and **3D Gaussian splatting** (3DGS, 2023)
+- **novel-view synthesis**: recover a 3D representation from photos of a real place, then render it from camera positions nobody photographed
+- instead of an artist placing vertices, **gradient descent** adjusts the scene until its renders match the photos
+- two methods: **NeRF** (neural radiance fields, 2020) and **3D Gaussian splatting** (3DGS, 2023)
 
-Note: Contrast with L17 and L18: diffusion learned all images from an archive with no camera; inverse rendering learns one real place from its own photos, with an exact movable camera.
+Note: Contrast with L17 and L18: diffusion learned from millions of unrelated images and has no camera; inverse rendering learns one real place from its own photos, with a camera we can move.
 
 ---
 
@@ -73,44 +76,44 @@ Note: Contrast with L17 and L18: diffusion learned all images from an archive wi
 
 | property | what we want in practice | what failure looks like |
 | --- | --- | --- |
-| **photorealistic views** | crisp edges, thin leaves, view-dependent glossy highlights | blurry fog, shimmering aliases, flat matte colors |
-| **3D consistency** | every viewpoint agrees on one solid geometry | floating wisps ("floaters"), ghostly smears |
-| **real-time speed** | fast capture-to-scene and interactive **60+ fps** rendering | 2-day training and 30 seconds per frame |
-| **engine usability** | exportable triangle meshes, editable objects, relightable materials | fog trapped in a network with baked-in lighting |
+| **photorealistic views** | crisp edges, thin leaves, glossy highlights that move with the eye | blurry fog, shimmer, flat matte colors |
+| **3D consistency** | every viewpoint agrees on one geometry | floating wisps ("floaters"), smears |
+| **real-time speed** | capture to scene in minutes; **60+ fps** (frames per second) viewing | days of training, seconds per frame |
+| **engine usability** | exportable meshes, editable objects, relightable materials | lighting baked into the colors |
 
-- NeRF nailed property 1, hit walls on properties 3 and 4, and motivated **Instant-NGP**, **NeuS**, and **3D Gaussian splatting**
+- NeRF delivers row 1 and struggles with rows 3 and 4; 3DGS was designed around row 3
 
-Note: Keep this four-row rubric in mind: every architectural twist tonight attacks one row of this table.
+Note: Each design choice tonight answers one row of this table. Return to it on the representation slide near the end.
 
 ---
 
 <!-- .slide: class="demo-full" -->
 
-## Destination example: a real learned scene, live
+## A real learned scene, live
 
 <div class="cockpit" data-demo="gsplat" data-controls="fov"><pre class="viz-fallback">  a real 3D Gaussian Splatting scene rendered live: ~240,000 translucent
   3D Gaussians projected and blended in your browser. Drag fov (field of view);
-  click to orbit and fly. Notice soft translucent leaves: no triangle mesh, no textures.
+  click to orbit and fly. The leaves are soft translucent blobs: no triangle mesh, no textures.
 
   Scene: "bonsai" from Mip-NeRF 360 (Barron et al., CVPR 2022, Google Research);
   3D Gaussian .splat reconstruction by dylanebert (huggingface.co/datasets/dylanebert/3dgs).
   See media/gsplat/ATTRIBUTION.md.</pre></div>
 
-Note: Fly around the bonsai right at minute 5. Point out the soft, translucent edges on the leaves and twigs: zero triangles, zero artist-authored textures, reconstructed purely from photographs. Drag fov to show perspective scaling across 240,000 ellipses in real time. Then ask: how do you go from 200 phone photos to this?
+Note: Fly around the bonsai. Point at the leaf edges: soft and translucent, no triangles, no hand-made textures, reconstructed from photographs. Drag fov to show 240,000 ellipses rescaling together. Then ask: how do you get from 200 phone photos to this?
 
 ---
 
 ## Prerequisite: camera poses first (structure from motion)
 
-**Structure from motion** (COLMAP, Schönberger & Frahm 2016) matches features across photos to solve for **every camera's pose** `(R, t)` and a sparse 3D point cloud:
+**Structure from motion** (SfM; the COLMAP program, Schönberger and Frahm 2016) matches features across photos and solves for **every camera's pose** `(R, t)` plus a sparse 3D point cloud:
 
-<img src="../../lectures/L19-learned-scenes/figures/sfm-triangulation.svg" class="media-shot" style="max-height: 150px;" alt="wide-baseline rays intersect sharply with tiny uncertainty; narrow-baseline rays smear depth">
+<img src="../../lectures/L19-learned-scenes/figures/sfm-triangulation.svg" class="media-shot" style="max-height: 170px;" alt="wide-baseline rays intersect sharply with tiny uncertainty; narrow-baseline rays smear depth">
 
-- **triangulation**: wide baselines locate corners sharply; nearly parallel rays smear depth
-- **capture**: 100 to 300 static photos at 2 to 3 heights, locked exposure; mirrors and blank walls defeat matching
-- **bad poses create blur that no training fixes**
+- **triangulation**: rays from far-apart cameras cross sharply; nearly parallel rays smear depth
+- **capture**: 100 to 300 photos of a static scene from 2 to 3 heights, exposure locked; mirrors and blank walls defeat matching
+- **wrong poses blur the result, and no amount of training repairs them**
 
-Note: Every learned-scene paper takes camera poses for granted, yet COLMAP pose accuracy sets a hard ceiling on reconstruction quality.
+Note: Every learned-scene paper assumes the poses are given. They come from this step, and their accuracy limits everything after it.
 
 ---
 
@@ -118,13 +121,13 @@ Note: Every learned-scene paper takes camera poses for granted, yet COLMAP pose 
 
 <small>(~12 min)</small>
 
-Note: Apply the L17 lens: a neural network is a smooth function approximator y = f_theta(x). If a scene has no triangles, what function is a 3D scene?
+Note: L17 lens: a neural network is a smooth function approximator y = f(x) with weights θ. If the scene has no triangles, what function is the scene?
 
 ---
 
 ## What function is a 3D scene? (NeRF)
 
-A neural network approximates `y = f_θ(x)`. Outputting `F(p) = color` alone fails empty space and view-dependent highlights. **NeRF** (Mildenhall et al. 2020) outputs both **color `c`** and **density `σ`**:
+A neural network approximates a function `y = f(x)` with weights `θ` (theta). Color alone, `F(p) = color`, cannot say where space is empty or let a highlight move. **NeRF** (Mildenhall et al. 2020) outputs **color `c`** and **density `σ`** (sigma):
 
 <div style="display:flex; gap:14px; align-items:center;"><div style="flex:0 0 46%; font-size:0.8em;">
 
@@ -136,72 +139,58 @@ A neural network approximates `y = f_θ(x)`. Outputting `F(p) = color` alone fai
 
 - `p = (x, y, z)`: 3D position
 - `d`: viewing direction
-- `c`: RGB color; `σ`: density (0 in air)
+- `c`: RGB (red, green, blue) color; `σ`: density, 0 in empty air
 
 </div>
 
-- one ~600K-weight MLP per scene
-- training carves 3D structure purely from multi-view photo agreement
+- one MLP (multilayer perceptron) of about 600,000 weights per scene
+- no 3D labels: only photos that must agree
 
 </div><div style="flex:1 1 54%; text-align:center;">
 <img src="../../media/history/paper-nerf-commons.jpg" class="media-shot" style="width:100%; max-height:255px;" alt="NeRF pipeline diagram: 5D input (x, y, z, theta, phi) into MLP producing color and density, volume rendered along camera rays, compared against ground-truth photo via rendering loss">
 <small class="credit">Mildenhall et al., NeRF (2020) · MIT license · via Wikimedia Commons</small>
 </div></div>
 
-Note: Walk left to right across the pipeline diagram: (a) march rays through 3D space, (b) query the MLP for (RGB, density), (c) composite into a pixel color, (d) compare to the real photo and backpropagate.
+Note: Walk the diagram left to right: (a) sample points along camera rays, (b) ask the network for color and density at each, (c) composite into a pixel, (d) compare to the photo and backpropagate.
 
 ---
 
-## Constraint 1: view direction `d` enters late
+## Constraint 1: density must not depend on the view direction
 
-<img src="../../textbook/figures/ls-nerf-ray.svg" class="media-shot" style="max-height: 165px;" alt="camera ray marching through a translucent blob with seven sample points and network F(p, d)">
+<img src="../../textbook/figures/l19-density-direction.svg" class="media-shot" style="max-height: 250px;" alt="left: one orange blob seen by cameras A, B and C; right: two crossed cards, each solid only to camera A or camera B, and a third camera C looking through both">
 
-- **architectural split**: density `σ(p)` depends on **position `p` only**; color `c(p, d)` adds viewing direction `d` only in a tiny branch at the end
-- **why?** if density could depend on `d`, a surface could be solid from Camera A and invisible from Camera B, letting the network cheat with a separate billboard per photo
-- restricting `σ` to `p` forces **one shared 3D geometry** while still allowing glossy highlights that move with the eye
+- **left**: density `σ(p)` depends on **position only**, so every camera sees the same solid
+- **right**: if density could depend on `d`, each photo could get its own card; A and B match their photos, and a new camera C sees nonsense
+- color `c(p, d)` may still depend on `d` (a highlight moves with the eye), so `d` enters only in a small branch at the end of the network
 
-Note: A classic example of encoding physical 3D priors directly into network wiring.
-
----
-
-## Constraint 2: positional encoding cures neural blur
-
-<div style="display:flex; gap:14px; align-items:center;"><div style="flex:0 0 50%; font-size:0.78em;">
-
-Feed raw `(x, y, z)` into a small MLP and it learns only slow smooth curves, turning sharp edges into fog. NeRF first lifts every coordinate into **Fourier waves**:
-
-<div class="def"><span class="tag">Positional encoding</span>
-
-```text
-   γ(p) = (sin πp, cos πp, sin 2πp, cos 2πp, …)
-```
-
-- frequencies double: **10** bands for position `p`, **4** bands for direction `d`
-
-</div>
-
-- **tradeoff**: too few frequencies -> blurry fog; too many -> fits noise between photos and **speckles** in novel views
-
-</div><div style="flex:1 1 50%; text-align:center;">
-<img src="../../textbook/figures/nn-coordnet-sigma.png" class="media-shot" style="width:100%; max-height:230px;" alt="Fourier-feature fits at frequency scale 1 (blurry), 6 (crisp edges), and 48 (noisy speckle)">
-<small>Too low (σ = 1): blur · right scale (σ = 6): crisp · too high (σ = 48): speckle</small>
-</div></div>
-
-Note: Same cosine-basis idea as L16. Direction gets only 4 bands because specular highlights vary smoothly with viewing angle, whereas scene geometry has sharp edges.
+Note: Ask the room first: "what goes wrong if density depends on direction?" The right panel is the answer: the training loss is perfect and the scene is useless from any new view. One wiring decision forces a shared geometry.
 
 ---
 
-### 3. Differentiable volume rendering
+## Constraint 2: positional encoding sharpens edges
 
-<small>(~18 min)</small>
+A small MLP fed raw `x` fits only slow, smooth curves. NeRF first lifts each coordinate into sines and cosines of doubling frequency, `γ(x)` (gamma):
 
-Note: We now have a function F(p, d) = (c, sigma) for every 3D point. Turn that 3D field into a 2D pixel color differentiably, then explore it live in Volume Lab.
+<img src="../../textbook/figures/l19-posenc-fit.svg" class="media-shot" style="max-height: 240px;" alt="three fits of a 1D density with a slab and a narrow bump: raw x gives a smooth blur, an encoding with L = 4 fits both edges and the bump, and L = 6 on 48 noisy points passes through every point and wiggles between them">
+
+- **raw `x`**: edges blur; **`L = 4` frequencies**: edges and the bump fit; **too many frequencies for the data**: every training point fits and the curve is wrong between them
+- NeRF uses **10** frequencies for position and **4** for direction (highlights change slowly with angle)
+
+Note: Computed with the Volume Lab program's own fitter (Encoding topic, "Fit a signal"). The third panel is the same failure students will see as speckle in novel views: perfect on the training photos, wrong in between. Same cosine-basis idea as L16.
 
 ---
 
-## Camera rays and volume compositing (HW8 `renderRay`)
+### 3. Rendering a field
 
-Each pixel `(u, v)` defines a **3D camera ray** (L09 `V` and `P` backwards). March in steps `δ`, query `F(p_i, d) = (c_i, σ_i)`, and composite front to back:
+<small>(~15 min)</small>
+
+Note: We have F(p, d) = (c, σ) at every point. Turn it into one pixel color, in a way gradient descent can differentiate.
+
+---
+
+## One ray, one sum (HW8 `renderRay`)
+
+Each pixel defines a **3D ray** (L09's `V` and `P` run backwards). Step along it by `δ` (delta), query `F` at each sample, and composite front to back:
 
 <div class="def"><span class="tag">Volume rendering (HW8 `renderRay`)</span>
 
@@ -209,280 +198,263 @@ Each pixel `(u, v)` defines a **3D camera ray** (L09 `V` and `P` backwards). Mar
    αᵢ = 1 − exp(−σᵢ δ),    Tᵢ = Π_{j<i}(1 − αⱼ),    C = Σ Tᵢ αᵢ cᵢ
 ```
 
-- `i`: nearest to farthest; `σᵢ, cᵢ`: density and color; `δ`: step length; `αᵢ`: opacity; `Tᵢ`: remaining transmittance
+- `i`: samples, nearest first; `σᵢ, cᵢ`: density and color; `αᵢ` (alpha): how much this sample stops; `Tᵢ`: how much light is still left (Π, capital pi, is a product)
 
 </div>
 
-- read `C` aloud: **what is left of the ray (`Tᵢ`) × what this sample stops (`αᵢ`) × its color (`cᵢ`)**; leftover `T(end)` sees the background
-- storing **density `σ`** makes `1 − exp(−σδ)` step-size invariant: two half-steps block the same light as one full step
+- read `C` aloud: **what is left of the ray (`Tᵢ`) × what this sample stops (`αᵢ`) × its color (`cᵢ`)**; whatever is left at the end, `T(end)`, shows the background
+- storing **density** rather than opacity makes the result independent of the step: two half-steps stop the same light as one full step
 
-Note: This single compositing law C = Σ Tᵢ αᵢ cᵢ is shared by NeRF and 3DGS. Expected surface depth also falls out for free as Σ (Tᵢ αᵢ) zᵢ.
+Note: This sum is the whole lecture: 3DGS uses it unchanged with different samples.
 
 ---
 
 ## Occlusion without a depth buffer
 
-<div class="problem-card"><b>Volume compositing</b><p>αᵢ = 1 − exp(−σᵢ δ),  Tᵢ = Π(1 − αⱼ),  C = Σ Tᵢ αᵢ cᵢ</p><p>HW8 5-sample check: C = (0.791, 0.217, 0.226),  T(end) = 0.0672</p></div>
+<img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 260px;" alt="transmittance stepping down from 1 to 0.07 across five samples with weights peaking on the dense red samples">
 
-<img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 245px;" alt="transmittance stepping down from 1 to 0.07 across five samples with weights peaking on the dense red samples">
+- a dense sample drives `T` toward **zero**, so everything behind it is multiplied by almost zero
+- **no z-buffer, no sorting of surfaces**: occlusion comes out of the running product
+- HW8's five-sample check: `C = (0.791, 0.217, 0.226)`, `T(end) = 0.0672`
 
-- a dense sample drives transmittance `T` toward **zero**: everything behind it is multiplied by almost zero
-- **no z-buffer, no surface sorting**: occlusion emerges automatically from the running product
-- **background pitfall**: mismatching white vs. black training background paints a permanent gray **halo** onto silhouettes
-
-Note: Walk the five samples: empty air, faint gray haze, two dense red samples that drop T to 0.0672, and a blue sample behind that barely shows.
+Note: Walk the five samples: empty air, faint gray haze, two dense red samples that drop T to 0.0672, and a blue sample behind them that barely shows.
 
 ---
 
 <!-- .slide: class="demo-full" -->
 
-## Interactive lab: volume rendering along a ray
+## Volume Lab: one ray
 
-<div class="cockpit" data-demo="volume-lab"><pre class="viz-fallback">  Interactive Volume Lab: drag Gaussian density bumps along a ray and watch
-  opacity α, transmittance T, weights w = Tα, and the composited pixel update live.
-  Switch topics to test step-size invariance (Opacity and step), thin-leaf miss
-  and coarse-to-fine sampling (Samples), NeuS SDF spikes (Surface), and a clickable 3D volume.</pre></div>
+<div class="cockpit" data-demo="volume-lab" data-controls="view:ray.march"><pre class="viz-fallback">  Volume Lab, "The march": density bumps along one ray, the samples, and for each
+  sample its opacity α, the transmittance T still left, its weight T·α, and the
+  composited pixel. Drag a bump's height and watch everything behind it fade.</pre></div>
 
-Note: Live walkthrough: (1) One ray: drag a red bump's height up to sigma = 80 and watch the blue sample behind vanish as T drops to 0. (2) Opacity and step: confirm two half-slabs block the exact same fraction as one slab. (3) Samples: shift a thin leaf by 0.02 and watch it flip from invisible to opaque, then switch to coarse-to-fine.
-
----
-
-## Thin surfaces and coarse-to-fine sampling
-
-<div style="display:flex; gap:12px; align-items:center;">
-<div style="flex:1 1 50%; text-align:center;"><img src="../../textbook/figures/ls-thin-surface.svg" class="media-shot" style="width:100%; max-height:195px;" alt="thin leaf between coarse ray samples either missed completely or overshot to full opacity"></div>
-<div style="flex:1 1 50%; text-align:center;"><img src="../../textbook/figures/ls-hierarchical.svg" class="media-shot" style="width:100%; max-height:195px;" alt="coarse weights converted to a distribution placing dense fine samples right on the surface"></div>
-</div>
-
-- **pitfall**: coarse uniform samples straddling a thin leaf **miss** it completely; landing inside treats it as filling the whole step -> **flicker** as the camera moves
-- **jitter** (L10 stratified sampling): pick one random depth per bin each step
-- **coarse-to-fine** (L13 importance sampling): run **64** cheap coarse samples to find where weights `Tᵢ αᵢ` spike, then place **128** fine samples right on the surface
-
-Note: Connects directly to antialiasing jitter (L10) and Monte Carlo importance sampling (L13).
+Note: Live: raise the red bump's height and watch the blue bump behind it lose its weight as T drops toward 0. Then change the sample count: the pixel converges as samples are added. The other topics (Samples, Surface, Encoding, Volume) back the supplement slides.
 
 ---
 
-### 4. Training, blind spots, and NeRF's targeted fixes
+### 4. Training
 
-<small>(~14 min)</small>
+<small>(~12 min)</small>
 
-Note: Put the differentiable ray march inside gradient descent, inspect what fails, and see the three landmark papers that repaired NeRF's weaknesses.
-
----
-
-## Training from photos, and what training cannot see
-
-<img src="../../lectures/L19-learned-scenes/figures/nerf-floaters.svg" class="media-shot" style="max-height: 205px;" alt="left: three cameras intersect on sofa front locking solid surface; right: unseen space behind sofa fills with floaters">
-
-- every line of `renderRay` is differentiable: pick random photo pixels, march rays, minimize **plain RGB MSE** (`(C − photo)²`) with **no 3D labels**
-- **blind spots**: unseen space fills with **floaters**; moving objects become smears; **lighting is baked in**
-- **the speed wall**: querying a 600K-weight MLP 192 times per pixel costs **1 to 2 days** to train and **~30 seconds** per `800 × 800` frame
-
-Note: That speed wall directly motivates both NeRF's follow-ups and 3D Gaussian splatting.
+Note: Put the differentiable ray march inside gradient descent, then ask what the photos cannot pin down.
 
 ---
 
-## NeRF fixes: hash grids (Instant-NGP) and surfaces (NeuS)
+## Training: run the march backwards
 
-<img src="../../lectures/L19-learned-scenes/figures/hash-grid-neus.svg" class="media-shot" style="max-height: 215px;" alt="left: Instant-NGP coarse and fine grids hashed into a table feeding a tiny MLP; right: fuzzy NeRF density vs crisp NeuS SDF zero crossing">
+- every line of `renderRay` is differentiable, so the error in `C` flows back to every `σᵢ` and `cᵢ` on the ray, and from there to the network's weights
+- each step: pick random pixels from the photos, march their rays, minimize **plain RGB MSE** (mean squared error, `(C − photo)²`) with **no 3D labels**
+- a point is pinned down only where rays from **several cameras** cross it and must agree
+- sampling detail (coarse samples first, then more samples where the weights are large) is in the supplement
 
-- **Instant-NGP** (Müller et al. 2022): move capacity into a multiresolution **hash table** + **tiny MLP**; because most 3D space is empty, surface corners win shared slots -> training drops from **days to minutes**
-- **NeuS** (Wang et al. 2021): replace fuzzy density with a **signed distance function (SDF)** so opacity concentrates on `SDF = 0` -> clean surface extraction
-
-Note: Instant-NGP solves speed via a spatial data structure; NeuS solves geometry extraction by replacing fog with a signed distance zero-crossing.
-
----
-
-## Original results: Instant-NGP and NeuS
-
-<img src="../../media/papers/paper-instant-ngp-teaser.jpg" class="media-shot" style="max-height: 215px; width: auto; border-radius: 6px;" alt="Instant-NGP four-panel teaser: gigapixel painting, SDF statue, NeRF fox, and neural cloud trained in seconds">
-<small class="credit">Instant-NGP (Müller et al., SIGGRAPH 2022) · gigapixel image, SDF, NeRF, and neural volume trained in seconds · fair use for teaching</small>
-
-<img src="../../media/papers/paper-neus-teaser.jpg" class="media-shot" style="max-height: 185px; width: auto; border-radius: 6px;" alt="NeuS comparison on bamboo planter: reference photo, over-smoothed IDR, noisy NeRF density, and crisp NeuS surface">
-<small class="credit">NeuS (Wang et al., NeurIPS 2021) · SDF-guided volume rendering extracts clean occluded geometry · fair use for teaching</small>
-
-Note: Show the real paper outputs side by side: Instant-NGP demonstrates one hash-grid architecture across 2D images, 3D SDFs, NeRFs, and volumes in seconds; NeuS shows why replacing foggy NeRF density with an SDF eliminates the crusty inner walls of the bamboo planter.
+Note: The gradient intuition: if a pixel is too red, the samples that contributed most red (largest Tᵢ αᵢ) get pushed hardest. Nothing else in the loop knows about 3D.
 
 ---
 
-## NeRF fix for aliasing: cones and contraction (Mip-NeRF 360)
+<!-- .slide: class="demo-full" -->
 
-A pixel sees a widening **cone**, not an infinitely thin ray, so scenes trained close up **shimmer** when viewed from far away:
+## Training photos: one scene, sixteen cameras
 
-<div style="display:flex; gap:14px; align-items:center;">
-<div style="flex:0 0 56%; text-align:center;"><img src="../../lectures/L19-learned-scenes/figures/mip-cone.svg" class="media-shot" style="max-width:100%; width:auto; max-height:200px;" alt="thin NeRF ray aliases on stripes while widening Mip-NeRF cone averages across them"></div>
-<div style="flex:1 1 44%; text-align:center;"><img src="../../media/papers/paper-mipnerf360-teaser.jpg" class="media-shot" style="max-width:100%; width:auto; max-height:210px; border-radius:6px;" alt="Mip-NeRF 360 unbounded outdoor garden table and vase rendering"><small class="credit">Mip-NeRF 360 (Barron et al., CVPR 2022) · garden scene · fair use</small></div>
-</div>
+<div class="cockpit" data-demo="volume-lab" data-controls="view:train.photos"><pre class="viz-fallback">  Volume Lab, Photos: a flat ray-traced scene (circles, a box, a mirror, a glass disc,
+  one light) seen by 16 cameras on a ring; each photo is 48 pixels, each pixel one ray.
+  The coverage map counts the training rays that see each node of the grid.</pre></div>
 
-- **Mip-NeRF** (Barron et al. 2021): encodes a Gaussian **region** inside the cone; frequencies finer than the pixel footprint **fade out** automatically (L12 prefiltering)
-- **Mip-NeRF 360** (Barron et al. 2022): contracts unbounded outdoor space so detail allocates as `1/d` like a depth buffer (**57 % lower MSE**)
-
-Note: Connects directly to mipmapping (L12) and perspective 1/z depth resolution (L09). Point out the garden table and vase: we will see this exact benchmark scene again when we extract a mesh with 2DGS.
+Note: The scene is flat so training runs live: circles, a rotated box, a mirror, a glass disc and one point light, ray traced Whitted-style into 16 photos of 48 pixels. Each pixel is one ray with a known origin and direction; training gets the photos and the rays and nothing else, no shapes and no depths. Click a camera to see its rays and its row of pixels. Choose "one side only" and watch the shaded region behind the objects grow: those are nodes no training ray can see. Coverage is 94 percent of the nodes with the full ring and 91 percent with one side.
 
 ---
 
-### 5. Flipping the representation: 3D Gaussian splatting
+<!-- .slide: class="demo-full" -->
 
-<small>(~22 min)</small>
+## Fit the field: run the march backwards, live
 
-Note: Even with Instant-NGP, ray marching still evaluates hundreds of samples per pixel. Keep differentiable photo optimization, drop the neural network completely, and return to explicit primitives and a rasterizer.
+<div class="cockpit" data-demo="volume-lab" data-controls="view:train.fit"><pre class="viz-fallback">  Volume Lab, Fit the field: a 64 x 64 grid of density and color, rendered by the same
+  sum as the one-ray slides and fit to the photos by Adam; the loss falls from 0.080
+  to 0.00076 in 90 steps (11.0 dB to 31.8 dB on the training photos).</pre></div>
+
+Note: A 64 by 64 grid holds a density sigma and a color at each node; a pixel is the same sum as on the one-ray slides, the sum of T alpha c plus what is left times the background. The loss is the squared error against the photos, and its gradient runs back through the sum to the grid. Press play and watch the density gather on the circles and the box out of a uniform haze; restart and plus 10 step by hand. Every step uses all the photos, so the run is the same every time: the loss falls from 0.080 to 0.00076 in 90 steps, 11.0 to 31.8 dB on the training photos. The color cannot depend on direction here, so the mirror and the glass are only approximated.
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## A camera the training never used, live
+
+<div class="cockpit" data-demo="volume-lab" data-controls="view:train.unseen"><pre class="viz-fallback">  Volume Lab, No photo reaches: drag a new camera around the ring. Full ring of 16:
+  31.8 dB on the photos, 22.0 dB from new cameras. One side only: 24.6 dB near the
+  photos, 10.4 dB from the far side; unseen nodes hold density where there is none.</pre></div>
+
+Note: Drag the new camera around the ring and watch the error curve: it peaks at each training camera and falls between them; even with the full ring, a camera 10 degrees from the nearest photo gets only about 15 dB, against 31.8 on the photos themselves. Switch to "one side only" and drag the camera to the far side: the learned strip is nearly black, 10.4 dB, because no photo saw the far side of anything. With three clusters of cameras, nodes that no ray sees hold a density of about 7.8 where the true density is zero: floaters. More photos from more directions close the gap: 32 photos give 27.4 dB on average. The view train.novel shows the true and learned strips side by side.
+
+---
+
+## What training cannot see
+
+<img src="../../lectures/L19-learned-scenes/figures/nerf-floaters.svg" class="media-shot" style="max-height: 220px;" alt="left: three cameras intersect on sofa front locking solid surface; right: unseen space behind sofa fills with floaters">
+
+- **unseen space**: no ray checks it, so any density is allowed there, and **floaters** appear in new views
+- **moving objects** become smears; **lighting is baked into the colors**, so the scene cannot be relit
+- **the speed wall**: about 192 network queries per pixel: **1 to 2 days** to train, **about 30 seconds** per `800 × 800` frame
+- follow-up papers cut training to minutes and sharpened surfaces (supplement); 3DGS removes the network instead
+
+Note: The speed wall is the reason for section 5.
+
+---
+
+## The same idea in 3D: a ray-traced scene, learned
+
+<img src="../../textbook/figures/ls-novel-views.png" class="media-shot" style="max-height: 360px;" alt="held-out views of a ray-traced scene with a mirror and a glass sphere: truth, the learned voxel grid, and the error, 22 to 24 dB">
+
+- 48 ray-traced photos (96×96) of spheres, a box, a mirror and a glass ball; a voxel grid of density and color fit to them, as in the lab
+- new views it never saw: 23.1 dB on average; errors sit on edges, the glass and the mirror
+
+Note: Computed for this lecture: a Whitted ray tracer renders 48 photos from a hemisphere of cameras, and an 80 by 48 by 80 voxel grid of density and color is fit to them by the same volume rendering and Adam as the lab, in about two and a half minutes. The held-out views are between the photos, not copies of them. The diffuse spheres and the checker floor are close; the edges, the glass and the mirror carry the error. The supplement shows the photos, the fit at iterations 0, 100 and 1600, and the coverage slices. Figures: tools/gen-lecture-figures-learned-scene.mjs.
+
+---
+
+## Where no photo reaches, in 3D
+
+<img src="../../textbook/figures/ls-one-sided.png" class="media-shot" style="max-height: 430px;" alt="photos from a 120 degree arc only: views swinging to the unseen side fall from 24.9 to 15.9 dB with fog and floaters, while a full ring stays near 23 dB">
+
+Note: Same scene, but every photo comes from a 120 degree arc. On the seen side the fit is as good as the full ring, slightly better, 24.9 dB. Swing the camera round and it falls to 15.9 dB: fog, floaters and smeared backs of the objects, because nothing asked the grid to explain those views. The full-ring model, dashed, stays near 23 dB all the way round. Rays from the arc still pass through every voxel; what is missing is views from other angles, so the backs of objects are unconstrained.
+
+---
+
+## Reflections depend on where you look
+
+<img src="../../textbook/figures/ls-view-dependent.png" class="media-shot" style="max-height: 400px;" alt="the mirror sphere from three directions: ray traced truth, the learned grid with one color per voxel, and with spherical harmonics color; both learned versions are blurred">
+
+- a mirror shows a different picture from each direction; one color per voxel can only store an **average**: a cloudy ball
+- color that varies with direction (spherical harmonics, as in 3DGS) helps about 1 dB; NeRF feeds the direction `d` to the network for this reason
+
+Note: The limitation in one picture. The ray-traced mirror reflects the red and yellow spheres and the sky, differently from each direction. A grid that stores one color per voxel bakes an average of all the reflections it saw, so the learned mirror looks like a translucent glass ball. Adding degree-2 spherical harmonics per voxel gives about one decibel on the mirror pixels, 17 to 18 dB rising to 18 to 19, but still no sharp reflection: the basis is too smooth for a mirror. This is why NeRF's color takes the viewing direction as an input, and why 3DGS stores spherical harmonics per splat.
+
+---
+
+### 5. Back to primitives: 3D Gaussian splatting
+
+<small>(~20 min)</small>
+
+Note: Keep the photo-matching loss and the compositing law; drop the network and the ray march; rasterize explicit primitives instead.
 
 ---
 
 ## 3D Gaussian splatting (3DGS): back to explicit primitives
 
-**3DGS** (Kerbl et al. 2023) keeps *"optimize from photos"* and drops the ray-marched MLP. The scene is **millions of translucent 3D ellipsoids**:
+**3DGS** (Kerbl et al. 2023) keeps "optimize from photos" and drops the network. The scene is **millions of translucent 3D ellipsoids**:
 
 <img src="../../media/history/paper-3dgs.png" class="media-shot" style="max-height: 185px;" alt="3D Gaussian splatting pipeline: SfM points initialized as 3D Gaussians, projected and rasterized by a tile renderer with adaptive density control">
 <small class="credit">Kerbl et al., 3D Gaussian Splatting (2023) · CC BY 4.0</small>
 
-- each Gaussian stores: center `μ` (3), scale `s` (3), rotation quaternion `q` (4), opacity (1), and view-dependent color (48) = **59 floats**
-- **render by rasterization, not ray marching**: project each 3D ellipsoid to a 2D screen ellipse, sort by depth, blend front to back -> **real-time 100+ fps**, zero neural network at render time
+- each Gaussian stores a center `μ` (mu), a scale and a rotation (its ellipsoid), an opacity, and a view-dependent color: **59 numbers**, of which **48 are color**
+- **rendered by rasterization**: project each ellipsoid to a screen ellipse, sort by depth, blend front to back: **100+ fps**, no network at render time
 
-Note: Literally our course's project-and-rasterize pipeline with fuzzy translucent ellipsoids in place of triangles.
-
----
-
-## Projecting a 3D ellipsoid to a 2D screen ellipse (HW8 `projectSplat`)
-
-<div style="display:flex; gap:16px; align-items:center;"><div style="flex:0 0 54%; font-size:0.8em;">
-
-- transform center `μ` into camera space with `V` and project `(f·x/z, f·y/z)` as in L09
-- **local perspective approximation**: linearize projection near the splat (`Σ′ = J Σ Jᵀ`) to map the 3D ellipsoid to a 2D screen ellipse
-- **scales as `1/z`**: doubling depth (`z: 2 -> 4`) halves every screen radius (solid vs. dashed ellipses)
-- **why store `(s, q)` instead of a raw 3×3 matrix `Σ`?** any gradient step on `(s, q)` stays a valid ellipsoid; unconstrained steps on `Σ` break symmetry or flip negative
-
-</div><div style="flex:1 1 46%; text-align:center;">
-<img src="../../textbook/figures/ls-splat-projection.svg" class="media-shot" style="width:100%; max-height:245px;" alt="splat 1, 2, and 3 sigma ellipses at depth 2 solid and depth 4 dashed at half size">
-<small>Exact Jacobian &amp; eigen-radius formulas: HW8 spec and supplement</small>
-</div></div>
-
-Note: Keep the intuition visual: 3D ellipsoid -> local pinhole Jacobian -> 2D screen ellipse shrinking as 1/z. Students implement the exact 2x2 eigen-radius formula in HW8 projectSplat.
+Note: This is the course's project-and-rasterize pipeline with soft ellipsoids in place of triangles.
 
 ---
 
-## Sort and blend: the exact same compositing law (HW8 `compositeSplats`)
+## Projecting a splat: an ellipsoid becomes an ellipse (HW8 `projectSplat`)
 
-- bin 3-radius screen ellipses into **16×16 tiles**, sort `(tile ID, center depth)` once per frame on the GPU, walk front to back and stop early when `T ≈ 0`:
+<img src="../../textbook/figures/l19-splat-projection.svg" class="media-shot" style="max-height: 280px;" alt="left: side view of a camera, an image plane, and the same Gaussian at depth 2 and depth 4, whose shadows on the image plane differ by a factor of two; right: the two screen ellipses on the same pixel, the far one half the size">
 
-<img src="../../lectures/L19-learned-scenes/figures/splat-row.svg" class="media-shot" style="max-height: 145px;" alt="three colored splats along one pixel row composited front to back at u = 0.45">
+- the center projects like any vertex (L09); the ellipsoid's outline projects to an **ellipse**
+- **size ∝ 1/z**: the same splat twice as far away covers half the width on screen
+- the exact formula is in the supplement and the HW8 spec
+
+Note: Keep it a picture. The ellipse is computed with the same local approximation HW8 uses; the far one is exactly half the near one.
+
+---
+
+## Sort and blend: the same compositing law (HW8 `compositeSplats`)
+
+<img src="../../lectures/L19-learned-scenes/figures/splat-row.svg" class="media-shot" style="max-height: 165px;" alt="three colored splats along one pixel row composited front to back at u = 0.45">
 
 <div class="def"><span class="tag">Splat blending (HW8 `compositeSplats`)</span>
 
 ```text
-   αₖ  =  opacityₖ · exp(−(u − μₖ)² / (2 sₖ²))       C  =  Σ Tₖ αₖ cₖ
+   αₖ  =  opacityₖ · (Gaussian falloff at the pixel)       C  =  Σ Tₖ αₖ cₖ
 ```
 
-- `k`: splats front to back; `u`: pixel; `μₖ, sₖ`: center and spread; `αₖ`: Gaussian falloff opacity; `Tₖ`: remaining transmittance
+- `k`: splats sorted front to back; `Tₖ`: light still left; stop early once `T ≈ 0`
 
 </div>
 
-Note: Exact same compositing law C = Σ Tₖ αₖ cₖ as NeRF. Only the samples changed: a handful of rasterized Gaussians instead of 192 MLP queries.
+- same sum as NeRF; only the samples changed: a handful of sorted splats instead of about 192 network queries
+
+Note: Put the two definitions side by side if the board allows. Tile binning details are in the supplement.
 
 ---
 
-## Pitfall: popping when center-depth order flips
+## Pitfall: popping when two centers swap depth order
 
-<img src="../../lectures/L19-learned-scenes/figures/splat-popping.svg" class="media-shot" style="max-height: 215px;" alt="frame t red center closer yields mostly red; frame t+1 after 2 degree turn green center swaps in front yielding abrupt jump to mostly green">
+<img src="../../textbook/figures/l19-popping.svg" class="media-shot" style="max-height: 255px;" alt="red share of one pixel as the camera turns from minus 12 to 12 degrees: sorted by center depth it jumps from about 0.3 to 0.7 at 0 degrees; ray marching the same two Gaussians changes smoothly around 0.5">
 
-- the fast GPU sort orders splats by **center depth**, not per-pixel depth
-- rotate the camera 2° and two centers swap order -> the pixel **jumps** in one frame (shimmer on overlapping thin leaves)
-- **zooming out**: a fixed `0.3 px²` screen floor makes distant twigs fatten and brighten (**Mip-Splatting** fixes this with 3D prefiltering)
+- the fast sort orders splats by **center depth**, one depth per splat, not per pixel
+- when two overlapping centers swap order, the pixel **jumps** in one frame (red line); a ray march through the same two Gaussians changes smoothly (green line)
+- seen as shimmer on overlapping thin leaves as the camera moves
 
-Note: Direct consequence of trading per-pixel depth tests for one global per-frame center sort.
-
----
-
-## Where the memory goes: spherical harmonics (SH)
-
-<img src="../../lectures/L19-learned-scenes/figures/splat-memory-sh.svg" class="media-shot" style="max-height: 205px;" alt="59 floats bar showing 48 floats (81 percent) are spherical harmonics color, plus matte, directional, and glossy spheres for SH degrees 0, 1, and 3">
-
-- each splat stores smooth directional patterns on the sphere (the cosine-basis idea from L16, on view directions)
-- **48 of 59 floats (81 % of file size)** are view-dependent color, not geometry
-- training ramps degree `0 -> 1 -> 2 -> 3` gradually so wrong early geometry cannot hide behind wild color shifts
-
-Note: This is why 3DGS compression research attacks spherical harmonics first: quantizing or pruning SH bands slashes file sizes dramatically.
+Note: Computed: two splats 0.3 apart, each with peak opacity 0.7, one pixel ray through both. The jump is about 0.4 of the pixel's color at the instant the centers swap. Trading per-pixel depth for one global sort buys speed and costs this.
 
 ---
 
 ## Training a splat scene: adaptive density control
 
-3DGS **grows and shrinks** primitives during optimization (~30,000 steps, **under 1 hour**):
+3DGS **grows and prunes** splats during optimization (about 30,000 steps, under an hour):
 
-- **init & loss**: one splat per COLMAP point; L1 pixel error + **SSIM** (structural similarity)
-- **prune + opacity reset**: delete near-transparent splats; periodically reset opacities near zero so floaters must re-earn their place
+- **start**: one splat per SfM point; loss is pixel error plus **SSIM** (structural similarity)
+- **prune**: delete nearly transparent splats; periodically reset all opacities near zero so floaters must earn their place again
 
-<img src="../../lectures/L19-learned-scenes/figures/clone-split.svg" class="media-shot" style="max-height: 160px;" alt="small Gaussian under high pull is cloned along gradient; large Gaussian is split into two smaller Gaussians">
+<img src="../../lectures/L19-learned-scenes/figures/clone-split.svg" class="media-shot" style="max-height: 170px;" alt="small Gaussian under high pull is cloned along gradient; large Gaussian is split into two smaller Gaussians">
 
-- **high screen gradient**: **small** (`≤ 1 %` scene) -> **clone**; **large** -> **split** into two smaller splats (bonsai ends at **~240,000 splats**)
+- **a splat pulled hard by the loss**: if **small**, **clone** it (more coverage); if **large**, **split** it into two smaller ones (more detail); the bonsai ends at about 240,000 splats
 
-Note: A large screen-space position gradient signals that one blob is being pulled in two directions because it cannot fit its region alone.
-
----
-
-### 6. Meshes back out, evaluation, and synthesis
-
-<small>(~14 min)</small>
-
-Note: Close the loop against our opening rubric: how do we get a mesh back for a game engine, how do we score learned scenes quantitatively, and how do Mesh, NeRF, 3DGS, and Diffusion all fit together?
+Note: A large positional gradient means one blob is being pulled two ways because it cannot cover its region alone.
 
 ---
 
-## From fields and splats back to meshes: marching cubes & 2DGS
+### 6. Evaluation and choosing a representation
 
-<div style="display:flex; gap:12px; align-items:center;">
-<div style="flex:1 1 48%; text-align:center;"><img src="../../textbook/figures/ls-marching-squares.svg" class="media-shot" style="width:100%; max-height:175px;" alt="marching squares extracting segments across 22 crossed cells of a two-blob density field"><small>Marching cubes (1987): threshold grid cells into triangles</small></div>
-<div style="flex:1 1 52%; text-align:center;"><img src="../../lectures/L19-learned-scenes/figures/3dgs-vs-2dgs.svg" class="media-shot" style="width:100%; max-height:175px;" alt="puffy 3DGS ellipsoids bulging off a curved surface vs flat 2DGS surfels with explicit normals hugging it"><small>2DGS (Huang et al. 2024): flat disks with normals hug surfaces</small></div>
-</div>
+<small>(~12 min)</small>
 
-- **marching cubes**: turns an implicit field (ideally a **NeuS** SDF, not foggy NeRF density) into triangles, followed by L11 edge-collapse simplification
-- **2D Gaussian splatting (2DGS)**: flattens 3D ellipsoids into zero-thickness disks with explicit normals -> slightly lower RGB score, **dramatically cleaner depth maps and extracted meshes**
-
-Note: NeuS and 2DGS are exact twins: both constrain volumetric primitives onto thin surfaces so mesh extraction succeeds cleanly.
+Note: Score the methods, compare all three representations against the opening table, and contrast learned scenes with learned images.
 
 ---
 
-## Original results: 2DGS turns splats into clean meshes
-
-<img src="../../media/papers/paper-2dgs-teaser.jpg" class="media-shot" style="max-height: 295px; border-radius: 6px;" alt="2DGS paper teaser on the garden table scene: 2D disks with color and normals, rendered radiance field and surface normals, and clean extracted triangle mesh">
-<small class="credit">2D Gaussian Splatting (Huang et al., SIGGRAPH 2024) · garden scene · fair use for teaching</small>
-
-- notice the **exact same garden table** from Mip-NeRF 360: flattening 3D ellipsoids into 2D surfels yields sharp surface normals (bottom) and a clean engine-ready triangle mesh (right)
-
-Note: Direct visual callback to the Mip-NeRF 360 garden figure we saw earlier. Students can see the 2D disks themselves on the left, the smooth rendered radiance and normals in the middle, and the clean gray triangle mesh on the right.
-
----
-
-## Evaluation: PSNR, SSIM, LPIPS, and the speed leap
+## Evaluation: held-out photos, and the speed leap
 
 | metric (on held-out test views) | what it measures | better |
 | --- | --- | --- |
-| **PSNR** (peak signal-to-noise ratio, dB) | per-pixel squared error (log scale) | higher |
-| **SSIM** (structural similarity) | local luminance, contrast, correlation | higher |
-| **LPIPS** (perceptual patch similarity) | deep feature distance (human eyes) | lower |
+| **PSNR** (peak signal-to-noise ratio, dB) | per-pixel squared error, log scale | higher |
+| **SSIM** (structural similarity) | local brightness, contrast, structure | higher |
+| **LPIPS** (learned perceptual image patch similarity) | distance between deep features | lower |
 
 **Mip-NeRF 360 benchmark** (Kerbl et al. 2023):
-- **Mip-NeRF 360**: `27.69 dB` · `48 hours` training · **`0.06 fps`**
-- **3D Gaussian Splatting**: `27.21 dB` · `41 minutes` training · **`134 fps`** · `734 MB`
-- a `0.48 dB` PSNR gap (~12 % MSE) traded for **>2,000× faster rendering**
+- **Mip-NeRF 360**: `27.69 dB` · `48 hours` training · `0.06 fps`
+- **3D Gaussian splatting**: `27.21 dB` · `41 minutes` training · `134 fps` · `734 MB`
+- `0.48 dB` lower PSNR (about 12 % more squared error) for **over 2,000× faster rendering**
 
-Note: Unlike diffusion (no reference photo -> FID), learned scenes have ground-truth held-out photos, so paired image metrics (PSNR, SSIM, LPIPS) apply directly.
+Note: Diffusion had no reference photo, hence FID in L18. Learned scenes keep some photos out of training and compare against them directly.
 
 ---
 
-## Choosing a 3D representation: mesh vs. NeRF vs. 3DGS
+## Choosing a representation: mesh, NeRF, or 3DGS
 
-| | triangle mesh | NeRF | 3D Gaussian splatting |
+<img src="../../textbook/figures/l19-three-representations.svg" class="media-shot" style="max-height: 150px;" alt="one leaf-shaped cross-section three ways: a polygon of vertices on the surface, a density field sampled along a ray, and a set of overlapping soft ellipses">
+
+<div style="font-size:0.72em;">
+
+| | triangle mesh | NeRF | 3DGS |
 | --- | --- | --- | --- |
-| **scene is** | vertices, triangles, textures, PBR | neural field `F(p, d)` | list of 3D Gaussians |
-| **created by** | artist, or scan + cleanup | photos + hours/day | photos + <1 hour |
-| **rendered by** | rasterizer / ray tracer | ray march (~192 MLP calls/px) | rasterizer of sorted splats |
-| **lighting** | computed; **relightable** | baked into color | baked into color |
-| **editing & size** | vertex/node editable; few MB | hard to edit; few MB | coarse splat edits; **hundreds of MB** |
+| **made by** | artist, or scan and cleanup | photos, hours to days | photos, under an hour |
+| **rendered by** | rasterizer or ray tracer | ray march, ~192 queries/pixel | rasterizer of sorted splats |
+| **lighting** | computed, **relightable** | baked into color | baked into color |
+| **editing, size** | editable; a few MB | hard to edit; a few MB | coarse edits; **hundreds of MB** |
 
-- **rule of thumb**: authored/editable/relightable asset -> **mesh**; real-time captured place -> **3DGS**; compact neural field / inverse-rendering prior -> **NeRF / NeuS**
+</div>
 
-Note: Score every column directly against our opening four-property rubric.
+- authored, relightable asset: **mesh**; a real place in real time: **3DGS**; a surface to extract: **NeRF descendants**
+
+Note: Score each column against the opening four-row table. Getting a mesh back out of a field or of splats is in the supplement (marching cubes, 2DGS).
 
 ---
 
@@ -498,10 +470,10 @@ Note: Score every column directly against our opening four-property rubric.
    trained via differentiable renderer     trained by denoising MSE
 ```
 
-- **where they meet**: **Score Distillation** (L18/L20: image model trains a 3D scene) and **ControlNet** (L18: scene's depth buffer steers an image model)
-- **neither replaces the pipeline**: 3DGS rasterizes with your `V` and the Jacobian of your `P`
+- **where they meet**: score distillation (L18, L20: an image model trains a 3D scene) and ControlNet (L18: a scene's depth steers an image model)
+- **neither replaces the pipeline**: 3DGS rasterizes with your `V` and a local approximation of your `P`
 
-Note: This contrast organizes the last two weeks of CSS 551 and sets up L20 (Generative 3D, Video, Neural Rendering, and VR).
+Note: This contrast organizes the last two weeks of CSS 551 and sets up L20 (generative 3D, video, neural rendering, and VR).
 
 ---
 
@@ -516,31 +488,203 @@ A room is reconstructed as a NeRF from photos that never looked behind the sofa.
 <div><b>D.</b> Whatever density is convenient, such as floaters, since no photo constrains it.</div>
 </div>
 
-Note: Answer: D. Training loss only checks rays passing through the captured photos; unconstrained regions accumulate floaters.
+Note: Answer: D. The loss only checks rays through the captured photos; unconstrained regions keep whatever density the optimization left there. A is tempting: smoothness is a bias, not a guarantee, and nothing rewards it behind the sofa.
 
 ---
 
-## Quick check 2: why 3DGS re-sorts every frame
+## Quick check 2: a highlight that moves
 
-When the camera orbits an opaque triangle mesh, the GPU does not re-sort the triangles. Why must a 3D Gaussian splatting renderer re-sort its splats whenever the camera moves?
+A 3DGS capture of a glossy teapot: as you orbit, the **highlight slides** across the lid, but the **teapot's outline stays put**. Which stored numbers produce each?
 
 <div class="pi-options">
-<div><b>A.</b> Splats have no 3D positions until projected, so the depth buffer cannot test them.</div>
-<div><b>B.</b> Splats are semi-transparent and alpha-blended in order; the depth buffer only keeps the single nearest opaque fragment.</div>
-<div><b>C.</b> Sorting lets the rasterizer cull back-facing ellipsoids before evaluating spherical harmonics.</div>
-<div><b>D.</b> Splats move in world space when the camera rotates, so their bounding boxes change.</div>
+<div><b>A.</b> Highlight: the splats' centers shift with the camera. Outline: the opacities.</div>
+<div><b>B.</b> Highlight: the view-dependent color (48 of the 59 numbers). Outline: center, scale, rotation, and opacity, which ignore direction.</div>
+<div><b>C.</b> Highlight: the depth sort reorders splats as the camera moves. Outline: the SfM points.</div>
+<div><b>D.</b> Both come from the opacity, which 3DGS stores per viewing direction.</div>
 </div>
 
-Note: Answer: B. Front-to-back alpha compositing is order-dependent, whereas opaque z-buffering is order-independent.
+Note: Answer: B. The same rule as NeRF's split: geometry (where light stops) ignores direction, color may depend on it. C describes popping, a defect, not a highlight. D is the "card per camera" cheat from the density-direction slide.
 
 ---
 
 ## Wrap & reading
 
-- **NeRF** represents a 3D scene as a smooth function `F(p, d) = (c, σ)` rendered by differentiable volume compositing `C = Σ Tᵢ αᵢ cᵢ`
-- **3D Gaussian splatting** keeps photo optimization and returns to explicit rasterized primitives (`V`, Jacobian of `P`, sorted front-to-back blending) -> **134 fps** real-time viewing
-- Both share the same compositing math (`renderRay`, `projectSplat`, `compositeSplats` in **HW8**) and leave **relighting** and **inventing new 3D assets** open for **Lecture 20**
+- **NeRF** represents a scene as a function `F(p, d) = (c, σ)` and renders it with the compositing law `C = Σ Tᵢ αᵢ cᵢ`
+- **3D Gaussian splatting** keeps the photo-matching loss and returns to rasterized primitives (project, sort, blend), reaching **134 fps**
+- both use the same compositing math (`renderRay`, `projectSplat`, `compositeSplats` in **HW8**) and leave **relighting** and **inventing new 3D assets** to **Lecture 20**
 
 - **Read**: <a href="../textbook/learned-scenes.html">Learned Scenes (Sketch v2)</a> · **Due**: HW8, Fri Dec 11, 11:59 PM · **Quiz 8**: Thu Dec 10 to Sun Dec 13
 
-Note: Close cleanly with the two core takeaways and logistics.
+Note: Close on the two takeaways and the logistics.
+
+---
+
+### Supplement
+
+<small>Time permitting, or reading</small>
+
+Note: Details cut from the core: sampling, background and depth, the NeRF follow-ups, the projection formula, tiles, anti-aliasing, spherical harmonics, and getting meshes back.
+
+---
+
+## Thin surfaces and coarse-to-fine sampling
+
+<div style="display:flex; gap:12px; align-items:center;">
+<div style="flex:1 1 50%; text-align:center;"><img src="../../textbook/figures/ls-thin-surface.svg" class="media-shot" style="width:100%; max-height:195px;" alt="thin leaf between coarse ray samples either missed completely or overshot to full opacity"></div>
+<div style="flex:1 1 50%; text-align:center;"><img src="../../textbook/figures/ls-hierarchical.svg" class="media-shot" style="width:100%; max-height:195px;" alt="coarse weights converted to a distribution placing dense fine samples right on the surface"></div>
+</div>
+
+- coarse uniform samples can **miss** a thin leaf completely, or land inside it and treat it as filling the whole step: **flicker** as the camera moves
+- **jitter** (L10 stratified sampling): one random depth per bin, a new one each step
+- **coarse to fine** (L13 importance sampling): **64** coarse samples find where the weights `Tᵢ αᵢ` are large, then **128** fine samples go there
+
+Note: Volume Lab views "A thin surface" and "Coarse to fine" (Samples topic) show both live.
+
+---
+
+<!-- .slide: class="demo-full" -->
+
+## Volume Lab: coarse to fine
+
+<div class="cockpit" data-demo="volume-lab" data-controls="view:samples.hier"><pre class="viz-fallback">  Volume Lab, "Coarse to fine": coarse samples along the ray, their weights,
+  and fine samples drawn where the weights are large.</pre></div>
+
+Note: Drag the coarse count down until the fine samples lose the surface.
+
+---
+
+## Background and expected depth
+
+- whatever light is left, `T(end)`, shows the background color; train with a white background and render with black, and silhouettes get a gray **halo**
+- **expected depth** falls out of the same weights: `z̄ = Σ Tᵢ αᵢ zᵢ` (the weighted average of sample depths)
+- to steer L18's **ControlNet** with it, convert first: ControlNet's depth models expect **inverse depth** (disparity, near is bright), normalized to the image range, not a linear z-buffer
+
+Note: Correction from v3: the expected depth is not ready for ControlNet as is; it is linear depth, and the depth ControlNets were trained on inverse depth (see L18's pitfall slide).
+
+---
+
+## NeRF fixes: hash grids (Instant-NGP) and surfaces (NeuS)
+
+<img src="../../lectures/L19-learned-scenes/figures/hash-grid-neus.svg" class="media-shot" style="max-height: 215px;" alt="left: Instant-NGP coarse and fine grids hashed into a table feeding a tiny MLP; right: fuzzy NeRF density vs crisp NeuS SDF zero crossing">
+
+- **Instant-NGP** (Müller et al. 2022): most capacity moves into a multiresolution **hash table** of learned features with a **tiny MLP** after it; training drops from days to minutes
+- **NeuS** (Wang et al. 2021): replace density with a **signed distance function** (SDF), so opacity concentrates at `SDF = 0` and a clean surface can be extracted
+
+Note: Instant-NGP solves speed with a data structure; NeuS solves geometry by replacing fog with a zero crossing. Volume Lab "Signed distance" (Surface topic) shows the opacity spike.
+
+---
+
+## Original results: Instant-NGP and NeuS
+
+<img src="../../media/papers/paper-instant-ngp-teaser.jpg" class="media-shot" style="max-height: 215px; width: auto; border-radius: 6px;" alt="Instant-NGP four-panel teaser: gigapixel painting, SDF statue, NeRF fox, and neural cloud trained in seconds">
+<small class="credit">Instant-NGP (Müller et al., SIGGRAPH 2022) · gigapixel image, SDF, NeRF, and neural volume trained in seconds · fair use for teaching</small>
+
+<img src="../../media/papers/paper-neus-teaser.jpg" class="media-shot" style="max-height: 185px; width: auto; border-radius: 6px;" alt="NeuS comparison on bamboo planter: reference photo, over-smoothed IDR, noisy NeRF density, and crisp NeuS surface">
+<small class="credit">NeuS (Wang et al., NeurIPS 2021) · SDF-guided volume rendering extracts clean occluded geometry · fair use for teaching</small>
+
+Note: Instant-NGP: one hash-grid architecture across images, SDFs, NeRFs, and volumes. NeuS: the SDF removes the crusty inner walls of the bamboo planter that NeRF density leaves.
+
+---
+
+## NeRF fix for aliasing: Mip-NeRF and Mip-NeRF 360
+
+A pixel sees a widening **cone**, not a thin ray; a scene trained up close **shimmers** from far away:
+
+<div style="display:flex; gap:14px; align-items:center;">
+<div style="flex:0 0 56%; text-align:center;"><img src="../../lectures/L19-learned-scenes/figures/mip-cone.svg" class="media-shot" style="max-width:100%; width:auto; max-height:200px;" alt="thin NeRF ray aliases on stripes while widening Mip-NeRF cone averages across them"></div>
+<div style="flex:1 1 44%; text-align:center;"><img src="../../media/papers/paper-mipnerf360-teaser.jpg" class="media-shot" style="max-width:100%; width:auto; max-height:210px; border-radius:6px;" alt="Mip-NeRF 360 unbounded outdoor garden table and vase rendering"><small class="credit">Mip-NeRF 360 (Barron et al., CVPR 2022) · garden scene · fair use</small></div>
+</div>
+
+- **Mip-NeRF** (Barron et al. 2021): encodes a Gaussian **region** of the cone; frequencies finer than the pixel footprint fade out (L12 prefiltering)
+- **Mip-NeRF 360** (Barron et al. 2022): contracts unbounded outdoor space so detail falls off like `1/z` (57 % lower MSE than Mip-NeRF)
+
+Note: Connects to mipmapping (L12) and to 1/z depth precision (L09). Volume Lab "Footprint" (Encoding topic) shows frequencies switching off.
+
+---
+
+## Projection formulas (HW8 `projectSplat`)
+
+- center: `μ` into camera space with `V`, then `(f·x/z, f·y/z)` as in L09
+- covariance: the 3D ellipsoid `Σ` (here a covariance matrix, not a sum) maps to a 2D screen ellipse by the local linear approximation `Σ′ = J Σ Jᵀ`, with `J` the Jacobian of the projection at the center
+- screen radius: from the larger eigenvalue of the 2×2 `Σ′` (3 standard deviations covers the splat)
+- why store **scale and rotation** instead of a raw 3×3 `Σ`: any gradient step keeps a valid ellipsoid; a raw step can break symmetry or go negative
+
+<img src="../../textbook/figures/ls-splat-projection.svg" class="media-shot" style="max-height: 170px;" alt="splat 1, 2, and 3 sigma ellipses at depth 2 solid and depth 4 dashed at half size">
+
+Note: Students implement the 2×2 eigenvalue radius in HW8 projectSplat.
+
+---
+
+## Tiles and the sort
+
+- the screen is cut into **16×16-pixel tiles**; each splat's 3-standard-deviation ellipse is listed in every tile it touches
+- one GPU (graphics processing unit) sort per frame on the key (tile ID, center depth) gives each tile its splats front to back
+- each tile blends its list and stops once `T ≈ 0`
+
+Note: This is why the sort is per splat and not per pixel, and why popping happens.
+
+---
+
+## Zooming out: Mip-Splatting
+
+- 3DGS adds a fixed **0.3 pixel²** blur to every projected ellipse so tiny splats still cover a pixel
+- zoom out and distant twigs get that same blur in screen space: they **thicken and brighten**
+- **Mip-Splatting** (Yu et al. 2024) bounds each splat's size in 3D by the training cameras' sampling rate and replaces the fixed blur with a pixel-sized filter
+
+Note: The same prefiltering idea as Mip-NeRF, applied to splats.
+
+---
+
+## Where the memory goes: spherical harmonics (SH)
+
+<img src="../../lectures/L19-learned-scenes/figures/splat-memory-sh.svg" class="media-shot" style="max-height: 205px;" alt="59 floats bar showing 48 floats (81 percent) are spherical harmonics color, plus matte, directional, and glossy spheres for SH degrees 0, 1, and 3">
+
+- each splat stores smooth color patterns over directions on the sphere (the cosine-basis idea from L16, on view directions)
+- **48 of 59 numbers (81 %)** are view-dependent color, not geometry
+- training raises the degree `0 → 1 → 2 → 3` gradually so wrong early geometry cannot hide behind color tricks
+
+Note: Compression work on 3DGS attacks the SH bands first.
+
+---
+
+## From fields and splats back to meshes: marching cubes and 2DGS
+
+<div style="display:flex; gap:12px; align-items:center;">
+<div style="flex:1 1 48%; text-align:center;"><img src="../../textbook/figures/ls-marching-squares.svg" class="media-shot" style="width:100%; max-height:175px;" alt="marching squares extracting segments across 22 crossed cells of a two-blob density field"><small>Marching cubes (1987): threshold grid cells into triangles</small></div>
+<div style="flex:1 1 52%; text-align:center;"><img src="../../lectures/L19-learned-scenes/figures/3dgs-vs-2dgs.svg" class="media-shot" style="width:100%; max-height:175px;" alt="puffy 3DGS ellipsoids bulging off a curved surface vs flat 2DGS surfels with explicit normals hugging it"><small>2DGS (Huang et al. 2024): flat disks with normals hug surfaces</small></div>
+</div>
+
+- **marching cubes** turns a field (best a NeuS SDF, not NeRF density) into triangles, then L11 edge collapse simplifies them
+- **2D Gaussian splatting** (2DGS) flattens ellipsoids into disks with normals: slightly lower PSNR, much cleaner depth and meshes
+
+Note: NeuS and 2DGS make the same move: push volumetric primitives onto thin surfaces so a mesh can be extracted.
+
+---
+
+## Original results: 2DGS turns splats into clean meshes
+
+<img src="../../media/papers/paper-2dgs-teaser.jpg" class="media-shot" style="max-height: 295px; border-radius: 6px;" alt="2DGS paper teaser on the garden table scene: 2D disks with color and normals, rendered radiance field and surface normals, and clean extracted triangle mesh">
+<small class="credit">2D Gaussian Splatting (Huang et al., SIGGRAPH 2024) · garden scene · fair use for teaching</small>
+
+- the garden table from Mip-NeRF 360: flat 2D disks give sharp normals and a clean triangle mesh
+
+Note: Left: the disks; middle: rendered color and normals; right: the extracted mesh.
+
+---
+
+## Supplement: the 3D scene's photos, fit and coverage
+
+<img src="../../textbook/figures/ls-contact-sheet.png" class="media-shot" style="max-height: 200px;" alt="contact sheet of ray traced training views and the camera positions on a hemisphere">
+
+<img src="../../textbook/figures/ls-progress.png" class="media-shot" style="max-height: 170px;" alt="one held-out view at iterations 0, 100, 1000 and 1600: 10.3, 19.5, 22.1, 22.1 dB">
+
+Note: The 48 training photos and their cameras, and one held-out view during the fit: flat fog at iteration 0 (10.3 dB), shapes by iteration 100 (19.5 dB), 22.1 dB by 1,000.
+
+---
+
+## Supplement: coverage versus belief
+
+<img src="../../textbook/figures/ls-coverage.png" class="media-shot" style="max-height: 420px;" alt="top-down slices: training rays per voxel, and learned density for the full ring and the one-sided arc, with true object outlines dashed">
+
+Note: Left, how many training rays reach each voxel; then the learned density for the full ring and for the one-sided arc, with the true objects dashed. Rays from the arc still cross every voxel, so coverage alone looks fine; the learned density shows the problem: fog and specks outside the objects on the unseen side.
+
