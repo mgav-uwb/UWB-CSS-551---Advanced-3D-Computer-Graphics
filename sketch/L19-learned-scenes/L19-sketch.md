@@ -337,6 +337,25 @@ Note: Same scene, but every photo comes from a 120 degree arc. On the seen side 
 
 ---
 
+<!-- .slide: class="demo-full" -->
+
+## The learned grid, live: orbit to the side no photo saw
+
+<div class="cockpit" data-demo="learned-grid" data-controls="az"><pre class="viz-fallback">  the grid of density and color fitted to the 48 ray traced photos, ray marched in your browser
+  (a WebGL2 fragment shader reads an 80 x 48 x 80 volume texture; no network). Drag to orbit.
+
+  Fit: one-sided arc (photos within 60 degrees of the front)
+     azimuth   0 (seen side)    24.9 dB      full ring 23.1 dB
+     azimuth 180 (unseen side)  15.9 dB      full ring 23.4 dB
+  dB = peak signal-to-noise ratio (PSNR) against the ray traced truth, 128 x 128 pixels.
+
+  Switch to Full ring, then to True render and Error, then press Mirror:
+  both grids show a cloudy ball where the mirror sphere reflects a different picture from each direction.</pre></div>
+
+Note: Same two fits as the figure, now with a camera you control. Start on the one-sided arc at the seen side: 24.9 decibels, close to the truth. Press Unseen side: the number falls to 15.9, and the picture shows fog in the air, floaters and smeared backs of the red sphere and the box. The dial in the rail shows where the photos were taken in green and where the camera is; the dot turns red when the camera leaves the arc. Switch to Full ring: the same unseen camera stays near 23. Use True render and Error to separate what is wrong from what is merely soft. Press Mirror: both fits show a pale cloudy ball, because one color per voxel can only store the average of what the mirror showed from the photographed directions. The peak signal-to-noise ratio (PSNR) is computed live from the grid's image and the ray tracer's image for the current camera.
+
+---
+
 ## Reflections depend on where you look
 
 <img src="../../textbook/figures/ls-view-dependent.png" class="media-shot" style="max-height: 400px;" alt="the mirror sphere from three directions: ray traced truth, the learned grid with one color per voxel, and with spherical harmonics color; both learned versions are blurred">

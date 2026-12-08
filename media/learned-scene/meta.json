@@ -1,0 +1,94 @@
+{
+ "dims": [
+  80,
+  48,
+  80
+ ],
+ "bmin": [
+  -1.5,
+  -1.2,
+  -1.5
+ ],
+ "bmax": [
+  1.5,
+  0.6,
+  1.5
+ ],
+ "step": 0.03417721518987342,
+ "sigmaScale": 50,
+ "sky": [
+  0.6,
+  0.76,
+  0.95
+ ],
+ "fits": {
+  "full": {
+   "file": "full.bin",
+   "bytes": 1228800,
+   "rawLo": -12,
+   "rawHi": 8,
+   "featLo": -10,
+   "featHi": 10,
+   "label": "full ring",
+   "arcDeg": [
+    -180,
+    180
+   ],
+   "note": "48 views, azimuth all the way round",
+   "ringPsnrFloat": 23.07,
+   "ringPsnrQuantized": 23.06,
+   "sweepPsnr": [
+    23.05,
+    22.35,
+    21.8,
+    23.21,
+    23.58,
+    23.2,
+    23.4
+   ],
+   "sweepAzDeg": [
+    0,
+    30,
+    60,
+    90,
+    120,
+    150,
+    180
+   ]
+  },
+  "one": {
+   "file": "one.bin",
+   "bytes": 1228800,
+   "rawLo": -12,
+   "rawHi": 8,
+   "featLo": -10,
+   "featHi": 10,
+   "label": "one-sided arc",
+   "arcDeg": [
+    -60,
+    60
+   ],
+   "note": "48 views, azimuth within 60 degrees of the front",
+   "ringPsnrFloat": 19.83,
+   "ringPsnrQuantized": 19.8,
+   "sweepPsnr": [
+    24.85,
+    23.59,
+    21.15,
+    19.1,
+    17.34,
+    16.48,
+    15.87
+   ],
+   "sweepAzDeg": [
+    0,
+    30,
+    60,
+    90,
+    120,
+    150,
+    180
+   ]
+  }
+ }
+}
