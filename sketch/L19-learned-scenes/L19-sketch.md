@@ -176,7 +176,7 @@ Note: This is the over operator from L10's blending, applied front to back. Ever
 <img src="../../textbook/figures/ls-volume-render.svg" class="media-shot" style="max-height: 260px;" alt="transmittance stepping down from 1 to 0.07 across five samples with weights peaking on the dense red samples">
 
 - a dense sample drives `$T$` toward **zero**, so everything behind it is multiplied by almost zero
-- **no z-buffer, no sorting of surfaces**: occlusion comes out of the running product
+- **no z-buffer**: occlusion comes out of the running product, **provided the samples are in ray order**; a march along the ray produces them in order for free, while splats must be **sorted** (section 5)
 - HW8's five-sample check: `$C = (0.791, 0.217, 0.226)$`, `$T_{\text{end}} = 0.0672$`
 
 Note: Walk the five samples: empty air, faint gray haze, two dense red samples that drop T to 0.0672, and a blue sample behind them that barely shows.
