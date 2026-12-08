@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 215" width="780" height="215" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="780" height="215" fill="#ffffff"/>
+
+  <!-- Panel 1: Full 3D -->
+  <rect x="16" y="28" width="236" height="154" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="134" y="19" text-anchor="middle" font-weight="600" font-size="13.5" fill="#c0392b">1. Full space-time (n²)</text>
+  <!-- 4 stacked frame slices -->
+  <rect x="46" y="60" width="46" height="62" rx="3" fill="#c0392b" fill-opacity="0.14" stroke="#c0392b" stroke-width="1.4"/><rect x="80" y="56" width="46" height="62" rx="3" fill="#c0392b" fill-opacity="0.14" stroke="#c0392b" stroke-width="1.4"/><rect x="114" y="52" width="46" height="62" rx="3" fill="#c0392b" fill-opacity="0.14" stroke="#c0392b" stroke-width="1.4"/><rect x="148" y="48" width="46" height="62" rx="3" fill="#c0392b" fill-opacity="0.14" stroke="#c0392b" stroke-width="1.4"/>
+  <!-- dense crossing lines -->
+  <line x1="68" y1="78" x2="170" y2="96" stroke="#c0392b" stroke-width="1.3"/>
+  <line x1="68" y1="106" x2="170" y2="68" stroke="#c0392b" stroke-width="1.3"/>
+  <line x1="102" y1="72" x2="170" y2="96" stroke="#c0392b" stroke-width="1.3"/>
+  <line x1="68" y1="78" x2="136" y2="102" stroke="#c0392b" stroke-width="1.3"/>
+  <text x="134" y="146" text-anchor="middle" font-size="11.5" font-weight="600" fill="#c0392b">every token × every token</text>
+  <text x="134" y="164" text-anchor="middle" font-size="11" fill="#5c6270">16 frames = 256× one image</text>
+
+  <!-- Panel 2: Factorized -->
+  <rect x="272" y="28" width="236" height="154" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="390" y="19" text-anchor="middle" font-weight="600" font-size="13.5" fill="#1f5fb0">2. Factorized (space, then time)</text>
+  <rect x="302" y="60" width="46" height="62" rx="3" fill="#1f5fb0" fill-opacity="0.12" stroke="#1f5fb0" stroke-width="1.4"/><rect x="336" y="56" width="46" height="62" rx="3" fill="#1f5fb0" fill-opacity="0.12" stroke="#1f5fb0" stroke-width="1.4"/><rect x="370" y="52" width="46" height="62" rx="3" fill="#1f5fb0" fill-opacity="0.12" stroke="#1f5fb0" stroke-width="1.4"/><rect x="404" y="48" width="46" height="62" rx="3" fill="#1f5fb0" fill-opacity="0.12" stroke="#1f5fb0" stroke-width="1.4"/>
+  <!-- spatial loop inside frame 1 -->
+  <rect x="308" y="66" width="34" height="50" rx="2" fill="none" stroke="#1f5fb0" stroke-width="2" stroke-dasharray="3,2"/>
+  <!-- temporal skewer through same (x,y) -->
+  <line x1="325" y1="88" x2="430" y2="76" stroke="#0a7d5a" stroke-width="2.6" marker-end="url(#arr-green)"/>
+  <circle cx="325" cy="88" r="3.5" fill="#0a7d5a"/><circle cx="359" cy="84" r="3.5" fill="#0a7d5a"/><circle cx="393" cy="80" r="3.5" fill="#0a7d5a"/><circle cx="427" cy="76" r="3.5" fill="#0a7d5a"/>
+  <text x="390" y="146" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f5fb0">within frame + same (x, y)</text>
+  <text x="390" y="164" text-anchor="middle" font-size="11" fill="#5c6270">16× fewer scores (miss fast motion)</text>
+
+  <!-- Panel 3: 3D Causal VAE -->
+  <rect x="528" y="28" width="236" height="154" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="646" y="19" text-anchor="middle" font-weight="600" font-size="13.5" fill="#0a7d5a">3. 3D causal VAE (CogVideoX)</text>
+  <!-- big pixel cube -> small latent cube -->
+  <rect x="546" y="48" width="76" height="72" rx="4" fill="#5c6270" fill-opacity="0.15" stroke="#5c6270" stroke-width="1.4"/>
+  <text x="584" y="80" text-anchor="middle" font-size="11" font-weight="600">160 frames</text>
+  <text x="584" y="96" text-anchor="middle" font-size="10.5" fill="#5c6270">full H × W</text>
+  <line x1="628" y1="84" x2="664" y2="84" stroke="#0a7d5a" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="646" y="72" text-anchor="middle" font-size="9.5" fill="#0a7d5a" font-weight="700">4×T, 8×8</text>
+  <rect x="670" y="64" width="72" height="42" rx="4" fill="#0a7d5a" fill-opacity="0.22" stroke="#0a7d5a" stroke-width="2"/>
+  <text x="706" y="83" text-anchor="middle" font-size="11" font-weight="700" fill="#0a7d5a">40 latents</text>
+  <text x="706" y="98" text-anchor="middle" font-size="10" fill="#0a7d5a">causal chunks</text>
+  <text x="646" y="146" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0a7d5a">4× time shrink -&gt; 16× cheaper</text>
+  <text x="646" y="164" text-anchor="middle" font-size="11" fill="#5c6270">extends clips chunk by chunk</text>
+
+  <text x="390" y="202" text-anchor="middle" font-size="12" fill="#5c6270">both tricks attack the same quadratic bottleneck before sampling begins</text>
+
+</svg>

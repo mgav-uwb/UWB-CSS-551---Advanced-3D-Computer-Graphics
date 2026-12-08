@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 205" width="760" height="205" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="205" fill="#ffffff"/>
+
+  <text x="380" y="20" text-anchor="middle" font-weight="600" font-size="14">Route 3: unproject every pixel ray and predict one 3D Gaussian along it</text>
+  <!-- 4 small image grids on left -->
+  <rect x="26" y="42" width="54" height="54" fill="#1f5fb0" fill-opacity="0.14" stroke="#1f5fb0" stroke-width="1.5"/>
+  <rect x="36" y="52" width="54" height="54" fill="#0a7d5a" fill-opacity="0.14" stroke="#0a7d5a" stroke-width="1.5"/>
+  <rect x="46" y="62" width="54" height="54" fill="#d98c1f" fill-opacity="0.14" stroke="#d98c1f" stroke-width="1.5"/>
+  <rect x="56" y="72" width="54" height="54" fill="#6b40d8" fill-opacity="0.14" stroke="#6b40d8" stroke-width="1.5"/>
+  <rect x="74" y="90" width="9" height="9" fill="#c0392b"/>
+  <text x="72" y="148" text-anchor="middle" font-size="11.5" font-weight="600">4 posed views</text>
+  <text x="72" y="164" text-anchor="middle" font-size="11" fill="#5c6270">256 × 256 RGB each</text>
+
+  <line x1="118" y1="98" x2="154" y2="98" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <!-- Network box -->
+  <rect x="158" y="54" width="150" height="88" rx="8" fill="#0a7d5a" fill-opacity="0.12" stroke="#0a7d5a" stroke-width="1.8"/>
+  <text x="233" y="80" text-anchor="middle" font-weight="700" font-size="13" fill="#0a7d5a">Feed-forward net</text>
+  <text x="233" y="100" text-anchor="middle" font-size="11.5">3 RGB inputs/pixel</text>
+  <text x="233" y="116" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0a7d5a">-&gt; 14 splat params</text>
+  <text x="233" y="132" text-anchor="middle" font-size="10.5" fill="#5c6270">(depth, s, q, α, color)</text>
+
+  <line x1="312" y1="98" x2="348" y2="98" stroke="#0a7d5a" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+  <!-- Ray unprojection panel -->
+  <rect x="354" y="34" width="384" height="142" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <!-- camera + pixel grid + ray + predicted depth + ellipsoid -->
+  <polygon points="374,104 394,92 394,116" fill="#1a1c22"/>
+  <line x1="412" y1="68" x2="412" y2="140" stroke="#1f5fb0" stroke-width="2.5"/>
+  <circle cx="412" cy="96" r="3.5" fill="#c0392b"/>
+  <text x="412" y="58" text-anchor="middle" font-size="10.5" fill="#1f5fb0">pixel (u, v)</text>
+  <line x1="394" y1="104" x2="546" y2="80" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-red)"/>
+  <text x="478" y="82" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="600">exact ray (V, P)</text>
+  <!-- predicted splat cluster -->
+  <ellipse cx="566" cy="78" rx="18" ry="11" transform="rotate(-16 566 78)" fill="#c0392b" fill-opacity="0.48" stroke="#c0392b" stroke-width="1.8"/>
+  <ellipse cx="592" cy="96" rx="22" ry="13" transform="rotate(12 592 96)" fill="#1f5fb0" fill-opacity="0.38" stroke="#1f5fb0" stroke-width="1.5"/>
+  <ellipse cx="574" cy="116" rx="20" ry="12" transform="rotate(-8 574 116)" fill="#0a7d5a" fill-opacity="0.38" stroke="#0a7d5a" stroke-width="1.5"/>
+  <ellipse cx="620" cy="112" rx="19" ry="11" transform="rotate(24 620 112)" fill="#d98c1f" fill-opacity="0.42" stroke="#d98c1f" stroke-width="1.5"/>
+  <ellipse cx="614" cy="82" rx="16" ry="10" transform="rotate(-22 614 82)" fill="#6b40d8" fill-opacity="0.38" stroke="#6b40d8" stroke-width="1.5"/>
+  <text x="668" y="96" text-anchor="middle" font-weight="700" font-size="12.5" fill="#1f5fb0">262,144</text>
+  <text x="668" y="112" text-anchor="middle" font-size="11.5" fill="#1f5fb0">splats</text>
+  <text x="668" y="128" text-anchor="middle" font-size="10.5" fill="#5c6270">ready to</text>
+  <text x="668" y="142" text-anchor="middle" font-size="10.5" fill="#5c6270">rasterize</text>
+  <text x="546" y="162" text-anchor="middle" font-size="11" fill="#5c6270">exact camera rays; network fills depth + shape from 1M-object prior</text>
+  <text x="380" y="195" text-anchor="middle" font-size="12" fill="#5c6270">trained end-to-end through the differentiable splat renderer against held-out views</text>
+
+</svg>

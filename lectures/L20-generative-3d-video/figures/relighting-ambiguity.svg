@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 215" width="760" height="215" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="215" fill="#ffffff"/>
+
+  <text x="380" y="20" text-anchor="middle" font-weight="600" font-size="14">Relighting ambiguity: two completely different scenes produce the exact same pixel (0.566)</text>
+  <!-- Left scene -->
+  <rect x="20" y="32" width="290" height="145" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="165" y="50" text-anchor="middle" font-weight="700" font-size="12.5">Scene A: bright floor, 45° lamp</text>
+  <!-- lamp at 45 deg -->
+  <circle cx="84" cy="76" r="10" fill="#d98c1f" stroke="#8a5609" stroke-width="1.5"/>
+  <line x1="93" y1="85" x2="156" y2="140" stroke="#d98c1f" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <line x1="162" y1="142" x2="162" y2="96" stroke="#5c6270" stroke-dasharray="3,3"/>
+  <text x="135" y="102" font-size="11" fill="#8a5609" font-weight="600">45° (cos = 0.707)</text>
+  <!-- bright floor -->
+  <rect x="65" y="142" width="200" height="22" rx="3" fill="#cccccc" stroke="#1a1c22"/>
+  <text x="165" y="157" text-anchor="middle" font-size="11.5" font-weight="600">albedo = 0.800 (bright)</text>
+
+  <!-- Center shared observed swatch -->
+  <rect x="330" y="64" width="100" height="82" rx="8" fill="#909090" stroke="#1a1c22" stroke-width="2"/>
+  <text x="380" y="96" text-anchor="middle" font-weight="700" font-size="14" fill="#ffffff">0.566</text>
+  <text x="380" y="114" text-anchor="middle" font-size="11" fill="#f0f0f0">identical photo</text>
+  <text x="380" y="130" text-anchor="middle" font-size="11" fill="#f0f0f0">pixel!</text>
+  <line x1="310" y1="105" x2="328" y2="105" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+  <line x1="450" y1="105" x2="432" y2="105" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <!-- Right scene -->
+  <rect x="450" y="32" width="290" height="145" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="595" y="50" text-anchor="middle" font-weight="700" font-size="12.5">Scene B: darker floor, overhead lamp</text>
+  <!-- lamp overhead -->
+  <circle cx="595" cy="70" r="10" fill="#d98c1f" stroke="#8a5609" stroke-width="1.5"/>
+  <line x1="595" y1="82" x2="595" y2="138" stroke="#d98c1f" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <text x="646" y="112" font-size="11" fill="#8a5609" font-weight="600">0° (cos = 1.000)</text>
+  <!-- dark floor -->
+  <rect x="495" y="142" width="200" height="22" rx="3" fill="#909090" stroke="#1a1c22"/>
+  <text x="595" y="157" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">albedo = 0.566 (darker)</text>
+
+  <text x="380" y="200" text-anchor="middle" font-size="12" fill="#5c6270">move the lamp overhead: a mesh recomputes 0.800; a baked splat cannot tell A from B and stays stuck at 0.566</text>
+
+</svg>

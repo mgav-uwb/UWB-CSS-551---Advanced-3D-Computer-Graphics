@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 185" width="760" height="185" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="185" fill="#ffffff"/>
+
+  <text x="380" y="20" text-anchor="middle" font-weight="600" font-size="14">Same diffusion recipe across five orders of magnitude of training data (log scale)</text>
+  <!-- axis: log10(1e4)=4 at x=210, log10(1e10)=10 at x=690 -> 80px per decade -->
+  <line x1="210" y1="36" x2="210" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="210" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10⁴</text><line x1="290" y1="36" x2="290" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="290" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10⁵</text><line x1="370" y1="36" x2="370" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="370" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10⁶</text><line x1="450" y1="36" x2="450" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="450" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10⁷</text><line x1="530" y1="36" x2="530" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="530" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10⁸</text><line x1="610" y1="36" x2="610" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="610" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10⁹</text><line x1="690" y1="36" x2="690" y2="146" stroke="#d7dbe3" stroke-dasharray="3,3"/><text x="690" y="162" text-anchor="middle" font-size="11" fill="#5c6270">10¹⁰</text>
+  <!-- Bar 1: 60,000 -> log10=4.778 -> x=272 -->
+  <text x="198" y="61" text-anchor="end" font-weight="600" font-size="12.5">Course digit demo</text>
+  <rect x="210" y="45" width="62" height="22" rx="3" fill="#0a7d5a"/>
+  <text x="280" y="60" font-size="11.5" fill="#1a1c22">60K digits · 15 min on 1 CPU</text>
+
+  <!-- Bar 2: 900,000,000 -> log10=8.954 -> x=606 (w=396) -->
+  <text x="198" y="99" text-anchor="end" font-weight="600" font-size="12.5">GameNGen (DOOM)</text>
+  <rect x="210" y="83" width="396" height="22" rx="3" fill="#1f5fb0"/>
+  <text x="614" y="98" font-size="11.5" fill="#1a1c22">900M frames · 128 TPUs</text>
+
+  <!-- Bar 3: 5,850,000,000 -> log10=9.767 -> x=671 (w=461) -->
+  <text x="198" y="137" text-anchor="end" font-weight="600" font-size="12.5">Stable Diffusion v1</text>
+  <rect x="210" y="121" width="461" height="22" rx="3" fill="#6b40d8"/>
+  <text x="665" y="136" text-anchor="end" font-size="11.5" fill="#ffffff" font-weight="600">5.85B web pairs (LAION-5B) · 150K GPU-hrs</text>
+
+  <text x="380" y="179" text-anchor="middle" font-size="12" fill="#5c6270">what separates our laptop demo from a frontier model is data and compute, not a secret equation</text>
+
+</svg>

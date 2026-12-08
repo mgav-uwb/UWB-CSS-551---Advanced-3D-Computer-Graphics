@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" width="760" height="210" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="210" fill="#ffffff"/>
+
+  <rect x="20" y="28" width="350" height="155" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="195" y="19" text-anchor="middle" font-weight="600" font-size="14">Each random camera is judged ALONE by a 2D critic</text>
+  <!-- bust in center (top-down circle) -->
+  <circle cx="195" cy="108" r="30" fill="#d98c1f" fill-opacity="0.25" stroke="#d98c1f" stroke-width="2"/>
+  <text x="195" y="112" text-anchor="middle" font-size="11" font-weight="600">3D NeRF</text>
+  <!-- 3 noses / faces pointing outward toward each camera -->
+  <circle cx="195" cy="78" r="5" fill="#c0392b"/><circle cx="169" cy="123" r="5" fill="#c0392b"/><circle cx="221" cy="123" r="5" fill="#c0392b"/>
+  <!-- 3 cameras around -->
+  <rect x="184" y="38" width="22" height="12" rx="2" fill="#1a1c22"/>
+  <line x1="195" y1="50" x2="195" y2="71" stroke="#1f5fb0" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+  <text x="216" y="50" font-size="11" fill="#1f5fb0">"looks like a front face!"</text>
+
+  <rect x="52" y="146" width="22" height="12" rx="2" fill="#1a1c22"/>
+  <line x1="74" y1="150" x2="162" y2="125" stroke="#1f5fb0" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+  <text x="86" y="172" font-size="11" fill="#1f5fb0">"front face here too!"</text>
+
+  <rect x="316" y="146" width="22" height="12" rx="2" fill="#1a1c22"/>
+  <line x1="316" y1="150" x2="228" y2="125" stroke="#1f5fb0" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+  <text x="302" y="172" text-anchor="middle" font-size="11" fill="#1f5fb0">"and here!"</text>
+
+  <rect x="395" y="28" width="345" height="155" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="567" y="19" text-anchor="middle" font-weight="600" font-size="14">Result: the three classic SDS failure modes</text>
+  <rect x="415" y="44" width="305" height="36" rx="5" fill="#fff" stroke="#c0392b" stroke-width="1.4"/>
+  <text x="426" y="66" font-weight="700" fill="#c0392b">1. Janus extra faces:</text>
+  <text x="556" y="66" fill="#1a1c22">faces grow on every side</text>
+
+  <rect x="415" y="88" width="305" height="36" rx="5" fill="#fff" stroke="#d98c1f" stroke-width="1.4"/>
+  <text x="428" y="110" font-weight="700" fill="#8a5609">2. Mode averaging:</text>
+  <text x="556" y="110" fill="#1a1c22">smooth, plasticky shapes</text>
+
+  <rect x="415" y="132" width="305" height="36" rx="5" fill="#fff" stroke="#6b40d8" stroke-width="1.4"/>
+  <text x="428" y="154" font-weight="700" fill="#6b40d8">3. Oversaturation:</text>
+  <text x="550" y="154" fill="#1a1c22">extreme guidance (w = 100)</text>
+
+  <text x="380" y="200" text-anchor="middle" font-size="12.5" fill="#5c6270">because a 2D image critic has no awareness of other camera angles, every viewpoint pulls toward the canonical front view</text>
+
+</svg>

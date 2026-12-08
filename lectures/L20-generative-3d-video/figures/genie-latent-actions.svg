@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 175" width="760" height="175" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="175" fill="#ffffff"/>
+
+  <text x="380" y="20" text-anchor="middle" font-weight="600" font-size="14">DeepMind Genie: discovering playable actions from unlabeled video alone</text>
+  <rect x="20" y="36" width="150" height="98" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="95" y="56" text-anchor="middle" font-weight="600" font-size="12">Unlabeled frames</text>
+  <rect x="34" y="66" width="54" height="52" rx="4" fill="#1f5fb0" fill-opacity="0.16" stroke="#1f5fb0"/>
+  <text x="61" y="96" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f5fb0">frame t</text>
+  <rect x="102" y="66" width="54" height="52" rx="4" fill="#1f5fb0" fill-opacity="0.28" stroke="#1f5fb0"/>
+  <text x="129" y="96" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1f5fb0">frame t+1</text>
+
+  <line x1="170" y1="85" x2="204" y2="85" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <rect x="208" y="42" width="156" height="86" rx="8" fill="#6b40d8" fill-opacity="0.14" stroke="#6b40d8" stroke-width="1.8"/>
+  <text x="286" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#6b40d8">Latent Action Model</text>
+  <text x="286" y="90" text-anchor="middle" font-size="11">infers discrete z_t</text>
+  <text x="286" y="108" text-anchor="middle" font-size="11" fill="#6b40d8" font-weight="600">{1..8} ≈ left, right, jump</text>
+
+  <line x1="364" y1="85" x2="398" y2="85" stroke="#6b40d8" stroke-width="1.8" marker-end="url(#arr-purple)"/>
+
+  <rect x="402" y="42" width="166" height="86" rx="8" fill="#0a7d5a" fill-opacity="0.14" stroke="#0a7d5a" stroke-width="1.8"/>
+  <text x="485" y="70" text-anchor="middle" font-weight="700" font-size="12.5" fill="#0a7d5a">Dynamics Model</text>
+  <text x="485" y="90" text-anchor="middle" font-size="11">predicts frame t+1 from</text>
+  <text x="485" y="108" text-anchor="middle" font-size="11" font-weight="600" fill="#0a7d5a">(past frames, action z_t)</text>
+
+  <line x1="568" y1="85" x2="602" y2="85" stroke="#0a7d5a" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+  <rect x="606" y="36" width="134" height="98" rx="6" fill="#d98c1f" fill-opacity="0.16" stroke="#d98c1f" stroke-width="1.6"/>
+  <text x="673" y="62" text-anchor="middle" font-weight="700" fill="#8a5609">Play any image</text>
+  <text x="673" y="84" text-anchor="middle" font-size="11">prompt with text,</text>
+  <text x="673" y="100" text-anchor="middle" font-size="11">sketch, or photo</text>
+  <text x="673" y="118" text-anchor="middle" font-size="11" font-weight="600" fill="#8a5609">steer via z_t</text>
+
+  <text x="380" y="162" text-anchor="middle" font-size="12" fill="#5c6270">11B parameters trained on unlabeled internet platformer videos; generalizes beyond any single recorded game</text>
+
+</svg>

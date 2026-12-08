@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 215" width="760" height="215" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="215" fill="#ffffff"/>
+
+  <!-- Left: Instant-NGP -->
+  <rect x="20" y="30" width="345" height="150" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="192" y="20" text-anchor="middle" font-weight="600" font-size="14">Instant-NGP: multiresolution hash grid + tiny MLP</text>
+  <!-- coarse grid -->
+  <g stroke="#1f5fb0" stroke-width="1.2" fill="none">
+    <rect x="38" y="54" width="54" height="54"/><line x1="65" y1="54" x2="65" y2="108"/><line x1="38" y1="81" x2="92" y2="81"/>
+  </g>
+  <circle cx="76" cy="70" r="3.5" fill="#c0392b"/>
+  <text x="65" y="122" text-anchor="middle" font-size="10.5" fill="#5c6270">coarse grid</text>
+  <!-- fine grid -->
+  <g stroke="#0a7d5a" stroke-width="1" fill="none">
+    <rect x="108" y="54" width="54" height="54"/>
+    <line x1="126" y1="54" x2="126" y2="108"/><line x1="144" y1="54" x2="144" y2="108"/>
+    <line x1="108" y1="72" x2="162" y2="72"/><line x1="108" y1="90" x2="162" y2="90"/>
+  </g>
+  <circle cx="138" cy="68" r="3.5" fill="#c0392b"/>
+  <text x="135" y="122" text-anchor="middle" font-size="10.5" fill="#5c6270">fine grid</text>
+  <!-- arrow to hash table -->
+  <line x1="166" y1="81" x2="194" y2="81" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+  <rect x="198" y="48" width="66" height="72" rx="4" fill="#fff" stroke="#6b40d8" stroke-width="1.6"/>
+  <line x1="198" y1="66" x2="264" y2="66" stroke="#d7dbe3"/><line x1="198" y1="84" x2="264" y2="84" stroke="#d7dbe3"/><line x1="198" y1="102" x2="264" y2="102" stroke="#d7dbe3"/>
+  <rect x="200" y="68" width="62" height="14" fill="#6b40d8" fill-opacity="0.22"/>
+  <text x="231" y="135" text-anchor="middle" font-size="10.5" fill="#6b40d8" font-weight="600">hash table</text>
+  <!-- arrow to tiny MLP -->
+  <line x1="268" y1="81" x2="294" y2="81" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+  <rect x="298" y="60" width="54" height="44" rx="6" fill="#0a7d5a" fill-opacity="0.18" stroke="#0a7d5a" stroke-width="1.8"/>
+  <text x="325" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="#0a7d5a">tiny</text>
+  <text x="325" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#0a7d5a">MLP</text>
+  <text x="192" y="166" text-anchor="middle" font-size="11.5" fill="#1a1c22">lookup + interpolate 8 corners -&gt; 2-layer MLP</text>
+  <text x="192" y="198" text-anchor="middle" font-size="12.5" fill="#5c6270">capacity moves out of MLP into table: days -&gt; minutes</text>
+
+  <!-- Right: NeuS SDF vs density fog -->
+  <rect x="395" y="30" width="345" height="150" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="567" y="20" text-anchor="middle" font-weight="600" font-size="14">NeuS: signed distance (SDF = 0) instead of fog</text>
+  <!-- left mini-plot: fuzzy NeRF density -->
+  <line x1="416" y1="142" x2="554" y2="142" stroke="#5c6270" stroke-width="1.2"/>
+  <path d="M 422 142 C 446 142, 460 72, 485 72 C 510 72, 524 142, 548 142" fill="#d98c1f" fill-opacity="0.32" stroke="#d98c1f" stroke-width="2"/>
+  <line x1="422" y1="106" x2="548" y2="106" stroke="#c0392b" stroke-dasharray="4,3"/>
+  <text x="485" y="56" text-anchor="middle" font-size="11.5" font-weight="600" fill="#d98c1f">NeRF density σ</text>
+  <text x="485" y="160" text-anchor="middle" font-size="11" fill="#5c6270">fuzzy bump: which threshold?</text>
+  <!-- right mini-plot: NeuS SDF -->
+  <line x1="582" y1="112" x2="722" y2="112" stroke="#5c6270" stroke-width="1.2"/>
+  <line x1="590" y1="146" x2="714" y2="74" stroke="#1f5fb0" stroke-width="2.2"/>
+  <path d="M 624 112 C 638 112, 646 58, 652 58 C 658 58, 666 112, 680 112" fill="#0a7d5a" fill-opacity="0.32" stroke="#0a7d5a" stroke-width="2"/>
+  <circle cx="652" cy="112" r="4" fill="#1f5fb0"/>
+  <text x="652" y="48" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0a7d5a">NeuS SDF</text>
+  <text x="606" y="140" font-size="10.5" fill="#1f5fb0">− inside</text>
+  <text x="688" y="84" font-size="10.5" fill="#1f5fb0">+ outside</text>
+  <text x="652" y="160" text-anchor="middle" font-size="11" fill="#1f5fb0" font-weight="600">exact surface at SDF = 0</text>
+  <text x="567" y="198" text-anchor="middle" font-size="12.5" fill="#5c6270">sharp opacity band centered on SDF = 0 -&gt; clean meshes</text>
+
+</svg>

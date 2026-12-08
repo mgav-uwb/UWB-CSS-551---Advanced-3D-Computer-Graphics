@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 240" width="780" height="240" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="780" height="240" fill="#ffffff"/>
+
+  <!-- Row 1 -->
+  <rect x="16" y="14" width="748" height="64" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="28" y="34" font-weight="700" font-size="13" fill="#c0392b">Route 1 · Optimize</text>
+  <text x="28" y="56" font-size="11" fill="#5c6270">~1.5 hr · 0 3D data</text>
+  <rect x="206" y="26" width="82" height="36" rx="4" fill="#fff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="247" y="48" text-anchor="middle" font-weight="600">NeRF/3DGS</text>
+  <line x1="288" y1="44" x2="316" y2="44" stroke="#5c6270" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+  <rect x="320" y="26" width="84" height="36" rx="4" fill="#fff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="362" y="48" text-anchor="middle">render + noise</text>
+  <line x1="404" y1="44" x2="432" y2="44" stroke="#5c6270" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+  <rect x="436" y="26" width="132" height="36" rx="4" fill="#c0392b" fill-opacity="0.12" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="502" y="48" text-anchor="middle" font-weight="600" fill="#c0392b">frozen 2D critic (SDS)</text>
+  <path d="M 502 62 L 502 72 L 247 72 L 247 64" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arr-red)"/>
+  <text x="668" y="42" text-anchor="middle" font-size="11.5" fill="#5c6270">15,000 loop steps</text>
+  <text x="668" y="58" text-anchor="middle" font-size="11" fill="#c0392b">blur, saturation, Janus</text>
+
+  <!-- Row 2 -->
+  <rect x="16" y="88" width="748" height="64" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="28" y="108" font-weight="700" font-size="13" fill="#d98c1f">Route 2 · Multi-view -&gt; fit</text>
+  <text x="28" y="130" font-size="11" fill="#5c6270">~minutes · 4–12 views</text>
+  <rect x="206" y="100" width="82" height="36" rx="4" fill="#fff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="247" y="122" text-anchor="middle">prompt/photo</text>
+  <line x1="288" y1="118" x2="316" y2="118" stroke="#5c6270" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+  <rect x="320" y="100" width="146" height="36" rx="4" fill="#d98c1f" fill-opacity="0.16" stroke="#d98c1f" stroke-width="1.5"/>
+  <text x="393" y="122" text-anchor="middle" font-weight="600" fill="#8a5609">joint multi-view diff.</text>
+  <line x1="466" y1="118" x2="494" y2="118" stroke="#5c6270" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+  <rect x="498" y="100" width="86" height="36" rx="4" fill="#fff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="541" y="122" text-anchor="middle" font-weight="600">fit 3DGS</text>
+  <text x="674" y="116" text-anchor="middle" font-size="11.5" fill="#5c6270">sparse views</text>
+  <text x="674" y="132" text-anchor="middle" font-size="11" fill="#8a5609">view disagreement -&gt; blur</text>
+
+  <!-- Row 3 -->
+  <rect x="16" y="162" width="748" height="64" rx="6" fill="#f6f8fb" stroke="#d7dbe3"/>
+  <text x="28" y="182" font-weight="700" font-size="13" fill="#0a7d5a">Route 3 · One-pass</text>
+  <text x="28" y="204" font-size="11" fill="#0a7d5a" font-weight="600">~5 seconds · 1M 3D objects</text>
+  <rect x="206" y="174" width="82" height="36" rx="4" fill="#fff" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="247" y="196" text-anchor="middle">1–4 images</text>
+  <line x1="288" y1="192" x2="316" y2="192" stroke="#5c6270" stroke-width="1.6" marker-end="url(#arr-gray)"/>
+  <rect x="320" y="174" width="166" height="36" rx="4" fill="#0a7d5a" fill-opacity="0.16" stroke="#0a7d5a" stroke-width="1.8"/>
+  <text x="403" y="196" text-anchor="middle" font-weight="700" fill="#0a7d5a">LRM / LGM (1 forward pass)</text>
+  <line x1="486" y1="192" x2="514" y2="192" stroke="#0a7d5a" stroke-width="1.8" marker-end="url(#arr-green)"/>
+  <rect x="518" y="174" width="84" height="36" rx="4" fill="#1f5fb0" fill-opacity="0.14" stroke="#1f5fb0" stroke-width="1.5"/>
+  <text x="560" y="196" text-anchor="middle" font-weight="700" fill="#1f5fb0">3D splats</text>
+  <text x="684" y="190" text-anchor="middle" font-size="11.5" fill="#0a7d5a" font-weight="600">no per-asset loop</text>
+  <text x="684" y="206" text-anchor="middle" font-size="11" fill="#5c6270">needs huge 3D data</text>
+
+</svg>

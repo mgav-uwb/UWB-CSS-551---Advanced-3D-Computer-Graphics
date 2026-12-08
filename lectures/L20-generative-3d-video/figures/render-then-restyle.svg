@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 175" width="760" height="175" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#1a1c22">
+<defs>
+  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6270"/></marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1f5fb0"/></marker>
+  <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0a7d5a"/></marker>
+  <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#c0392b"/></marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d98c1f"/></marker>
+  <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6b40d8"/></marker>
+</defs>
+<rect width="760" height="175" fill="#ffffff"/>
+
+  <text x="380" y="20" text-anchor="middle" font-weight="600" font-size="14">Consistency by construction: render exact engine buffers first, let diffusion paint only the look</text>
+  <rect x="20" y="34" width="150" height="106" rx="6" fill="#f6f8fb" stroke="#1f5fb0" stroke-width="1.6"/>
+  <text x="95" y="56" text-anchor="middle" font-weight="700" fill="#1f5fb0">3D Engine</text>
+  <text x="95" y="78" text-anchor="middle" font-size="11.5">exact camera (V, P)</text>
+  <text x="95" y="96" text-anchor="middle" font-size="11.5">exact meshes &amp; timing</text>
+  <text x="95" y="120" text-anchor="middle" font-size="11" fill="#5c6270">240 frames in seconds</text>
+
+  <line x1="170" y1="87" x2="204" y2="87" stroke="#1f5fb0" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+  <rect x="208" y="34" width="166" height="106" rx="6" fill="#eef2f8" stroke="#d7dbe3" stroke-width="1.4"/>
+  <text x="291" y="54" text-anchor="middle" font-weight="700" font-size="12.5">Exact G-buffers</text>
+  <rect x="222" y="64" width="64" height="28" rx="4" fill="#fff" stroke="#1a1c22"/><text x="254" y="82" text-anchor="middle" font-size="11">depth</text>
+  <rect x="296" y="64" width="64" height="28" rx="4" fill="#fff" stroke="#6b40d8"/><text x="328" y="82" text-anchor="middle" font-size="11" fill="#6b40d8">normals</text>
+  <rect x="222" y="100" width="64" height="28" rx="4" fill="#fff" stroke="#0a7d5a"/><text x="254" y="118" text-anchor="middle" font-size="11" fill="#0a7d5a">edges</text>
+  <rect x="296" y="100" width="64" height="28" rx="4" fill="#fff" stroke="#d98c1f"/><text x="328" y="118" text-anchor="middle" font-size="11" fill="#8a5609">motion</text>
+
+  <line x1="374" y1="87" x2="408" y2="87" stroke="#5c6270" stroke-width="1.8" marker-end="url(#arr-gray)"/>
+
+  <rect x="412" y="44" width="144" height="86" rx="8" fill="#6b40d8" fill-opacity="0.14" stroke="#6b40d8" stroke-width="1.8"/>
+  <text x="484" y="74" text-anchor="middle" font-weight="700" font-size="13" fill="#6b40d8">Diffusion</text>
+  <text x="484" y="92" text-anchor="middle" font-weight="700" font-size="13" fill="#6b40d8">Restyler</text>
+  <text x="484" y="112" text-anchor="middle" font-size="11" fill="#5c6270">ControlNet + prompt</text>
+
+  <line x1="556" y1="87" x2="590" y2="87" stroke="#0a7d5a" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+  <rect x="594" y="34" width="146" height="106" rx="6" fill="#0a7d5a" fill-opacity="0.12" stroke="#0a7d5a" stroke-width="1.8"/>
+  <text x="667" y="60" text-anchor="middle" font-weight="700" fill="#0a7d5a">Stylized Video</text>
+  <text x="667" y="84" text-anchor="middle" font-size="11.5">geometry locked</text>
+  <text x="667" y="102" text-anchor="middle" font-size="11.5">camera locked</text>
+  <text x="667" y="120" text-anchor="middle" font-size="11.5">timing locked</text>
+
+  <text x="380" y="164" text-anchor="middle" font-size="12" fill="#5c6270">the most practical production hybrid today: classical graphics guarantees structure, diffusion supplies appearance</text>
+
+</svg>
