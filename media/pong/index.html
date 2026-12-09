@@ -84,7 +84,7 @@
         <span class="badge">WebGL2 GLSL Diffusion World Model</span>
         <h1>GameNGen-Pong: Zero Game State, 100% Pixels</h1>
       </div>
-      <div style="font-size:12.5px;"><a href="../L20-generative-3d-video/index.html">Back to L20 Sketch</a> &middot; <a href="../index.html">/sketch/</a></div>
+      <div style="font-size:12.5px;"><a href="../../lectures/L20-generative-3d-video/index.html">Back to Lecture 20</a></div>
     </header>
 
     <div class="stage">
@@ -251,8 +251,8 @@
         engine = new WebGLPongEngine(canvas);
         window.__pongEngine = engine;
         await Promise.all([
-          engine.loadModel('aug', '../assets/pong/pong-aug'),
-          engine.loadModel('clean', '../assets/pong/pong-clean'),
+          engine.loadModel('aug', './pong-aug'),
+          engine.loadModel('clean', './pong-clean'),
         ]);
         engine.setModel('aug');
         resetGame();

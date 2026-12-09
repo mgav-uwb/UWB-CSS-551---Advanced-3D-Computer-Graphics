@@ -241,9 +241,9 @@ while (true) {
 
 ## Try it live: GameNGen-Pong (WebGL2 shaders)
 
-<iframe src="../../sketch/pong/index.html?embed=1" style="width: 100%; height: 485px; border: 1px solid #283449; border-radius: 10px; background: #0d121a;" title="GameNGen-Pong WebGL2 Diffusion World Model"></iframe>
+<iframe src="../../media/pong/index.html?embed=1" style="width: 100%; height: 485px; border: 1px solid #283449; border-radius: 10px; background: #0d121a;" title="GameNGen-Pong WebGL2 Diffusion World Model"></iframe>
 
-<small>No game variables: a 159.6K-weight CoordConv U-Net (312 KB fp16) running 4 DDIM steps in WebGL2 shaders · <a href="../../sketch/pong/index.html" target="_blank">open standalone</a></small>
+<small>No game variables: a 159.6K-weight CoordConv U-Net (312 KB fp16) running 4 DDIM steps in WebGL2 shaders · <a href="../../media/pong/index.html" target="_blank">open standalone</a></small>
 
 
 ---

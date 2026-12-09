@@ -378,6 +378,9 @@ const HANDOUTS = {
   scenes:   { href:"textbook/learned-scenes.html",
               title:"Text · Learned Scenes",
               desc:"NeRF and its volume-rendering integral; 3D Gaussian splatting; learned scenes against learned images" },
+  gen3d:    { href:"textbook/generative-3d-video.html",
+              title:"Text · Generative 3D and Video",
+              desc:"three routes to a generated 3D asset; video diffusion and its attention cost; world models and drift; networks inside the renderer; relighting; VR budgets; provenance" },
   inverse:  { href:"textbook/inverse-rendering.html",
               title:"Text · Inverse and Differentiable Rendering",
               desc:"images to scene parameters: ill-posedness, autodiff, shading gradients, the visibility discontinuity and its fixes, Mitsuba 3, priors" },
@@ -552,7 +555,7 @@ const WEEKS = [
   { id:"W10", title:"Diffusion models I and II", tue:"L17", thu:"L18", hw:HW(8), quiz:"Q7 (Canvas)", neural:true,
     handouts:["diffusion"], demos:["diffusion-image","diffusion-2d","diffusion-digits","diffusion-net","diffusion-path"] },
   { id:"W11", title:"Learned scenes; generative 3D and video", tue:"L19", thu:"L20", hw:null, quiz:"Q8 (Canvas)", practice:true, neural:true,
-    handouts:["scenes"], demos:["volume-lab","learned-grid","gsplat","gsplat-learned"] },
+    handouts:["scenes","gen3d"], demos:["volume-lab","learned-grid","gsplat","gsplat-learned"] },
   { id:"F",   title:"Final examination, Thursday December 17, 5:45 PM", tue:null, thu:null, hw:null, quiz:"Final", practice:true, handouts:[], demos:[] },
 ];
 

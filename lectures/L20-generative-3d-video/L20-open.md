@@ -24,5 +24,5 @@
 4. **Networks inside the renderer**: upscaling, frame generation, temporal accumulation, relighting (live **inverse rendering lab**), and virtual reality (VR)
 5. **The merged field**, mapped back to CSS 551
 
-<small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 8 and 10, and <a href="../../textbook/learned-scenes.html">Learned Scenes</a>, Section 9.</small>
+<small>Reading: the course text, <a href="../../textbook/generative-3d-video.html">Generative 3D and Video</a>.</small>
 

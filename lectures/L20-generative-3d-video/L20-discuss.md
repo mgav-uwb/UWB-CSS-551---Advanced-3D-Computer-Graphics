@@ -37,7 +37,7 @@ During training, GameNGen adds Gaussian noise to the past 64 context frames it f
 - **world models** (GameNGen) and **networks inside the renderer** (upscaling, frame generation, accumulation, VR reprojection) are the two directions of the merge
 - **every frontier row stands on the pipeline**: cameras, projections, depth buffers, materials, frame loops
 
-- **Read**: <a href="../../textbook/diffusion-models.html">Diffusion Models</a> §8, §10; <a href="../../textbook/learned-scenes.html">Learned Scenes</a> §9
+- **Read**: <a href="../../textbook/generative-3d-video.html">Generative 3D and Video</a>
 - **Due**: HW8, Fri Dec 11, 11:59 PM · **Quiz 8**: Thu Dec 10 to Sun Dec 13
 - **Final exam**: Thu Dec 17, 5:45 PM (Part 1: 25 MC questions on paper; Part 2: 50-min essay on Canvas; bring a charged laptop and a handwritten cheat sheet)
 

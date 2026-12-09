@@ -33,13 +33,13 @@
       </blockquote>
 
       <p class="lead">
-        Rather than learn the distribution of all images, a learned scene learns one place from its photographs and renders it from viewpoints the camera never saw. This chapter states the neural radiance field and its volume-rendering integral, derives that integral from the physics of absorption so that its discrete form is not a recipe, runs it by hand along one ray, shows what goes wrong when the ray is sampled too coarsely and how a second, importance-sampled pass fixes it, and explains why Gaussian splatting replaced the network with explicit primitives and got real-time rates. For one splat it builds the covariance from a scale and a rotation, projects it to the screen through the Jacobian of the perspective divide, evaluates its view-dependent color from spherical harmonics, and blends it with two others on one pixel; it then says how a splat scene is trained and grown. A short section returns from fields to the meshes of the rest of the text by marching squares, and the chapter closes by setting both representations against meshes with the numbers their papers report, and against <a href="diffusion-models.html">diffusion models</a>, which they meet in score distillation and ControlNet.
+        Rather than learn the distribution of all images, a learned scene learns one place from its photographs and renders it from viewpoints the camera never saw. This chapter states the neural radiance field and its volume-rendering integral, derives that integral from the physics of absorption so that its discrete form is not a recipe, runs it by hand along one ray, shows what goes wrong when the ray is sampled too coarsely and how a second, importance-sampled pass fixes it, and explains why Gaussian splatting replaced the network with explicit primitives and got real-time rates. For one splat it builds the covariance from a scale and a rotation, projects it to the screen through the Jacobian of the perspective divide, evaluates its view-dependent color from spherical harmonics, and blends it with two others on one pixel; it then says how a splat scene is trained and grown. A short section returns from fields to the meshes of the rest of the text by marching squares, and the chapter closes by setting both representations against meshes with the numbers their papers report, and against <a href="diffusion-models.html">diffusion models</a>, which they meet in score distillation and ControlNet. Along the way it fits the course&rsquo;s own scenes, a flat one in the Volume Lab and a ray-traced 3D one as a grid and as splats, and measures what photographs can and cannot pin down.
       </p>
 
       <div class="toc">
         <strong>Contents</strong>
         <ol>
-          <li><a href="#learned-scenes">A scene as a function</a></li>
+          <li><a href="#learned-scenes">Cameras, poses, and a scene as a function</a></li>
           <li><a href="#volume">Rendering a field: the volume integral</a></li>
           <li><a href="#sampling">Sampling the ray: coarse to fine</a></li>
           <li><a href="#training">Training through the renderer</a></li>
@@ -47,14 +47,75 @@
           <li><a href="#splat-anatomy">One splat: shape, projection, color</a></li>
           <li><a href="#splat-training">Training a splat scene</a></li>
           <li><a href="#extraction">From a field back to a mesh</a></li>
-          <li><a href="#contrast">Learned scenes against meshes, and against learned images</a></li>
+          <li><a href="#contrast">Evaluation; learned scenes against meshes and against learned images</a></li>
           <li><a href="#papers">The papers</a></li>
           <li><a href="#exercises">Exercises</a></li>
         </ol>
       </div>
 
 <!-- ============================================================ -->
-      <h2 id="learned-scenes">1 &middot; A scene as a function</h2>
+      <h2 id="learned-scenes">1 &middot; Cameras, poses, and a scene as a function</h2>
+      <p>
+        Forward rendering goes from a scene (meshes, materials, lights) to an
+        image. A learned scene runs the arrow the other way: from many ordinary
+        photographs of one real place to a representation that can be rendered
+        again, from camera positions nobody photographed. This is
+        <strong>novel-view synthesis</strong>, a case of the inverse rendering
+        of <a href="inverse-rendering.html">the inverse-rendering chapter</a>.
+        Instead of an artist placing vertices, gradient descent adjusts the
+        scene until its renders match the photographs. Two methods share
+        almost everything below: NeRF (neural radiance fields, 2020) and 3D
+        Gaussian splatting (3DGS, 2023).
+      </p>
+
+      <h3>1.1 Rays from posed photographs</h3>
+      <p>
+        A camera&rsquo;s <em>pose</em> is a rotation and a position \((R, \mathbf{t})\);
+        with the intrinsics it gives the view and projection matrices \(V\) and
+        \(P\) of <a href="viewing.html">the viewing chapter</a>. Run \(V\) and
+        \(P\) backwards and every pixel becomes one 3D ray: an origin (the
+        camera center \(\mathbf{o}\)) and a unit direction \(\mathbf{d}\), the
+        unprojection of <a href="interaction.html#unproject">the interaction
+        chapter</a>. A pixel&rsquo;s color is whatever light arrived along its
+        ray, so a learned scene must explain every ray of every photograph. A
+        point seen by several cameras lies on several rays, and where those
+        rays cross, the photographs pin the point down.
+      </p>
+
+      <h3>1.2 Where the poses come from: structure from motion</h3>
+      <p>
+        The rays exist only once every camera&rsquo;s pose is known, and the
+        photographs do not come with poses. <strong>Structure from motion</strong>
+        (SfM) recovers them from the images alone:
+      </p>
+      <ol>
+        <li><strong>Detect and match features</strong>: distinctive keypoints in each photograph, found again in overlapping photographs.</li>
+        <li><strong>Estimate camera poses</strong>: solve for each photograph&rsquo;s \((R, \mathbf{t})\) from the matches.</li>
+        <li><strong>Triangulate and bundle-adjust</strong>: intersect matched rays into a sparse 3D point cloud, then adjust all poses and points together until every point reprojects onto its keypoints. Bundle adjustment is itself a fit, with poses and points as the unknowns and reprojection error in pixels as the loss.</li>
+        <li><strong>Hand off</strong>: the poses define every training ray; 3DGS (Section 5) also starts its Gaussians at the sparse points.</li>
+      </ol>
+      <p>
+        The standard tool is COLMAP (Sch&ouml;nberger and Frahm 2016); on large or
+        unordered photograph sets it can take longer than training the scene.
+      </p>
+      <figure>
+        <img src="../lectures/L19-learned-scenes/figures/sfm-triangulation.svg" alt="Wide-baseline camera rays intersect sharply with a small region of uncertainty; nearly parallel narrow-baseline rays smear the depth along the viewing axis." />
+        <figcaption>
+          Triangulation. Rays from far-apart cameras cross at a steep angle and fix the point tightly; nearly parallel rays leave the depth uncertain along the viewing direction.
+        </figcaption>
+      </figure>
+      <div class="pitfall">
+        <span class="tag">Pitfall (where SfM fails)</span>
+        Blank walls, repeated patterns, mirrors and motion blur give no reliable
+        matches, so the poses come out wrong. Wrong poses blur the learned
+        scene, and no amount of training repairs them: every method in this
+        chapter assumes the poses are correct. A capture that works takes 100 to
+        300 overlapping photographs of a static scene from two or three heights,
+        with exposure and white balance locked so that colors do not shift
+        between views.
+      </div>
+
+      <h3>1.3 NeRF: the scene as a function</h3>
       <p>
         The other half of the neural era learns one scene from its own
         photographs and renders it from viewpoints the camera never saw. A
@@ -62,8 +123,8 @@
         (NeRF, <a href="https://arxiv.org/abs/2003.08934" target="_blank" rel="noopener">Mildenhall et al. 2020</a>)
         represents the scene as a function, a small network
         \(F_\theta : (\mathbf{p}, \mathbf{d}) \mapsto (\mathbf{c}, \sigma)\)
-        from a 3D point and a viewing direction to a color and a
-        <em>density</em>, with no mesh anywhere. Density is how much a ray
+        with weights \(\theta\) (theta), from a 3D point and a viewing direction to a color and a
+        <em>density</em> \(\sigma\) (sigma), with no mesh anywhere. Density is how much a ray
         passing through \(\mathbf{p}\) is attenuated per unit length: zero in
         empty air, large inside a leaf. This is the function view of
         <a href="image-space.html#function-view">the image-space chapter</a> applied to a volume rather than a
@@ -77,6 +138,45 @@
           One pixel of a NeRF render. The ray from the camera through the pixel (<a href="ray-tracing.html#rays">the ray-tracing chapter</a> builds it) is sampled at points \(s_1 \dots s_7\); the network is evaluated at each, returning a color and a density; the results are composited front to back with the formulas at the right. The density is large only inside the object, so only the red samples contribute.
         </figcaption>
       </figure>
+
+      <h3>1.4 Two branches: density from position, color from direction</h3>
+      <p>
+        Density must not depend on the viewing direction. If it could, the
+        network could satisfy each photograph with its own transparent card,
+        solid only to that camera: the training loss would be perfect and any
+        new camera would see nonsense. Color, on the other hand, must be
+        allowed to depend on direction, because a highlight or a reflection
+        moves with the eye. NeRF enforces both by wiring the network in two
+        branches:
+      </p>
+      \[
+        (\sigma, \mathbf{h}) = F_{\sigma}(\mathbf{p}), \qquad \mathbf{c} = F_{\mathbf{c}}(\mathbf{h}, \mathbf{d}) .
+      \]
+      <p>
+        The density branch \(F_\sigma\) sees only the position \(\mathbf{p}\)
+        and returns the density and a feature vector \(\mathbf{h}\) describing
+        the point; with no \(\mathbf{d}\) input, the density cannot change when
+        the camera moves. The color branch \(F_{\mathbf{c}}\) combines
+        \(\mathbf{h}\) with the direction and returns only a color, so it can
+        tint what the density branch decided but never move geometry. In the
+        original paper the density branch is eight layers of 256 units and the
+        direction joins in one layer of 128; \(F_\theta\) above is the two
+        together.
+      </p>
+      <figure>
+        <img src="figures/l19-nerf-branches.svg" alt="Position p enters an eight-layer density branch that outputs density sigma and a feature vector h; h and the view direction d enter a small color branch that outputs the RGB color c." />
+        <figcaption>
+          NeRF&rsquo;s two branches. The direction enters only the small color branch at the end, so every camera sees the same density.
+        </figcaption>
+      </figure>
+      <figure>
+        <img src="figures/l19-density-direction.svg" alt="Left: one blob seen by cameras A, B and C. Right: two crossed cards, each solid only to camera A or camera B, and a third camera C looking through both." />
+        <figcaption>
+          Why density ignores direction. Left: a density of position alone gives every camera the same solid. Right: a direction-dependent density could give each photograph its own card; cameras A and B match their photographs, and a new camera C sees nonsense.
+        </figcaption>
+      </figure>
+
+      <h3>1.5 Positional encoding</h3>
       <p>
         One detail makes the function view work in practice. Fed raw
         coordinates, a small network produces blurry fields, because a
@@ -88,7 +188,7 @@
         \gamma(p) \;=\; \big(\sin(\pi p), \cos(\pi p), \sin(2\pi p), \cos(2\pi p), \dots, \sin(2^{L-1}\pi p), \cos(2^{L-1}\pi p)\big),
       \]
       <p>
-        and feeds the network \(\gamma\) of every coordinate instead. This is
+        and feeds the network \(\gamma\) (gamma) of every coordinate instead. This is
         the cosine basis of <a href="image-space.html#bases">the image-space chapter</a> again: the network now
         combines basis functions of many frequencies and can be sharp.
       </p>
@@ -113,6 +213,12 @@
         looked up in a multi-resolution grid, and cut training from hours to
         seconds.
       </div>
+      <figure>
+        <img src="figures/l19-posenc-fit.svg" alt="Three fits of a 1D density with a slab and a narrow bump: raw x blurs, L = 4 fits the edges and the bump, L = 6 on 48 noisy points passes every point and wiggles between them." />
+        <figcaption>
+          Positional encoding on a 1D density, computed with the Volume Lab fitter. The raw coordinate blurs the edges (held-out error 0.23); \(L = 4\) frequencies fit them (0.08); \(L = 6\) on 48 noisy points fits every training point and is wrong between them (0.23). Too few frequencies blur; too many for the data overfit, which in a learned scene shows as speckle in new views.
+        </figcaption>
+      </figure>
 
 <!-- ============================================================ -->
       <h2 id="volume">2 &middot; Rendering a field: the volume integral</h2>
@@ -134,7 +240,7 @@
         \[
           C(\mathbf{r}) \;=\; \int_{s_n}^{s_f} T(s)\, \sigma(\mathbf{r}(s))\, \mathbf{c}(\mathbf{r}(s), \mathbf{d})\, ds .
         \]
-        In practice the ray is sampled at points \(s_1 < \dots < s_N\) with spacings \(\delta_i\), the density taken constant on each slab, and the integral becomes a sum:
+        In practice the ray is sampled at points \(s_1 < \dots < s_N\) with spacings \(\delta_i\) (delta), the density taken constant on each slab, and the integral becomes a sum:
         \[
           \alpha_i = 1 - e^{-\sigma_i \delta_i}, \qquad
           T_i = \prod_{j < i} (1 - \alpha_j), \qquad
@@ -146,13 +252,48 @@
         of constant \(\sigma_i\) the transmittance falls by exactly
         \(e^{-\sigma_i\delta_i}\), and the light emitted along the slab that
         reaches its front is \(\int_0^{\delta_i} \sigma_i e^{-\sigma_i u}\,du\;\mathbf{c}_i = (1 - e^{-\sigma_i\delta_i})\,\mathbf{c}_i = \alpha_i\mathbf{c}_i\).
-        So \(\alpha_i\) is the opacity of the \(i\)-th slab, \(T_i\) is how much
+        So \(\alpha_i\) (alpha) is the opacity of the \(i\)-th slab, \(T_i\) is how much
         of the ray is still unblocked when it reaches the slab, and
         \(T_i\alpha_i\) is the slab&rsquo;s weight in the final color: it is the
         alpha compositing of <a href="texture-mapping.html">the texturing
         chapter</a>, run front to back. The weights sum to \(1 - T_{N+1}\);
         whatever is left is the background.
       </p>
+      <p>
+        Two conditions are easy to miss. First, <strong>the samples must be in
+        ray order</strong>, nearest first: \(T_i\) is the product over the samples
+        in front of \(i\), so occlusion comes out of the running product only
+        if &ldquo;in front&rdquo; is true. A march along the ray produces the
+        samples in order for free; splats (Section 5) must be sorted, and an
+        approximate sort shows. Second, the light left over reaches the
+        background, so the pixel is \(C + T_{N+1}\cdot\text{background}\); a
+        scene trained over a different background color than its photographs
+        paints a halo onto its silhouettes. This compositing law, the over
+        operator run front to back, is shared by both methods in this chapter:
+        NeRF gets its samples by marching through a field, 3DGS gets them from
+        sorted splats.
+      </p>
+      <div class="def">
+        <span class="tag">Definition (one NeRF ray, sample by sample; HW8 <code>renderRay</code>)</span>
+        Step along the ray by \(\delta\) and call both branches at every sample:
+        \[
+          \mathbf{p}_i = \mathbf{o} + i\,\delta\,\mathbf{d}, \qquad
+          (\sigma_i, \mathbf{h}_i) = F_{\sigma}(\mathbf{p}_i), \qquad
+          \mathbf{c}_i = F_{\mathbf{c}}(\mathbf{h}_i, \mathbf{d}),
+        \]
+        \[
+          \alpha_i = 1 - e^{-\sigma_i \delta}, \qquad
+          \text{pixel} = \sum_i T_i\,\alpha_i\,\mathbf{c}_i + T_{N+1}\cdot\text{background}.
+        \]
+        The direction \(\mathbf{d}\) is the same for every sample on the ray. The only NeRF-specific line is opacity from density; the rest is the compositing law. With about 192 samples per ray, a pixel costs about 192 calls to both branches.
+      </div>
+      <div class="demo">
+        <span class="tag">See it live</span>
+        <a href="../lib/demo.html?demo=volume-lab&amp;controls=view:ray.march" target="_blank" rel="noopener">Volume Lab, the march</a>:
+        density bumps along one ray, the samples, and for each its opacity, the
+        transmittance left, and its weight. Raise the front bump and watch the
+        one behind it lose its weight; add samples and watch the pixel converge.
+      </div>
       <div class="ex">
         <span class="tag">Worked example (one ray, five samples, unrolled)</span>
         Spacing \(\delta = 0.2\) everywhere. The network returned:
@@ -250,6 +391,25 @@
 <!-- ============================================================ -->
       <h2 id="training">4 &middot; Training through the renderer</h2>
       <p>
+        Both NeRF and 3DGS store the scene in parameters \(\theta\) and choose
+        them so that rendering reproduces the photographs:
+      </p>
+      \[
+        \theta^{*} = \arg\min_{\theta} \sum_{k} \operatorname{error}\big(\operatorname{render}(\theta, \text{camera}_k),\ \text{photo}_k\big),
+      \]
+      <p>
+        where \(\text{camera}_k\) is the SfM pose of photograph \(k\) and the
+        error measures how far the rendered pixels are from the
+        photograph&rsquo;s. The renderer is differentiable, so each pixel&rsquo;s
+        error has a derivative with respect to every parameter that touched it,
+        and gradient descent (Adam, <a href="neural-nets-embeddings.html#optimizers">the
+        networks chapter</a>) can move them. There are no 3D labels, only
+        photographs that must agree where their rays cross. For NeRF,
+        \(\theta\) is a network&rsquo;s weights; for 3DGS (Section 7), it is the
+        splats themselves. Bundle adjustment (Section 1.2) is the same pattern
+        with poses and points as \(\theta\).
+      </p>
+      <p>
         Every operation above is differentiable: the exponentials, the
         products, the sum, and the network itself. So the whole march is a
         function from the weights \(\theta\) to a pixel color, and training is
@@ -285,6 +445,142 @@
         per-image appearance codes for the lighting, transient-object
         handling for the people, and priors on density to suppress the
         floaters.
+      </p>
+      <figure>
+        <img src="../lectures/L19-learned-scenes/figures/nerf-floaters.svg" alt="Left: three cameras whose rays cross on the front of a sofa, fixing a solid surface. Right: the space behind the sofa, seen by no camera, filled with stray wisps of density." />
+        <figcaption>
+          Where rays from several cameras cross, density is pinned to the surface; where no ray looks, any density is allowed, and floaters appear in new views.
+        </figcaption>
+      </figure>
+
+      <h3>4.1 Training in flatland: the Volume Lab</h3>
+      <p>
+        The course&rsquo;s Volume Lab trains a learned scene live in the browser
+        by keeping the parts that matter and simplifying the rest:
+      </p>
+      <table>
+        <tr><th>real NeRF</th><th>Volume Lab</th></tr>
+        <tr><td>a 3D scene; photographs with millions of pixels</td><td>a flat 2D scene; each &ldquo;photograph&rdquo; is one row of 48 pixels</td></tr>
+        <tr><td>poses estimated by structure from motion</td><td>poses known exactly</td></tr>
+        <tr><td>a multilayer perceptron (MLP) with positional encoding</td><td>a \(64\times64\) grid of density and color, blended between cells</td></tr>
+        <tr><td>color depends on the viewing direction</td><td>one color per cell, the same from every direction</td></tr>
+        <tr><td>random batches of rays, hours on a GPU</td><td>every ray every step, seconds in the browser</td></tr>
+        <tr><td>real photographs: noise, exposure, moving things</td><td>noise-free ray-traced photographs</td></tr>
+      </table>
+      <p>
+        What is kept is the march and its sum, the loss against the
+        photographs, and Adam moving every number. A grid in place of the
+        network is the same move Plenoxels (Fridovich-Keil et al. 2022) made.
+        The scene is circles, a rotated box, a mirror, a glass disc and one
+        light, ray traced into 16 photographs from cameras on a ring; training
+        receives only the photographs and their rays, no shapes and no depths.
+        The loss falls from 0.070 to 0.00053 in 90 steps, from 11.5 dB to
+        33.3 dB on the training photographs (dB here is the peak signal-to-noise
+        ratio, PSNR, of <a href="image-space.html#metrics">the image-space
+        chapter</a>; Section 9 defines it with the other metrics).
+      </p>
+      <p>
+        A new camera tells a different story. With the full ring, cameras
+        between the photographs score 21.7 dB on average, and a camera
+        10&deg; from the nearest photograph only about 16 dB, against 33.3 dB
+        on the photographs themselves. With all cameras on one side, new
+        cameras near the photographs score 20.7 dB and cameras on the far side
+        10.8 dB: no photograph saw the far side of anything. With three
+        clusters of cameras, grid nodes that no ray constrains hold a density of
+        about 9.0 where the true density is zero, which is what a floater is.
+        More photographs from more directions close the gap: 32 photographs
+        give 24.8 dB on average.
+      </p>
+      <div class="demo">
+        <span class="tag">See it live</span>
+        The Volume Lab&rsquo;s training views:
+        <a href="../lib/demo.html?demo=volume-lab&amp;controls=view:train.photos" target="_blank" rel="noopener">the sixteen photographs and their coverage</a>,
+        <a href="../lib/demo.html?demo=volume-lab&amp;controls=view:train.fit" target="_blank" rel="noopener">the fit, run live</a>, and
+        <a href="../lib/demo.html?demo=volume-lab&amp;controls=view:train.unseen" target="_blank" rel="noopener">a camera the training never used</a>
+        (switch to &ldquo;one side only&rdquo; and drag the camera to the far side).
+      </div>
+
+      <h3>4.2 The same idea in 3D</h3>
+      <p>
+        The course&rsquo;s 3D version: a Whitted ray tracer renders 48
+        photographs (\(96\times96\)) of spheres, a box, a checker floor, a
+        mirror ball and a glass ball from a hemisphere of cameras, and an
+        \(80\times48\times80\) voxel grid of density and color is fit to them by
+        the same volume rendering and Adam, in about two and a half minutes.
+        Held-out views between the photographs score about 23 dB (23.1 on
+        average over eight views); the diffuse spheres and the floor are close,
+        and the error sits on edges, the glass and the mirror.
+      </p>
+      <figure>
+        <img src="figures/ls-novel-views.png" alt="Held-out views of a ray-traced scene with a mirror and a glass sphere: the ray-traced truth, the learned voxel grid, and the error, 22 to 24 dB." />
+        <figcaption>
+          Held-out views of the ray-traced scene: truth, the learned grid, and the error. New views it never saw score 22 to 24 dB.
+        </figcaption>
+      </figure>
+      <p>
+        Take every photograph from a 120&deg; arc instead. On the seen side the
+        fit is as good as the full ring, 24.85 dB; swing the camera to the
+        unseen side and it falls to 15.87 dB, with fog in the air, floaters,
+        and smeared backs of the objects, while the full-ring fit stays near
+        23 dB all the way round. Rays from the arc still pass through every
+        voxel; what is missing is views from other angles, so the backs of
+        objects are unconstrained.
+      </p>
+      <figure>
+        <img src="figures/ls-one-sided.png" alt="Photos from a 120 degree arc only: views swinging to the unseen side fall from 24.9 to 15.9 dB with fog and floaters, while a full ring stays near 23 dB." style="max-width: 640px;" />
+        <figcaption>
+          Where no photograph reaches, in 3D: the one-sided fit against the camera&rsquo;s angle, with the full-ring fit (dashed) for comparison.
+        </figcaption>
+      </figure>
+      <div class="demo">
+        <span class="tag">See it live</span>
+        <a href="../lib/demo.html?demo=learned-grid" target="_blank" rel="noopener">The learned grid</a>:
+        both fits ray marched in your browser by a WebGL2 shader reading the
+        \(80\times48\times80\) volume, with the PSNR against the ray tracer
+        computed live for the current camera. Orbit the one-sided fit to the
+        side no photograph saw, then switch to the full ring.
+      </div>
+
+      <h3>4.3 Glass and mirrors: no single color per point</h3>
+      <p>
+        Photo fitting, like triangulation, assumes that a point has one color
+        from every camera. A mirror shows a different picture from each
+        direction, and glass shows the scene behind it bent differently from
+        each side. A grid with one color per voxel can store only the average
+        of what the photographs showed, so the learned mirror is a cloudy ball.
+        Color that varies with direction helps a little: degree-2 spherical
+        harmonics per voxel (Section 6.3) raise the mirror pixels by about one
+        decibel, from 17 to 18 dB to 18 to 19 dB, but the basis is too smooth
+        for a sharp reflection. This is why NeRF&rsquo;s color branch takes the
+        viewing direction, and why 3DGS stores spherical harmonics per splat.
+      </p>
+      <figure>
+        <img src="figures/ls-view-dependent.png" alt="The mirror sphere from three directions: ray-traced truth, the learned grid with one color per voxel, and with spherical-harmonic color; both learned versions are blurred." />
+        <figcaption>
+          The mirror ball from three directions: truth, one color per voxel, and spherical-harmonic color per voxel.
+        </figcaption>
+      </figure>
+      <p>
+        Split the eight held-out ring views by what each ray hits first:
+      </p>
+      <table>
+        <tr><th>pixels</th><th>full-ring grid</th><th>fitted splats (Section 5)</th><th>one-sided grid</th></tr>
+        <tr><td>glass ball</td><td>12.3 dB</td><td>12.2 dB</td><td>11.6 dB</td></tr>
+        <tr><td>mirror ball</td><td>18.1 dB</td><td>18.0 dB</td><td>14.4 dB</td></tr>
+        <tr><td>everything else</td><td>25.3 dB</td><td>23.6 dB</td><td>20.2 dB</td></tr>
+      </table>
+      <figure>
+        <img src="figures/ls-glass-views.png" alt="Close-ups of the glass ball and the mirror ball from four cameras around the ring: the true render changes with the camera, the learned grid and the fitted splats stay one blurry ball; PSNR under each column." />
+        <figcaption>
+          Glass and mirror from four cameras: the truth changes with the camera; the grid and the splats keep one blurred average.
+        </figcaption>
+      </figure>
+      <p>
+        Both representations fall back to an average because there is nothing
+        consistent to find. A fit with more freedom, a network that sees the
+        viewing direction or splats with high-degree spherical harmonics, can
+        instead build a false virtual scene behind the mirror, which looks
+        right from the photographed cameras and wrong from others.
       </p>
 
 <!-- ============================================================ -->
@@ -357,6 +653,33 @@
         the same bonsai, about 240,000 Gaussians rendered live in the browser;
         fly around it and change the field of view.
       </div>
+      <p>
+        Because splats are sorted by the depth of their centers, one depth per
+        splat rather than per pixel, the ray-order condition of Section 2 holds
+        only approximately. When two overlapping translucent splats swap center
+        order as the camera turns, the pixel behind them jumps in one frame;
+        a ray march through the same two Gaussians changes smoothly. This
+        <em>popping</em> is seen as shimmer on overlapping thin leaves, and it is
+        the price of one global sort per frame.
+      </p>
+      <figure>
+        <img src="figures/l19-popping.svg" alt="Red share of one pixel as the camera turns from minus 12 to 12 degrees: sorted by center depth it jumps from about 0.3 to 0.7 at 0 degrees; ray marching the same two Gaussians changes smoothly around 0.5." />
+        <figcaption>
+          Popping, computed: two splats 0.3 apart, each of peak opacity 0.7, one pixel ray through both. Sorted by center depth (red), the pixel jumps by about 0.4 when the centers swap; a ray march (green) does not.
+        </figcaption>
+      </figure>
+      <div class="demo">
+        <span class="tag">See it live</span>
+        <a href="../lib/demo.html?demo=gsplat-learned" target="_blank" rel="noopener">Our scene as splats</a>:
+        the ray-traced scene of Section 4.2 as 19,791 fitted Gaussians (a
+        0.6 MB file) in the same viewer as the bonsai. They start at the dense
+        voxels of the grid (16.5 dB on the held-out views), and gradient descent
+        on the photograph error refines their colors, opacities, sizes and
+        positions to 22.01 dB, a little below the grid&rsquo;s 23.1 dB. These
+        splats are round with one color each, so the mirror ball is again a
+        cloudy average. Fly into the floor until the checker pattern dissolves
+        into single blobs.
+      </div>
 
 <!-- ============================================================ -->
       <h2 id="splat-anatomy">6 &middot; One splat: shape, projection, color</h2>
@@ -419,6 +742,12 @@
         <img src="figures/ls-splat-projection.svg" alt="Screen-space ellipses of the worked splat: three nested solid ellipses at 1, 2 and 3 sigma centered at (125, 75) pixels with radii 40 and 10 tilted 30 degrees, and three dashed ellipses half the size centered at (62, 37) for the same splat at twice the depth." />
         <figcaption>The worked splat on the screen at depth 2 (solid) and depth 4 (dashed), contours at one, two and three standard deviations. The rasterizer bins each splat into the \(16\times16\)-pixel tiles its three-sigma ellipse touches, sorts the splats in each tile by depth on the GPU, and blends each tile&rsquo;s list front to back per pixel.</figcaption>
       </figure>
+      <figure>
+        <img src="figures/l19-splat-projection.svg" alt="Side view of a camera, an image plane, and the same Gaussian at depth 2 and depth 4; on the screen the far ellipse is half the size of the near one." />
+        <figcaption>
+          The same projection seen from the side: the center projects like any vertex, the ellipsoid&rsquo;s outline projects to an ellipse, and the size on screen falls as \(1/z\).
+        </figcaption>
+      </figure>
       <h3>6.3 Color: spherical harmonics</h3>
       <p>
         A leaf looks different from different sides, and a splat&rsquo;s color
@@ -452,6 +781,28 @@
         <tr><td>pruning</td><td>Gaussians whose opacity falls below a threshold are deleted; every 3,000 iterations all opacities are reset near zero so that floaters must re-earn their place</td></tr>
         <tr><td>schedule</td><td>30,000 iterations; spherical-harmonic degree raised one step at a time so that view dependence is learned last</td></tr>
       </table>
+      <div class="def">
+        <span class="tag">Definition (SSIM, structural similarity)</span>
+        SSIM compares two images in small windows (\(11\times11\) pixels in the
+        splatting paper) and multiplies three comparisons: of the window means
+        (brightness), of their standard deviations (contrast), and of their
+        correlation (structure). It is 1 for identical windows and is averaged
+        over the image. It catches blur and lost texture that a per-pixel
+        average error forgives, which is why the loss mixes it with the plain
+        pixel difference.
+      </div>
+      <figure>
+        <img src="../lectures/L19-learned-scenes/figures/clone-split.svg" alt="A small Gaussian under a large gradient is cloned and the copy shifted along the gradient; a large Gaussian is split into two smaller Gaussians." />
+        <figcaption>
+          Adaptive density control: a small splat pulled hard by the loss is cloned (more coverage); a large one is split (more detail).
+        </figcaption>
+      </figure>
+      <p>
+        Unlike a network&rsquo;s weights, every parameter means something, so the
+        scene can be read straight off \(\theta\). The course&rsquo;s own splat fit
+        of Section 5 (19,791 splats, about 70 seconds in plain JavaScript) is
+        this loop without growing or pruning.
+      </p>
       <p>
         The bonsai above came out of such a run with about 240,000 Gaussians
         from an initial cloud of a few tens of thousands. The result is a list
@@ -512,7 +863,37 @@ console.log('radii px',Math.sqrt(l1).toFixed(2),Math.sqrt(l2).toFixed(2),
       </div>
 
 <!-- ============================================================ -->
-      <h2 id="contrast">9 &middot; Learned scenes against meshes, and against learned images</h2>
+      <h2 id="contrast">9 &middot; Evaluation; learned scenes against meshes and against learned images</h2>
+      <p>
+        A learned scene has exact ground truth: photographs held out of
+        training, compared with renders from their cameras. Three metrics are
+        reported:
+      </p>
+      <table>
+        <tr><th>metric (on held-out views)</th><th>what it measures</th><th>better</th></tr>
+        <tr><td><strong>PSNR</strong> (peak signal-to-noise ratio, dB)</td><td>per-pixel squared error, on a log scale</td><td>higher</td></tr>
+        <tr><td><strong>SSIM</strong> (structural similarity, Section 7)</td><td>local brightness, contrast and structure</td><td>higher, 1 at most</td></tr>
+        <tr><td><strong>LPIPS</strong> (learned perceptual image patch similarity)</td><td>distance between a trained network&rsquo;s features of the two images</td><td>lower, 0 at best</td></tr>
+      </table>
+      <div class="def">
+        <span class="tag">Definition (LPIPS)</span>
+        Pass both images through a classification network (AlexNet or VGG),
+        take the features of several layers, and sum the weighted distances
+        between them; the per-channel weights were fit to about 150,000 human
+        judgments of which of two distorted patches looks closer to a
+        reference (Zhang et al. 2018). LPIPS scores blur as bad even when PSNR
+        is fine. A diffusion model has no reference photograph, which is why it
+        is scored by FID (<a href="diffusion-models.html">the diffusion
+        chapter</a>); a learned scene is compared against its held-out
+        photographs directly. PSNR and SSIM are worked in <a href="image-space.html#metrics">the
+        image-space chapter</a>.
+      </div>
+      <figure>
+        <img src="figures/l19-three-representations.svg" alt="One leaf-shaped cross-section three ways: a polygon of vertices, a density field sampled along a ray, and overlapping soft ellipses." />
+        <figcaption>
+          One shape, three representations: a mesh stores the surface; NeRF stores density everywhere and samples it along rays; 3DGS stores a list of soft ellipsoids.
+        </figcaption>
+      </figure>
       <table>
         <tr><th></th><th>mesh (the rest of this text)</th><th>NeRF</th><th>3D Gaussian splatting</th></tr>
         <tr><td>the scene is</td><td>vertices, triangles, textures, materials</td><td>a network \(F_\theta\)</td><td>a list of Gaussians</td></tr>
@@ -524,7 +905,7 @@ console.log('radii px',Math.sqrt(l1).toFixed(2),Math.sqrt(l2).toFixed(2),
       </table>
       <p>
         The table&rsquo;s last row is the reason splatting spread in a year: the
-        image quality within half a decibel of the best field, at about 2,200 times its frame
+        image quality within half a decibel of the best field (0.48 dB, about 12 % more squared error), at about 2,200 times its frame
         rate (134 against 0.06 frames per second), from a representation an engine can already draw. Its memory
         cost (hundreds of megabytes per room, against a few for a textured
         mesh) and its baked lighting are the open problems.
@@ -556,9 +937,13 @@ console.log('radii px',Math.sqrt(l1).toFixed(2),Math.sqrt(l2).toFixed(2),
         <tr><th>Year</th><th>Paper</th><th>What it added</th></tr>
         <tr><td>1984</td><td>Kajiya &amp; Von Herzen, &ldquo;Ray Tracing Volume Densities,&rdquo; SIGGRAPH 1984</td><td>the volume rendering integral in graphics</td></tr>
         <tr><td>1987</td><td>Lorensen &amp; Cline, &ldquo;Marching Cubes,&rdquo; SIGGRAPH 1987</td><td>from a scalar field to triangles</td></tr>
+        <tr><td>2004</td><td>Wang, Bovik, Sheikh &amp; Simoncelli, &ldquo;Image Quality Assessment: From Error Visibility to Structural Similarity,&rdquo; IEEE Transactions on Image Processing</td><td>SSIM</td></tr>
+        <tr><td>2016</td><td>Sch&ouml;nberger &amp; Frahm, &ldquo;Structure-from-Motion Revisited,&rdquo; CVPR 2016</td><td>COLMAP: the camera poses and sparse points every learned scene starts from</td></tr>
+        <tr><td>2018</td><td><a href="https://arxiv.org/abs/1801.03924" target="_blank" rel="noopener">Zhang et al., LPIPS</a></td><td>a perceptual distance from network features, calibrated on human judgments</td></tr>
         <tr><td>2020</td><td><a href="https://arxiv.org/abs/2003.08934" target="_blank" rel="noopener">Mildenhall et al., NeRF</a></td><td>a scene as a learned field, rendered by the volume integral</td></tr>
         <tr><td>2022</td><td><a href="https://arxiv.org/abs/2201.05989" target="_blank" rel="noopener">M&uuml;ller et al., Instant-NGP</a></td><td>hash-grid encoding; seconds to train</td></tr>
         <tr><td>2022</td><td><a href="https://arxiv.org/abs/2111.12077" target="_blank" rel="noopener">Barron et al., Mip-NeRF 360</a></td><td>unbounded real scenes; the dataset the bonsai comes from</td></tr>
+        <tr><td>2022</td><td><a href="https://arxiv.org/abs/2112.05131" target="_blank" rel="noopener">Fridovich-Keil et al., Plenoxels</a></td><td>a voxel grid in place of the network, as in the Volume Lab</td></tr>
         <tr><td>2022</td><td><a href="https://arxiv.org/abs/2209.14988" target="_blank" rel="noopener">Poole et al., DreamFusion</a></td><td>text-to-3D by score distillation</td></tr>
         <tr><td>2023</td><td><a href="https://arxiv.org/abs/2308.04079" target="_blank" rel="noopener">Kerbl et al., 3D Gaussian splatting</a></td><td>learned scenes at real-time rates</td></tr>
       </table>
@@ -658,9 +1043,31 @@ console.log('radii px',Math.sqrt(l1).toFixed(2),Math.sqrt(l2).toFixed(2),
         </details>
       </div>
 
+      <div class="ex">
+        <span class="tag">Exercise 10 (what the photographs pin down)</span>
+        In the Volume Lab, a fit from cameras on one side scores 20.7 dB near
+        the photographs and 10.8 dB from the far side, and in 3D the glass ball
+        scores about 12 dB even with the full ring. Explain both with the
+        ray-crossing picture of Section 1.1, and say which of the two more
+        photographs would fix.
+        <details><summary>Solution</summary>
+          The far side: no ray from any photograph looked at the backs of the
+          objects from behind, so the loss says nothing about them and the fit
+          leaves whatever density and color it drifted to; photographs from the
+          far side add the missing crossings and fix it (32 photographs on the
+          full ring give 24.8 dB). The glass: rays from different cameras do
+          cross on it, but they disagree about its color, because refraction
+          makes each camera see a different part of the scene through it. A
+          representation with one color per point (or a smooth function of
+          direction) can only average them, and more photographs add more
+          disagreement, not less. That one needs a richer model of how color
+          depends on direction, or a renderer that models refraction.
+        </details>
+      </div>
+
       <footer>
-        CSS 551 &middot; course text &middot; Learned Scenes v3.0 &middot; prepared by Dr. Marcel
-        Gavriliu. Bonsai scene: Mip-NeRF 360 (Barron et al. 2022), splat reconstruction by dylanebert; see <code>media/gsplat/ATTRIBUTION.md</code>. Figures computed by <code>tools/gen-textbook-figures.mjs</code>. <a href="index.html">All chapters</a>.
+        CSS 551 &middot; course text &middot; Learned Scenes v3.1 &middot; prepared by Dr. Marcel
+        Gavriliu. Bonsai scene: Mip-NeRF 360 (Barron et al. 2022), splat reconstruction by dylanebert; see <code>media/gsplat/ATTRIBUTION.md</code>. Figures computed by <code>tools/gen-textbook-figures.mjs</code>, <code>tools/gen-lecture-figures-learned-scene.mjs</code> and the L19 figure scripts. <a href="index.html">All chapters</a>.
       </footer>
     </div>
   </body>
