@@ -1,19 +1,9 @@
 <!--
-  CSS 551 · L19 wrap (2 min).
-  CUT 2026-10-08: the three multiple-choice discussion questions (a two-sample ray, a splat's
-  footprint, the smallest splat); the freed 6 minutes are questions and buffer.
-  Re-sequenced 2026-10-25 (was L18): the HW8 walk-through moved to Lecture 18, when HW8 goes out;
-  HW8 is due Friday December 11.
+  CSS 551 · L19 quick checks and wrap, promoted from sketch/L19-learned-scenes/L19-sketch.md on 2026-12-08.
+  reveal.js: FLAT deck ("---" only); "Note:" speaker notes; MathJax via lib/deck-math.js.
 -->
 
-### Quick checks, and the wrap
-
-<small>(~8 min)</small>
-
-
----
-
-## Check 1: what training never saw
+## Quick check 1: what training never saw
 
 A room is reconstructed as a NeRF from photos that never looked behind the sofa. What appears behind the sofa in a novel view?
 
@@ -27,26 +17,25 @@ A room is reconstructed as a NeRF from photos that never looked behind the sofa.
 
 ---
 
-## Check 2: when two splats swap depth order
+## Quick check 2: a highlight that moves
 
-Two overlapping translucent splats (red and green, each α = 0.7) sit at nearly the same depth. As the camera turns slightly, their centers swap order. What does the viewer see?
+A 3DGS capture of a glossy teapot: as you orbit, the **highlight slides** across the lid, but the **teapot's outline stays put**. Which stored numbers produce each?
 
 <div class="pi-options">
-<div><b>A.</b> Popping: the pixel jumps abruptly from mostly red to mostly green in one frame.</div>
-<div><b>B.</b> A smooth blend between red and green, since Gaussians have soft edges.</div>
-<div><b>C.</b> Nothing changes: front-to-back blending gives the same color in either order.</div>
-<div><b>D.</b> A hole, because both splats are culled when their depths match.</div>
+<div><b>A.</b> Highlight: the splats' centers shift with the camera. Outline: the opacities.</div>
+<div><b>B.</b> Highlight: the view-dependent color (48 of the 59 numbers). Outline: center, scale, rotation, and opacity, which ignore direction.</div>
+<div><b>C.</b> Highlight: the depth sort reorders splats as the camera moves. Outline: the SfM points.</div>
+<div><b>D.</b> Both come from the opacity, which 3DGS stores per viewing direction.</div>
 </div>
 
 
 ---
 
-## Wrap
+## Wrap & reading
 
-- A learned scene is **one place, learned from its photographs**: a field rendered by an integral, or Gaussians rendered by your rasterizer with your `V` and a Jacobian of your `P`
-- Both composite front to back with the same `C = Σ Tᵢαᵢcᵢ`; they differ in **what a sample is** and **how many there are**
+- **NeRF** represents a scene as a function `$F(\mathbf{p}, \mathbf{d}) = (\mathbf{c}, \sigma)$` and renders it with the compositing law `$C = \sum T_i\, \alpha_i\, \mathbf{c}_i$`
+- **3D Gaussian splatting** keeps the photo-matching loss and returns to rasterized primitives (project, sort, blend), reaching **134 fps**
+- both use the same compositing math (`renderRay`, `projectSplat`, `compositeSplats` in **HW8**) and leave **relighting** and **inventing new 3D assets** to **Lecture 20**
 
-- **Read**: <a href="../../textbook/learned-scenes.html">Learned Scenes</a>
-- **Due**: HW8, Friday December 11, 11:59 PM (no late token: the last day work is accepted)
-- **Quiz 8**, on Canvas: Thursday December 10, 8 PM to Sunday December 13, 11:59 PM; Lectures 18 to 20 and HW8
+- **Read**: <a href="../../textbook/learned-scenes.html">Learned Scenes</a> · **Due**: HW8, Fri Dec 11, 11:59 PM · **Quiz 8**: Thu Dec 10 to Sun Dec 13
 

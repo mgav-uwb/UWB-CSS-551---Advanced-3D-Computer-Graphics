@@ -1,59 +1,28 @@
 <!--
-  CSS 551 · L20, Thursday December 10 (in person): Generative 3D and Video, and Where the Field Is Going.
-  Plan C (planning/css551-au26-plan-c-2026-09-29.md), week 11.
-  Re-sequenced 2026-10-25 (was L19, Tuesday December 8): the last meeting of the quarter; the
-  inverse-rendering lecture that followed it is unscheduled (lectures/archive/L20-inverse-rendering).
-
-  COMPOSITION: index.html mounts L20-open.md (title + tonight), then
-  ../../topics/generative-3d-video.md (~86 min), then ../../topics/graphics-meets-generative.md
-  (~14 min), then L20-discuss.md (wrap), then ../../topics/generative-3d-video-supplement.md
-  (~65 min, time permitting, or reading).
-  EDIT 2026-11-24 LESS MATH (Marcel: "PCA, eigenvalues, hilbert spaces... way over the math level of the
-  class. can the following lectures use less math?"): the generative topic is a method survey (36 content
-  slides from 59); its worked and counted slides are in the supplement after the wrap.
-  EDIT 2026-11-30 FOLLOWABLE SLIDES (playbook v1.6 §3b; AU26/planning/course-wide-todo.md): code commented, symbols
-  defined, compound bullets split, problem cards in the supplement; no slides added, so the plan below stands. The
-  split bullets add perhaps 2 to 3 minutes to the topic, taken from the 16-minute buffer; if the topic runs long,
-  cut first "The same clip, edited by prompt", then "Genie: actions nobody labeled".
-  EDIT 2026-11-30 FORMULA CARDS (§3b.7): four cards in the topic, two in the supplement; no slides added, minutes
-  unchanged (the cards replace definition bullets).
-
-  reveal.js: FLAT deck; notes follow "Note:"; plain-unicode math, no KaTeX;
-  never two "_" on one markdown line outside a code fence; no "next time".
-
-  Minute plan (120 min, Thu 5:45-7:45 PM in person; 52 slides in the core, 33 in the supplement):
-    0:00  Opening                                                    2 min
-    0:02  Generative 3D and video, networks, VR (topic, 38 slides)  88 min
-    1:30  Graphics meets generative models (topic, 8 slides)        14 min
-    1:44  Quick checks (2 slides) and buffer                        14 min
-    1:58  Wrap                                                       2 min
-    2:00  end
-  CUT 2026-10-08: the six discussion questions; their 18 minutes are questions and buffer.
+  CSS 551 · L20 opening, promoted from sketch/L20-generative-3d-video/L20-sketch.md on 2026-12-08.
+  reveal.js: FLAT deck ("---" only); "Note:" speaker notes; MathJax via lib/deck-math.js.
 -->
 
 ## CSS 551
 
 ### Advanced 3D Computer Graphics
 
-**Lecture 20: Generative 3D and Video, and Where the Field Is Going**
+**Lecture 20: Generative 3D, Video, Neural Rendering, and VR**
 
-> DreamFusion (2022) made 3D objects from text with no 3D training data, by using a 2D image model as a critic of rendered views.
-
-<small>Poole et al., arXiv:2209.14988</small>
+> Every generative problem tonight is a consistency problem: a pipeline gives 3D geometry, cameras, and physics for free; a generative model has to learn them from data.
 
 <small>Autumn 2026 · Thu 5:45–7:45 PM (in person) · Dr. Marcel Gavriliu</small>
 
 
 ---
 
-## Tonight
+## Tonight's arc: merging graphics and generative AI
 
-- **Generative 3D, three routes**: engine needs; 2D model as critic; views that agree; one-pass reconstruction
-- **Video**: a time axis, the attention bill, a 3D autoencoder, flicker, render-then-restyle
-- **World models**: the loop, drift, GameNGen live, noising the context, Genie
-- **Networks inside the renderer & VR (virtual reality)**: upscaling, frame generation, jitter, accumulation; 11 ms headset budget, reprojection, foveation
-- **Relighting**: one number with many answers; separating material from light
-- **Graphics meets generative models**: reading a generated image, data and compute, provenance, the merged field
+1. **Goals, properties, and real examples**: generated images and video read with a renderer's eye
+2. **Generative 3D**: what an engine needs, and three routes from a prompt or photo to a 3D asset
+3. **Generative video and world models**: the cost of attention over time, render then restyle, drift, **GameNGen** (a playable neural DOOM), live **GameNGen-Pong**
+4. **Networks inside the renderer**: upscaling, frame generation, temporal accumulation, relighting (live **inverse rendering lab**), and virtual reality (VR)
+5. **The merged field**, mapped back to CSS 551
 
 <small>Reading: the course text, <a href="../../textbook/diffusion-models.html">Diffusion Models</a>, Sections 8 and 10, and <a href="../../textbook/learned-scenes.html">Learned Scenes</a>, Section 9.</small>
 
