@@ -70,6 +70,22 @@ Two halves so far: **diffusion** (L17–18: invents anything, no 3D camera or ph
 
 ---
 
+## Freeze the clip: side-by-side drift
+
+<img src="../../lectures/L20-generative-3d-video/figures/wind-drift-cuts.jpg" class="media-shot" style="max-height: 190px; margin-bottom: 0.25em;" alt="Three frames across cuts of the CGI clip at 1.8 s, 2.7 s, and 3.6 s: ocean and scarf blowing left, then ocean disappears and scarf gains stripes blowing right, then scarf vanishes and coastline turns into an island">
+
+<img src="../../lectures/L20-generative-3d-video/figures/wind-drift-mesh.jpg" class="media-shot" style="max-height: 205px; margin-bottom: 0.2em;" alt="Three zoomed frames within one 1.2-second shot at 5.3 s, 5.9 s, and 6.5 s showing polygon facets on the nose ridge and cheek splitting and redrawing as a hair strand crosses">
+
+<div style="font-size:0.82em;">
+
+- **top (across cuts)**: ocean, rocks, wind direction, and scarf are **re-invented** per shot (in the photoreal clip too: wind flips left→right, collar widens, and black gloves appear at `7.2 s`)
+- **bottom (within 1.2 s of one shot)**: the red box catches nose and cheek facets **splitting and redrawing**: impossible if a real triangle mesh existed
+
+</div>
+
+
+---
+
 ### 2. Direction 1a: generative 3D (prompt or photo to asset)
 
 <small>(~24 min) · First direction: push 3D consistency into generative models to build a usable 3D asset.</small>
@@ -111,24 +127,22 @@ A generated **NeRF** (neural radiance field) or **3DGS** (3D Gaussian splat clou
 
 ---
 
-## What one SDS step computes
+## SDS is L19's training, with a painted photo
 
-<div class="def"><span class="tag">One step of score distillation sampling (SDS)</span>
+<div style="font-size:0.86em;">
 
-```text
-   θ  ←  θ  +  η · Jᵀ (x̂₀ − x)
-```
+| step | L19: fit a NeRF to photos | SDS: fit a NeRF to a prompt |
+| --- | --- | --- |
+| **1. render** | from a photo's camera | from a random camera |
+| **2. target** | the real photo | the image model's **repaint**: noise the render, let the model clean it up "as a corgi" |
+| **3. nudge** | render toward the photo | render toward the repaint |
+| **learns** | the NeRF | the NeRF only (the image model is **frozen**) |
 
-- `θ` (theta): the 3D scene's parameters (the NeRF's weights); `x`: the render, a column of all its pixel values
-- `x̂₀`: the frozen denoiser's clean guess for the noised render, given the prompt
-- `J = ∂x/∂θ`: how each pixel changes with each parameter (the differentiable renderer); `Jᵀ` turns a change per pixel into a change per parameter
-- `η` (eta): the step size
+- **why add noise first**: a diffusion model only knows how to clean noisy images; noising the render and letting it clean up asks "what would you change?"
+- **how much noise**: random each step; heavy noise lets the repaint change the **shape**, light noise only the **detail**
+- **no fixed target**: each step paints a new photo from the current render (next slide)
 
 </div>
-
-- this is gradient descent on `½‖x − x̂₀‖²` with the guess `x̂₀` **held fixed**: L19's training step, with the image model's guess in place of a photo
-- the target **moves**: every step makes a new guess from a new noisy render, and the loop settles when the image model no longer wants to change any view
-- the **noise level** decides what moves: at high noise the guess keeps only rough shape, so the step reshapes geometry; at low noise it keeps detail, so the step sharpens texture
 
 
 ---
@@ -142,8 +156,8 @@ A generated **NeRF** (neural radiance field) or **3DGS** (3D Gaussian splat clou
 
 <div style="font-size:0.9em;">
 
-- **averaging**: each step's guess `x̂₀` is a **different** plausible image (a different noise draw), and the scene settles on their **average**: smooth and plain (L18's spiral: 12 starts collapse into one clump off the data)
-- **oversaturation**: to make the guesses agree, DreamFusion uses very strong prompt guidance (`w = 100`, where image generation uses about 7.5), which pushes colors to extremes
+- **averaging**: each repaint is a **different** plausible corgi (a different noise draw), and the NeRF settles on their **average**: smooth and plain (L18's spiral: 12 starts collapse into one clump off the data)
+- **oversaturation**: to make the repaints agree, DreamFusion uses very strong prompt guidance (`w = 100`, where image generation uses about 7.5), which pushes colors to extremes
 - **the Janus problem** (Janus, the two-faced Roman god): the critic judges **each view alone**, and it has seen far more front views of heads than backs, so it asks for a face on **every side**; nothing in the loop knows that the views show one head
 
 </div>
@@ -201,17 +215,6 @@ A video model denoises a 3D block of latent patches (`frames × H × W × C`). E
 <img src="../../textbook/figures/g20-attention-growth.svg" class="media-shot" style="max-height: 270px;" alt="attention scores per layer against frames in the clip: full space-time attention is a parabola reaching 15.1 billion at 120 frames, 56 times the 0.27 billion of a 16-frame clip; full attention after 4x time compression reaches 0.94 billion; factorized attention stays near 0.14 billion">
 
 - growing from `16` to `120` frames (**`7.5×`** longer) multiplies scores by `7.5² ≈` **`56×`**: clip length is the expensive axis
-
-
----
-
-<!-- .slide: class="demo-full" -->
-
-## Live: how many scores one attention layer computes
-
-<div class="cockpit" data-demo="attention-lab" data-controls="view:cost.size"><pre class="viz-fallback">  Attention lab, the cost view: an image cut into patches gives n tokens;
-  one attention layer scores every pair, n² scores. Halve the patch size and
-  n grows 4 times while the scores grow 16 times.</pre></div>
 
 
 ---
