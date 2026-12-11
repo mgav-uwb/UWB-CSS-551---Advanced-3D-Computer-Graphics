@@ -1,5 +1,5 @@
 <!--
-  CSS 551 · L20 quick checks and wrap, promoted from sketch/L20-generative-3d-video/L20-sketch.md on 2026-12-08.
+  CSS 551 · L20 quick checks and wrap, revised 2026-12-10.
   reveal.js: FLAT deck ("---" only); "Note:" speaker notes; MathJax via lib/deck-math.js.
 -->
 
@@ -31,13 +31,31 @@ During training, GameNGen adds Gaussian noise to the past 64 context frames it f
 
 ---
 
+## Quick check 3: what learns during score distillation
+
+A DreamFusion run turns the prompt "a ceramic teapot" into a 3D object. During the run, which weights change?
+
+<div class="pi-options">
+<div><b>A.</b> Both: the NeRF learns the teapot and the denoiser learns this NeRF's style.</div>
+<div><b>B.</b> Only the NeRF's: the denoiser stays frozen and only judges each render.</div>
+<div><b>C.</b> Only the denoiser's: it is fine-tuned until its samples show a teapot.</div>
+<div><b>D.</b> Neither: SDS samples one image per view, so nothing is trained.</div>
+</div>
+
+
+---
+
 ## Course wrap
 
-- **generative 3D and video are consistency problems**: across views of one object and frames of one clip; a pipeline supplies consistency, a generative model must learn or borrow it
-- **world models** (GameNGen) and **networks inside the renderer** (upscaling, frame generation, accumulation, VR reprojection) are the two directions of the merge
-- **every frontier row stands on the pipeline**: cameras, projections, depth buffers, materials, frame loops
+<div style="font-size:0.9em;">
+
+- **the gap**: generative models invent pixels with no 3D scene; classical pipelines hold explicit geometry, cameras, and physics
+- **two ways to merge**: push 3D and time into generative models (**SDS and multi-view 3D, video, render-then-restyle, world models**), or put small networks inside the renderer (**TAA, upscaling, denoising, frame gen**)
+- **three hard problems**: **relighting** (ill-posed), **VR** (`11.1 ms` / `<20 ms` lag), and **data, compute, and provenance**
 
 - **Read**: <a href="../../textbook/generative-3d-video.html">Generative 3D and Video</a>
-- **Due**: HW8, Fri Dec 11, 11:59 PM · **Quiz 8**: Thu Dec 10 to Sun Dec 13
-- **Final exam**: Thu Dec 17, 5:45 PM (Part 1: 25 MC questions on paper; Part 2: 50-min essay on Canvas; bring a charged laptop and a handwritten cheat sheet)
+- **Due**: HW8, Fri Dec 11, 11:59 PM · **Quiz 8**: Thu Dec 10 (8 PM) to Sun Dec 13
+- **Final exam**: Thu Dec 17, 5:45 PM (Part 1: 25 MC on paper; Part 2: 50-min essay on Canvas; bring a charged laptop and handwritten cheat sheet)
+
+</div>
 
